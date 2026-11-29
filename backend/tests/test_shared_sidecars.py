@@ -123,3 +123,26 @@ def test_saving_a_sidecar_keeps_the_xmp_formlit_does_not_write(tmp_path):
     text = raw.with_suffix(".xmp").read_text(encoding="utf-8")
     assert 'GCamera:MotionPhoto="1"' in text and text.count("xmp:Rating=") == 1
     assert metadata.parse_xmp(text)["rating"] == 3
+
+
+def test_exporting_an_original_jpeg_beside_a_raw_keeps_the_raw_files_sidecar(commands, pair, sandbox):
+    from app.services import xmpembed
+
+    out = sandbox / "out" / "pair"
+    out.mkdir(parents=True)
+    (out / "IMG_0001.cr2").write_bytes(b"exported raw")
+    (out / "IMG_0001.xmp").write_text(RAW_SIDECAR, encoding="utf-8")
+    res = commands("export.run", {"ids": [pair["id"]], "settings": {"file": {"format": "original"}, "destination": {"folder": str(out)}}, "wait": True})
+    assert not res["failed"], res
+    assert (out / "IMG_0001.xmp").read_text(encoding="utf-8") == RAW_SIDECAR
+    assert 'crs:HasSettings="True"' in (xmpembed.read(out / "IMG_0001.jpg") or "")
+
+
+def test_copying_a_jpeg_into_a_catalog_leaves_the_raw_files_sidecar_behind(pair, tmp_path):
+    from app.services import catalog_io
+
+    dst = catalog_io._copy_file(pair["jpg"], tmp_path / "copied")
+    assert dst.is_file()
+    assert sorted(p.name for p in dst.parent.iterdir()) == ["IMG_0001.jpg"]
+    raw = catalog_io._copy_file(pair["raw"], tmp_path / "copied")
+    assert raw.with_suffix(".xmp").read_text(encoding="utf-8") == RAW_SIDECAR

@@ -417,7 +417,14 @@ def export_one(pid: int, s: dict, seq: int, kw_filter: dict | None) -> Path | No
         shutil.copy2(src, dest)
         from app.services import metadata
         full = dict(meta_rec, develop=json.dumps(rec.get("develop") or {}, separators=(",", ":")))
-        metadata.write_sidecar(dest, full)
+        if metadata.owns_sidecar(dest):
+            metadata.write_sidecar(dest, full)
+        else:
+            from app.services import xmpembed
+            try:
+                xmpembed.write(dest, metadata.build_xmp(full))
+            except (OSError, ValueError):
+                pass
         return dest
     if fmt == "dng":
         from app.ai import dng
@@ -445,7 +452,8 @@ def export_one(pid: int, s: dict, seq: int, kw_filter: dict | None) -> Path | No
             from app.services import xmpembed
             xmpembed.write(dest, metadata.build_xmp(full))
         except (OSError, ValueError):
-            metadata.write_sidecar(dest, full)
+            if metadata.owns_sidecar(dest):
+                metadata.write_sidecar(dest, full)
         return dest
     ext = encode.FORMATS.get(fmt, encode.FORMATS["jpeg"])["ext"]
     dest = place(folder / f"{stem}.{ext}", existing)
