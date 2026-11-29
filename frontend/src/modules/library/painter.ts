@@ -1,5 +1,5 @@
 import type { Ctx } from '../../app';
-import { el, q, setClass, setHidden } from '../../ui/dom';
+import { el, escapeHtml, q, setClass, setHidden } from '../../ui/dom';
 import { icon } from '../../ui/icons';
 import { toast } from '../../ui/toast';
 
@@ -46,7 +46,7 @@ export class Painter {
     const key = `${k}|${opts.length}`;
     if (this.value.dataset.key !== key) {
       this.value.dataset.key = key;
-      this.value.innerHTML = opts.map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
+      this.value.innerHTML = opts.map(([v, l]) => `<option value="${escapeHtml(v)}">${escapeHtml(l)}</option>`).join('');
     }
   }
 

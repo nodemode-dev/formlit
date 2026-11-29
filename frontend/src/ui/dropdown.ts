@@ -35,7 +35,7 @@ export function enhanceSelect(select: HTMLSelectElement, opts: { search?: string
       const group = node instanceof HTMLOptGroupElement ? node : null, options = group ? Array.from(group.children) as HTMLOptionElement[] : [node as HTMLOptionElement];
       const shown = options.filter((o) => !q || (o.textContent ?? '').toLowerCase().includes(q));
       if (!shown.length) continue;
-      if (group && !q) list.appendChild(el(`<div class="cv-dd-head">${group.label}</div>`));
+      if (group && !q) { const head = el(`<div class="cv-dd-head"></div>`); setText(head, group.label); list.appendChild(head); }
       for (const o of shown) {
         const item = el<HTMLButtonElement>(`<button class="cv-dd-item" type="button" role="option"><span></span>${icon('check', 14)}</button>`);
         setText(item.querySelector('span') as HTMLElement, o.textContent ?? '');
