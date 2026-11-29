@@ -1259,6 +1259,13 @@ The family's design alignment (decisions 1, 2, 4 and 5 of the design pass; forml
 
 Checked in headless Chromium at 1440 by 900, before and after, the seven modules in Studio Dark and Light: the resolved values of every custom property on `:root` (241 before, 248 after) differ only by the 7 added names; the screenshots are identical pixel for pixel, except one 256 px map tile that had not loaded yet in one Light capture of Map. A cold load under 4x CPU throttle, with the browser's blank page painted magenta so that an unpainted frame can be told apart: the first painted frame is the theme's ground (#111111 dark, #ecebe6 light), before and after; no white frame in dark and none in the old colours.
 
+### src/ui/about-dialog.ts · thirdPartyNotices; src/styles/lit-shell.css · .fl-about-third-text
+- refers-to: src/ui/about-dialog.ts :: AboutDialog, noticesText, thirdPartyNotices; src/styles/lit-shell.css :: .fl-about-third-text
+- kind: feat
+- logged: unreleased · 2026-11-29
+
+The About box holds a second disclosure under Licences and notices, Third-party notices, which shows THIRD-PARTY-NOTICES.txt as the engine serves it (`/api/notices`). The text is fetched the first time the section opens, not with the dialog, because it is about 1.6 MB. The box has a fixed 280 px height from the start and scrolls inside itself, so the arrival of the text moves nothing; a failed fetch says so in the same box and is retried on the next opening. The `pre` is skipped by the translator (`SKIP`), so the licence texts stay as written; the three new strings have no translations yet and show in English. Colours, spacing, radius and font use tokens. Verified with `tsc --noEmit`; not verified in the window under throttling.
+
 ## Files with no entries {#no-entries}
 
 No logged content at v0.1.0 for the remaining files in the map, including `app.ts`, `main.ts`, `second.ts`, `second-modes.ts`, `io/*`, `state/*`, the rest of `modules/library`, `modules/develop`, `modules/output` and `modules/shared`, the rest of `ui/`, and the remaining `lit-*.css` sheets.

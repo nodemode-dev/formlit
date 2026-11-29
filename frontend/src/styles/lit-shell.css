@@ -146,3 +146,4 @@ html, body { height: 100%; }
 .fl-about-notices { border-top: 1px solid var(--border-color); padding-top: var(--space-2); }
 .fl-about-notices summary { cursor: pointer; color: var(--text-secondary); }
 .fl-about .fl-about-notice { margin-top: var(--space-2); color: var(--text-muted); font-size: 12px; line-height: 1.45; }
+.fl-about-third-text { box-sizing: border-box; height: 280px; margin: var(--space-2) 0 0; padding: var(--space-2); overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 11px/1.5 var(--font-mono); color: var(--text-muted); background: var(--bg-input); border: 1px solid var(--border-color); border-radius: var(--radius); }
