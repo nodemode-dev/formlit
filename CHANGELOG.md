@@ -2,6 +2,17 @@
 
 All notable changes to formlit. Versions are `v*.*.*`; each release lists what it added, what it fixed and what is not verified yet.
 
+## v0.56.1 · 2026-11-29
+
+- Fixed: saving metadata into a JPEG, TIFF or DNG that sits beside a raw file of the same name no longer reads, writes, renames, moves or deletes the raw file's .xmp sidecar. The JPEG, TIFF or DNG keeps its metadata in the file.
+- Fixed: import and move never replace a sidecar that is already at the destination.
+- Fixed: saving metadata into a file or a sidecar keeps the XMP fields formlit does not write itself, such as motion photo, panorama and gain map data.
+- Fixed: exporting an original, or a DNG, into a folder with a raw file of the same name puts the metadata in the exported file and leaves the raw file's sidecar alone. Copying photos into a new catalog takes a sidecar only with the photo it belongs to, so a JPEG copied without its raw no longer brings the raw's settings along.
+- Fixed: the MCP bridge that agents start finds the engine on the port it really uses, also when port 8390 was taken. With no engine running it still tries 8390.
+- Fixed: preset and preset group names show as plain text in menus.
+- Changed: on Windows, an agent program installed through npm (a .cmd or .bat file) is now started directly, so Chat prompts and settings reach it exactly as written. A .cmd or .bat program that is not such a launcher is now refused when a word for it holds characters the Windows command interpreter would read in its own way; the message asks for long text through standard input or a file instead.
+- Checked here, on an Apple silicon Mac: the engine tests, the frontend build and audit, the engine boot probe and the script checks. Not verified yet: the window tests, Windows, Linux and the desktop builds.
+
 ## v0.56.0 · 2026-11-20
 
 - Added: Preferences has a field each for the Codex, Cursor and Antigravity programs, right under the Claude Code one. Leave a field empty and formlit finds the program by itself; type a path and formlit looks there first. The places are protected the same way as your agent access choice, as since 0.55.0. The labels are in every language formlit carries; no native speaker has read them yet.
