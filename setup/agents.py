@@ -35,6 +35,7 @@ LOOKUP = ROOT / "backend" / "app" / "engine" / "agent_lookup.py"
 LOOKUP_HASHES = {
     "1.0.0": "252ea9bb9419d4990f174f91914f09800497bc69e98f849f5643bbf4217cc3f3",
     "1.0.1": "62667f9b68b7d101e1896ce617240424e33b7e498c560bc79d45f0ab26c77d51",
+    "1.0.2": "073e58cd059b6a3978cfe15579ef12272e43e6c7d67ce6b2f8059e1c331f015f",
 }
 GROUPS = [
     ("Look", ["get_catalog", "find_photos", "get_photo", "get_preview", "analyze_photo", "get_develop", "get_develop_controls", "list_presets", "list_people", "list_export_presets"]),
