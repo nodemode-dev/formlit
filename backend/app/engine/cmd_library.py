@@ -494,8 +494,8 @@ def delete(ids: Any = None) -> dict:
             except OSError as exc:
                 failed.append(f"{p.name}: {exc}")
                 continue
-            side = metadata.sidecar_path(p)
-            if side.is_file():
+            side = metadata.own_sidecar(p)
+            if side is not None:
                 try:
                     _trash(side)
                 except OSError:
@@ -565,9 +565,9 @@ def rename_photos(ids: Any = None, template: str = "{name}", custom: str = "", s
                 continue
             if not src.is_file():
                 continue
-            target = rename.unique(dst)
             side = metadata.sidecar_path(src)
-            has_side = side.is_file()
+            has_side = metadata.own_sidecar(src) is not None
+            target = metadata.free_target(dst, side) if has_side else rename.unique(dst)
             try:
                 src.rename(target)
             except OSError as exc:
@@ -1325,14 +1325,14 @@ def photo_move(ids: Any = None, folder: int = 0) -> dict:
             if not src.is_file():
                 skipped.append(mid)
                 continue
-            target = rename.unique(dest / src.name)
+            side = metadata.own_sidecar(src)
+            target = metadata.free_target(dest / src.name) if side is not None else rename.unique(dest / src.name)
             try:
                 shutil.move(str(src), str(target))
             except OSError as exc:
                 failed.append(f"{src.name}: {exc}")
                 continue
-            side = metadata.sidecar_path(src)
-            if side.is_file():
+            if side is not None:
                 try:
                     shutil.move(str(side), str(metadata.sidecar_path(target)))
                 except OSError as exc:
