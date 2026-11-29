@@ -54,13 +54,23 @@ def plain(tmp_path):
 def test_plain_words_still_go_through_the_command_interpreter(plain):
     argv = agent_lookup.start_argv([str(plain), "--version"], {"COMSPEC": "cmd.exe"}, "win32")
     assert argv == ["cmd.exe", "/c", str(plain), "--version"]
-    assert agent_lookup.start_argv([str(plain), "-p", "--", "tidy up & sort (all) of it"], {}, "win32")[-1] == "tidy up & sort (all) of it"
+    assert agent_lookup.start_argv([str(plain), "-p", "--", "tidy up, then sort all of it"], {}, "win32")[-1] == "tidy up, then sort all of it"
 
 
-@pytest.mark.parametrize("word", ["two\nlines", "tab\there\x00", "bell\x07", "del\x7f", "50%", "%PATH%", 'say "hi"', "a&b", "a|b", "a>b", "a<b", "a^b", "(a)", "a!"])
-def test_the_command_interpreter_never_gets_text_it_would_read_as_more_than_words(plain, word):
+@pytest.mark.parametrize("word", ["two\nlines", "tab\there", "nul\x00", "bell\x07", "esc\x1b", "del\x7f", "50%", "%PATH%", 'say "hi"',
+                                  "a&b", "a|b", "a>b", "a<b", "a^b", "(a)", "a!",
+                                  "with space & more", "with space | more", "with space (more)", "with space !now", "with space ^ more"])
+def test_the_command_interpreter_never_gets_special_characters_spaced_or_not(plain, word):
+    with pytest.raises(agent_lookup.CommandLineRefused, match="standard input or a file"):
+        agent_lookup.start_argv([str(plain), "--", word], {"COMSPEC": "cmd.exe"}, "win32")
+
+
+def test_a_shim_with_no_node_falls_back_to_the_checked_command_interpreter(shim):
+    (shim.parent / "node.exe").unlink()
+    env = {"COMSPEC": "cmd.exe", "PATH": str(shim.parent / "no-node-here")}
+    assert agent_lookup.start_argv([str(shim), "--version"], env, "win32") == ["cmd.exe", "/c", str(shim), "--version"]
     with pytest.raises(agent_lookup.CommandLineRefused):
-        agent_lookup.start_argv([str(plain), "--", word], {}, "win32")
+        agent_lookup.start_argv([str(shim), "-p", "a & b"], env, "win32")
 
 
 def test_a_program_path_that_needs_quotes_is_not_given_to_the_command_interpreter(tmp_path):

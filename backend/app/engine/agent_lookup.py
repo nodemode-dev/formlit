@@ -365,7 +365,7 @@ class CommandLineRefused(OSError):
 
 SHIM_TARGET = re.compile(r'"%~?dp0%?\\([^"%\r\n]+)"\s+%\*')
 SCRIPT_ENDINGS = (".js", ".cjs", ".mjs")
-CMD_SPECIAL = frozenset("&|<>^()!")
+CMD_REFUSED = re.compile(r'[&|<>^()!%"\x00-\x1f\x7f]')
 
 
 def shim_target(path: str, env: dict) -> list[str] | None:
@@ -390,15 +390,16 @@ def shim_target(path: str, env: dict) -> list[str] | None:
 
 
 def cmd_words(words: list[str]) -> list[str]:
-    """The words for cmd.exe /c, refused (CommandLineRefused) when the command interpreter would read any of them as more
-    than text: control characters, percent signs or double quotes anywhere, its special characters in a word that will not
-    be quoted, and a program path that would need quotes."""
-    for i, word in enumerate(words):
-        quoted = word == "" or " " in word or "\t" in word
-        if re.search(r"[\x00-\x1f\x7f]", word) or "%" in word or '"' in word:
-            raise CommandLineRefused(f"{Path(words[0]).name} cannot be given this text through the command interpreter")
-        if (i == 0 and quoted) or (not quoted and CMD_SPECIAL & set(word)):
-            raise CommandLineRefused(f"{Path(words[0]).name} cannot be given this text through the command interpreter")
+    """The words for cmd.exe /c, refused (CommandLineRefused) when any word holds one of & | < > ^ ( ) ! % " or a control
+    character, quoted or not, or when the program path holds a space. Quotes do not protect a word here: a batch file
+    reads its arguments again."""
+    name = Path(words[0]).name
+    if " " in words[0]:
+        raise CommandLineRefused(f"{name} is in a folder whose path has a space, so it cannot be started through the command interpreter")
+    for word in words:
+        if CMD_REFUSED.search(word):
+            raise CommandLineRefused(f"{name} cannot be given the characters & | < > ^ ( ) ! % \" or control characters through the command "
+                                     "interpreter; pass long text through standard input or a file if the program supports it")
     return words
 
 
