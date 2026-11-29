@@ -124,6 +124,7 @@ def serve() -> int:
 
     port = usable_port(int(os.environ.get("FORMLIT_PORT", "0") or 0)) or free_port()
     os.environ["FORMLIT_PORT"] = str(port)
+    runtime.note_port(data, port)
     server = uvicorn.Server(uvicorn.Config(fastapi_app, host="127.0.0.1", port=port, log_level="info"))
     runtime.start_logging(data)
     try:

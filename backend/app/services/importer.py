@@ -105,7 +105,7 @@ def _destination(src: Path, info: dict, dest_root: Path, folder_tmpl: str, renam
     name = (rename.expand(rename_tmpl, rec, seq, custom, custom) + src.suffix.lower()) if rename_tmpl else src.name
     target = dest_root / sub / name if sub else dest_root / name
     target.parent.mkdir(parents=True, exist_ok=True)
-    return rename.unique(target)
+    return metadata.free_target(target) if metadata.own_sidecar(src) is not None else rename.unique(target)
 
 
 def _transfer(src: Path, dst: Path, move: bool) -> None:
@@ -115,12 +115,13 @@ def _transfer(src: Path, dst: Path, move: bool) -> None:
         tmp.unlink()
         raise OSError(f"copy of {src.name} came out short")
     tmp.replace(dst)
-    side = metadata.sidecar_path(src)
-    if side.is_file():
+    side = metadata.own_sidecar(src)
+    copied = side is not None and not metadata.sidecar_path(dst).exists()
+    if copied:
         shutil.copy2(side, metadata.sidecar_path(dst))
     if move:
         src.unlink()
-        if side.is_file():
+        if copied:
             side.unlink()
 
 
@@ -170,8 +171,8 @@ def import_files(paths: list[str], mode: str = "add", destination: str = "", fol
                         converted = False
                     if converted:
                         final = target
-                        side = metadata.sidecar_path(src)
-                        if side.is_file():
+                        side = metadata.own_sidecar(src)
+                        if side is not None and not metadata.sidecar_path(final).exists():
                             shutil.copy2(side, metadata.sidecar_path(final))
                         st = final.stat()
                         info = {**info, "format": "dng", "size": st.st_size, "mtime": st.st_mtime}
@@ -193,7 +194,7 @@ def import_files(paths: list[str], mode: str = "add", destination: str = "", fol
                 from app.services import xmp_presets
                 dev = xmp_presets.from_crs(xmp["crs"], (info.get("width") or 3) / max(1, info.get("height") or 2))
             label = (xmp.get("label") or "").lower()
-            sidecars = ["xmp"] if metadata.sidecar_path(final).is_file() else []
+            sidecars = ["xmp"] if metadata.own_sidecar(final) is not None else []
             with cat.change(f"Import {final.name}", undoable=False) as ch:
                 fid = cat.folder_id(ch, final.parent)
                 pid = ch.insert("photos", folder_id=fid, file_name=final.name, sidecars=sidecars, kind=info["kind"], format=info["format"],

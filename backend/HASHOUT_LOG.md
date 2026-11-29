@@ -2294,6 +2294,20 @@ Seen on Linux, where closing the streams (`python formlit_engine.py >&- 2>&-`) a
 
 Preferences now has a field for the Codex, Cursor and Antigravity programs beside the Claude Code one (frontend log, #prefs-four-programs), so the sentence for a program that is not found or does not start ends with "give its path in Preferences" for all four, not only for Claude Code. `otherwise` returns the clause for every kind the finder knows (`agent_lookup.PROGRAMS`) and nothing for any other. The test asserts the ending for Codex, Cursor and Antigravity as it did for Claude Code; `test_dock_contract.py` and `test_window_key.py` 43 passed.
 
+### app/engine/agent_lookup.py at 1.0.2 · setup/agents.py · LOOKUP_HASHES
+- refers-to: app/engine/agent_lookup.py :: start_argv, shim_target, cmd_words, CommandLineRefused; setup/agents.py :: LOOKUP_HASHES; tests/test_agent_start_windows.py
+- kind: fix
+- logged: unreleased · 2026-11-29
+
+On Windows a `.cmd` or `.bat` program went through `cmd.exe /c`, which reads percent signs, double quotes, line breaks and its special characters in the words after it, so a Chat prompt or a Codex `-c` value did not arrive as written. `start_argv` now reads an npm style shim (`"%dp0%\...\cli.js" %*`) and starts the node beside it, or on PATH, with that script, or the `.exe` it names, with no command interpreter. Only a file that is not such a shim still goes through `cmd.exe /c`, and `cmd_words` refuses (`CommandLineRefused`, an `OSError`, so every caller's existing handling applies) control characters, `%` and `"` in any word, `&|<>^()!` in a word that will not be quoted, and a program path that would need quotes, since a quoted first word makes `/c` drop the first and last quote of the line. This file is the first 1.0.2; FormVis's copy of the finder needs the same file before the family copies it on; `LOOKUP_HASHES` keeps 1.0.0 and 1.0.1.
+
+### app/output/export.py · app/services/catalog_io.py · owns_sidecar
+- refers-to: app/output/export.py :: the original and DNG formats; app/services/catalog_io.py :: _copy_file; tests/test_shared_sidecars.py
+- kind: fix
+- logged: unreleased · 2026-11-29
+
+Exporting an original, or a DNG whose metadata cannot go into the file, wrote `<stem>.xmp` in the export folder even when a raw file of the same name there owns it. Such a file now takes its metadata in the file (or keeps what it has), and the other sidecar stays. Exporting photos into a new catalog copies a sidecar only beside the photo that owns it, so a JPEG copied without its raw no longer takes the raw's settings with it.
+
 ## Files with no entries {#no-entries}
 
 No logged content at v0.1.0 for: `app/__init__.py`, `app/main.py`, `app/engine/events.py`, `app/engine/tasks.py`, `app/engine/query.py`, `app/engine/records.py`, `app/develop/settings.py`, `app/develop/geometry.py`, `app/develop/planes.py`, `app/develop/retouch.py`, `app/develop/colorops.py`, `app/develop/colour.py`, `app/develop/curves.py`, `app/develop/auto.py`, `app/develop/camera_look.py`, `app/develop/lensprofile.py`, `app/develop/fringe.py`, `app/develop/output.py`, `app/ai/models.py`, `app/ai/nets.py`, `app/ai/parts.py`, `app/ai/cull.py`, `app/ai/upright.py`, `app/ai/dng.py`, `app/output/icc.py`, `app/output/web.py`, `app/services/importer.py`, `app/services/metadata.py`, `app/services/xmp_presets.py`, `app/services/xmpwrite.py`, `app/services/xmpembed.py`, `app/services/rename.py`, `app/services/lensdb.py`, `app/services/watch.py`, `app/services/catalog_io.py`, and the remaining routers.

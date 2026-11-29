@@ -56,6 +56,19 @@ def claim(data: Path) -> Path:
     return lock
 
 
+def note_port(data: Path, port: int) -> None:
+    path = data / startup.LOCK_NAME
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+        if int(record.get("pid", 0)) != os.getpid():
+            return
+        fresh = path.with_name(f"{startup.LOCK_NAME}.{os.getpid()}")
+        fresh.write_text(json.dumps({**record, "port": int(port)}), encoding="utf-8")
+        os.replace(fresh, path)
+    except (OSError, ValueError, AttributeError, TypeError):
+        return
+
+
 def release(data: Path) -> None:
     path = data / startup.LOCK_NAME
     try:

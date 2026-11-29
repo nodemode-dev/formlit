@@ -5,14 +5,31 @@ import sys
 import urllib.error
 import urllib.request
 
-URL = os.environ.get("FORMLIT_MCP_URL", "http://127.0.0.1:8390/mcp")
+PORT = 8390
+LOCK_NAME = "engine.lock"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _started = False
 _agent = ""
 
 
+def engine_port() -> int:
+    raw = os.environ.get("FORMLIT_DATA_DIR", "").strip()
+    data = os.path.expanduser(raw) if raw else os.path.join(os.path.expanduser("~"), "Formlit")
+    try:
+        with open(os.path.join(data, LOCK_NAME), encoding="utf-8") as f:
+            port = int(json.load(f).get("port", 0))
+    except (OSError, ValueError, AttributeError, TypeError):
+        port = 0
+    return port if 0 < port < 65536 else PORT
+
+
+def engine_url() -> str:
+    return os.environ.get("FORMLIT_MCP_URL") or f"http://127.0.0.1:{engine_port()}/mcp"
+
+
 def forward(line: str) -> str | None:
     global _agent
+    url = engine_url()
     try:
         msg = json.loads(line)
     except ValueError:
@@ -25,14 +42,14 @@ def forward(line: str) -> str | None:
     headers = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream", "MCP-Protocol-Version": version}
     if _agent:
         headers["x-formlit-agent"] = _agent
-    req = urllib.request.Request(URL, data=line.encode(), method="POST", headers=headers)
+    req = urllib.request.Request(url, data=line.encode(), method="POST", headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=7200) as r:
             body = r.read().decode()
     except urllib.error.HTTPError as exc:
         body = exc.read().decode() or ""
     except (urllib.error.URLError, OSError) as exc:
-        print(f"[formlit mcp] the engine is not answering at {URL}: {exc}", file=sys.stderr, flush=True)
+        print(f"[formlit mcp] the engine is not answering at {url}: {exc}", file=sys.stderr, flush=True)
         if start_engine():
             return forward(line)
         if msg.get("id") is None:
@@ -60,7 +77,7 @@ def start_engine() -> bool:
     for _ in range(180):
         time.sleep(0.5)
         try:
-            with urllib.request.urlopen(URL.rsplit("/mcp", 1)[0] + "/api/health", timeout=2) as r:
+            with urllib.request.urlopen(engine_url().rsplit("/mcp", 1)[0] + "/api/health", timeout=2) as r:
                 if r.status == 200:
                     return True
         except (urllib.error.URLError, OSError):

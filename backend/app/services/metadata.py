@@ -183,6 +183,31 @@ def sidecar_path(path: Path) -> Path:
     return path.with_suffix(".xmp")
 
 
+def owns_sidecar(path: Path) -> bool:
+    from app.services import decode, xmpembed
+    if not xmpembed.supports(path):
+        return True
+    for ext in sorted(decode.SUPPORTED - xmpembed.JPEG_EXT - xmpembed.TIFF_EXT):
+        for cand in (path.with_suffix(ext), path.with_suffix(ext.upper())):
+            if cand.is_file():
+                return False
+    return True
+
+
+def own_sidecar(path: Path) -> Path | None:
+    side = sidecar_path(path)
+    return side if side.is_file() and owns_sidecar(path) else None
+
+
+def free_target(path: Path, keep: Path | None = None) -> Path:
+    from app.services import rename
+    cand, i = rename.unique(path), 1
+    while sidecar_path(cand).exists() and sidecar_path(cand) != keep:
+        cand = rename.unique(path.with_name(f"{path.stem}-{i}{path.suffix}"))
+        i += 1
+    return cand
+
+
 def _q(prefix: str, name: str) -> str:
     return f"{{{NS[prefix]}}}{name}"
 
@@ -288,9 +313,9 @@ def parse_xmp(text: str) -> dict:
 
 
 def read_xmp(path: Path) -> dict:
-    side = sidecar_path(path)
+    side = own_sidecar(path)
     text = None
-    if side.is_file():
+    if side is not None:
         try:
             text = side.read_text(encoding="utf-8", errors="replace")
         except OSError:
@@ -354,10 +379,67 @@ def build_xmp(record: dict) -> str:
             '<?xpacket end="w"?>\n')
 
 
-def write_sidecar(path: Path, record: dict) -> Path:
+def _written_names() -> set[str]:
+    names = {_clark(t) for t in ("xmp:Rating", "xmp:Label", "xmp:MetadataDate", "xmp:CreatorTool", "xmpRights:Marked", "photoshop:DateCreated",
+                                 "dc:creator", "dc:subject", "lr:hierarchicalSubject", "Iptc4xmpCore:CreatorContactInfo")}
+    return names | {_clark(t) for t in (*SIMPLE.values(), *ALT.values(), *BAG.values())}
+
+
+def _written(name: str) -> bool:
+    return name.startswith(("{" + NS["crs"] + "}", "{" + NS["fl"] + "}")) or name in _written_names()
+
+
+def _register_prefixes(old: str) -> None:
+    import io
+    known = set(NS.values())
+    try:
+        for _, (prefix, uri) in ET.iterparse(io.StringIO(old), events=("start-ns",)):
+            if prefix and prefix not in NS and uri not in known and not re.fullmatch(r"ns\d+", prefix):
+                ET.register_namespace(prefix, uri)
+                known.add(uri)
+    except (ET.ParseError, ValueError):
+        return
+
+
+def merge_xmp(new: str, old: str | None) -> str:
+    old = (old or "").strip("\x00 \t\r\n")
+    if not old:
+        return new
+    try:
+        old_root = ET.fromstring(old)
+        new_root = ET.fromstring(new)
+    except ET.ParseError:
+        return new
+    desc = next(new_root.iter(_q("rdf", "Description")), None)
+    if desc is None:
+        return new
+    about = _q("rdf", "about")
+    attrs = {k: v for d in old_root.iter(_q("rdf", "Description")) for k, v in d.attrib.items() if k != about and not _written(k)}
+    kids = [c for d in old_root.iter(_q("rdf", "Description")) for c in d if not _written(c.tag)]
+    if not attrs and not kids:
+        return new
+    _register_prefixes(old)
+    present = set(desc.attrib) | {c.tag for c in desc}
+    for k, v in attrs.items():
+        if k not in present:
+            desc.set(k, v)
+    for c in kids:
+        if c.tag not in present:
+            desc.append(c)
+            present.add(c.tag)
+    return ('<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?>\n' + ET.tostring(new_root, encoding="unicode") + '\n<?xpacket end="w"?>\n')
+
+
+def write_sidecar(path: Path, record: dict, keep_other: bool = False) -> Path:
     side = sidecar_path(path)
     tmp = side.with_suffix(".xmp.tmp")
-    tmp.write_text(build_xmp(record), encoding="utf-8")
+    old = None
+    if keep_other and side.is_file():
+        try:
+            old = side.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            old = None
+    tmp.write_text(merge_xmp(build_xmp(record), old), encoding="utf-8")
     tmp.replace(side)
     return side
 

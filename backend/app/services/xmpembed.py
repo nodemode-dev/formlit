@@ -109,6 +109,28 @@ def write_tiff(path: Path, packet: bytes) -> None:
     tmp.replace(path)
 
 
+def read_jpeg(path: Path) -> str | None:
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return None
+    i = 2
+    while data[:2] == b"\xff\xd8" and i + 4 <= len(data) and data[i] == 0xFF and data[i + 1] not in (0xD9, 0xDA):
+        length = struct.unpack(">H", data[i + 2:i + 4])[0]
+        if data[i + 1] == 0xE1 and data[i + 4:i + 4 + len(XMP_NS)] == XMP_NS:
+            return data[i + 4 + len(XMP_NS):i + 2 + length].decode("utf-8", errors="replace")
+        i += 2 + length
+    return None
+
+
+def read(path: Path) -> str | None:
+    if path.suffix.lower() in JPEG_EXT:
+        return read_jpeg(path)
+    if path.suffix.lower() in TIFF_EXT:
+        return read_tiff(path)
+    return None
+
+
 def write(path: Path, packet: str) -> None:
     raw = packet.encode("utf-8")
     if path.suffix.lower() in JPEG_EXT:

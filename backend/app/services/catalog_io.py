@@ -8,7 +8,7 @@ from app.core import config
 from app.engine import catalog as catalog_mod
 from app.engine import records
 from app.engine.catalog import JSON_FIELDS, Catalog, now_iso
-from app.services import rename
+from app.services import metadata, rename
 
 SIDECARS = (".xmp", ".XMP")
 
@@ -18,7 +18,7 @@ def _copy_file(src: Path, dest_dir: Path) -> Path:
     dst = dest_dir / src.name
     if not dst.exists():
         shutil.copy2(src, dst)
-    for ext in SIDECARS:
+    for ext in SIDECARS if metadata.owns_sidecar(src) else ():
         side = src.with_suffix(ext)
         if side.is_file() and not (dest_dir / side.name).exists():
             shutil.copy2(side, dest_dir / side.name)

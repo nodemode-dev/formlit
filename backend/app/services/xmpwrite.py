@@ -35,14 +35,19 @@ def write(pid: int) -> str:
         return ""
     path, rec = got
     where = ""
-    if _settings["embed"] and xmpembed.supports(path) and not metadata.sidecar_path(path).is_file():
+    owned = metadata.owns_sidecar(path)
+    if _settings["embed"] and xmpembed.supports(path) and (not owned or not metadata.sidecar_path(path).is_file()):
         try:
-            xmpembed.write(path, metadata.build_xmp(rec))
+            xmpembed.write(path, metadata.merge_xmp(metadata.build_xmp(rec), xmpembed.read(path)))
             where = "file"
-        except (OSError, ValueError):
+        except (OSError, ValueError) as exc:
+            if not owned:
+                raise OSError(f"{path.name} could not take its metadata in the file ({exc}), and {metadata.sidecar_path(path).name} belongs to another photo with the same name") from exc
             where = ""
+    if not where and not owned:
+        raise OSError(f"{metadata.sidecar_path(path).name} belongs to another photo with the same name as {path.name}; turn on writing metadata into files to save it")
     if not where:
-        metadata.write_sidecar(path, rec)
+        metadata.write_sidecar(path, rec, keep_other=True)
         where = "sidecar"
     target = path if where == "file" else metadata.sidecar_path(path)
     st = target.stat()
@@ -63,8 +68,7 @@ def check(ids: list[int] | None = None) -> dict:
         path = c.photo_path(pid)
         if path is None:
             continue
-        side = metadata.sidecar_path(path)
-        target = side if side.is_file() else path
+        target = metadata.own_sidecar(path) or path
         try:
             mtime = target.stat().st_mtime
         except OSError:
@@ -88,8 +92,7 @@ def synced(ids: list[int]) -> None:
             path = c.photo_path(pid)
             if path is None:
                 continue
-            side = metadata.sidecar_path(path)
-            target = side if side.is_file() else path
+            target = metadata.own_sidecar(path) or path
             try:
                 ch.update("photos", pid, xmp_state=0, xmp_time=target.stat().st_mtime)
             except OSError:
