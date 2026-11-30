@@ -1305,6 +1305,17 @@ The more-below hint, FormVis 2.8.4 (guide 1.2.0, rule 8 and section 3a). A menu 
     this.panel.scrollTop = 0;
 ```
 
+### src/ui/menu.ts · barFloor, PopupMenu.openAt {#menu-point-floor}
+- refers-to: src/ui/menu.ts :: barFloor (after menuCap); PopupMenu.openAt (floor, cap, top clamp, `showMore(true)`)
+- kind: fix
+- logged: v0.57.0 · 2026-11-30
+
+Right-click and other point-anchored menus (FormVis 2.8.4, guide 1.2.0 rule 5 and section 3b). `openAt` still clamped to 4 px from the window top with only the stylesheet's `calc(100vh - 8px)` as a cap, so a long right-click menu opened low in the window could cover the menu bar. Now `openAt` takes `barFloor()` (the `.cv-menubar` bottom plus 4, or 4 when the bar has no height, as with the macOS system menus) as the root's `floor`, sets `max-height: menuCap(floor)` while the card is hidden, never places the top above the floor, and opens with the hint in place. It keeps the pointer-corner placement: below and right of the point, flipped above or left when there is no room. Its submenus follow through `openBeside`. Every point-anchored menu in formlit goes through `openAt`: the right-click menus of a photo (`modules/library/index.ts`, the longest, with three submenus), Collections and Folders (`sources.ts`), Keywords (`keyword-list.ts`), Publish Services (`publish.ts`), Presets, Snapshots and History (`modules/develop/left.ts`), and the panel header, module picker and filmstrip header menus (`modules/shared/workspace.ts`), plus the Collections and Publish add buttons. The other `contextmenu` listeners (People, the output template and saved lists, Map locations, Book cells) open dialogs or act at once, with no menu. `.cv-dd-pop` (ui/dropdown.ts) is a select list with its own 60vh cap and was not changed. A standalone menu does not close on `resize`, so its cap is taken when it opens. Removed:
+
+```ts
+    const top = Math.max(4, Math.min(fitsBelow ? y : y - h, window.innerHeight - h - 4));
+```
+
 ## Files with no entries {#no-entries}
 
 No logged content at v0.1.0 for the remaining files in the map, including `app.ts`, `main.ts`, `second.ts`, `second-modes.ts`, `io/*`, `state/*`, the rest of `modules/library`, `modules/develop`, `modules/output` and `modules/shared`, the rest of `ui/`, and the remaining `lit-*.css` sheets.
