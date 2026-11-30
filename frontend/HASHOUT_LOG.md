@@ -1273,6 +1273,22 @@ The About box holds a second disclosure under Licences and notices, Third-party 
 
 An edit made while a photo's settings were still loading was lost. `open` sets the new id and then awaits `develop.get`; in that gap `settings` still held the previous photo's values, and when the answer arrived `reload` replaced them and cleared `dirty`, so the edit was dropped without a save. The window test for a switch cancelled by returning to the open photo failed about half the time for this reason (it pressed the slider key during that gap; its `networkidle` wait returns at once on a loaded page). Now `loading` is true from the id change until that photo's settings arrive, and `set`, `patch`, `replace` and `toggleSection` ignore input while it is true, since the values on screen belong to the previous photo; the `photo` event that follows puts the sliders back. A refresh of the same photo (a `photos.changed` or undo reload) that started before an edit no longer overwrites it: `reload` compares the `edits` count from before its request and, when an edit came in between, keeps the local settings, takes the server's copy as `committed` and leaves the pending save to write the edit. The test now waits for the `develop.history` request that the `photo` event makes for the opened photo, which is the point where its settings are in place.
 
+### src/ui/menu.ts · MENU_SHARE, menuCap, PopupMenu.floor, openUnder, openBeside, MenuBar.open {#menu-under-bar}
+- refers-to: src/ui/menu.ts :: menuCap (after isSub); PopupMenu.openUnder (after openAt); PopupMenu.openBeside (the floor, cap and y); MenuBar.open (the open call)
+- kind: fix
+- logged: v0.57.0 · 2026-11-30
+
+A menu-bar menu taller than the room under the bar covered the bar. `MenuBar.open` used `openAt`, the right-click routine, which puts a menu that does not fit below its point above it and then clamps it into the window, so a long File or Library menu landed at `top: 4px` over the bar; the CSS cap `calc(100vh - 8px)` is taller than the room under the bar. Submenus clamped to 4 px from the window top the same way. Port of FormVis 2.8.3 (FORM-MENU-OVERLAP-FIX 1.2.0, section 3): bar menus open with `openUnder`, top fixed at the button's bottom plus 4, no flip, an inline `max-height` of `menuCap(top)` (75% of the window, never past its bottom less 4 px) set while the card is `visibility: hidden`, before it is measured. `openBeside` reads the top menu's `floor` through `root()`, takes `menuCap(floor)` and never sets its top above the floor. The bar already closes its menu on `resize`, so the cap follows the window. Removed:
+
+```ts
+    m.menu.openAt(b.left, b.bottom + 4);
+```
+
+```ts
+    const w = this.panel.offsetWidth, h = this.panel.offsetHeight, pad = 4;
+    const y = Math.max(pad, Math.min(row.top - pad, window.innerHeight - h - pad));
+```
+
 ## Files with no entries {#no-entries}
 
 No logged content at v0.1.0 for the remaining files in the map, including `app.ts`, `main.ts`, `second.ts`, `second-modes.ts`, `io/*`, `state/*`, the rest of `modules/library`, `modules/develop`, `modules/output` and `modules/shared`, the rest of `ui/`, and the remaining `lit-*.css` sheets.
