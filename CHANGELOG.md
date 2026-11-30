@@ -2,6 +2,16 @@
 
 All notable changes to formlit. Versions are `v*.*.*`; each release lists what it added, what it fixed and what is not verified yet.
 
+## v0.57.0 · 2026-11-30
+
+- Fixed: a menu in the menu bar that is taller than the room under the bar no longer covers the bar. It opens just under its name, is at most three quarters of the window tall, and scrolls the rest. Before, Photo, Library and other long menus could open at the very top of the window, over the bar. Submenus keep under the bar the same way.
+- Added: a menu with more rows than it can show fades its bottom rows and shows a small pill with a down arrow. Both go away when you reach the last row and come back when you scroll up. A menu that fits shows nothing.
+- Fixed: right-click menus (on a photo, a collection, a folder, a keyword, a preset, a panel header and the rest) still open at the pointer, but never above the menu bar and never taller than three quarters of the window, and they show the same hint when rows remain below.
+- Added: the About box has Third-party notices under Licences and notices, with the full licence texts of the packages, fonts and data formlit ships.
+- Fixed: an edit made in Develop while a photo's settings were still loading is no longer lost.
+- Changed: on Windows, agent programs installed through npm, pnpm or bun are started directly, also when the launcher's name differs in letter case.
+- Checked here, on Linux only: the frontend type check and build, and the menus measured in the browser demo in headless Chromium. Not verified yet: the desktop app on macOS, Windows and Linux, and the window tests.
+
 ## v0.56.1 · 2026-11-29
 
 - Fixed: saving metadata into a JPEG, TIFF or DNG that sits beside a raw file of the same name no longer reads, writes, renames, moves or deletes the raw file's .xmp sidecar. The JPEG, TIFF or DNG keeps its metadata in the file.
