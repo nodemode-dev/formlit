@@ -1289,6 +1289,22 @@ A menu-bar menu taller than the room under the bar covered the bar. `MenuBar.ope
     const y = Math.max(pad, Math.min(row.top - pad, window.innerHeight - h - pad));
 ```
 
+### src/ui/menu.ts · PopupMenu.list, showMore; src/styles/panels.css · .cv-menu-list, .cv-menu-more {#menu-more-hint}
+- refers-to: src/ui/menu.ts :: PopupMenu constructor (the card markup, `list`, the scroll listener), setItems (rows go into `list`), openAt, openUnder, openBeside (`list.scrollTop`, `showMore(true)` before `visibility = ''`), showMore; src/styles/panels.css :: after .cv-menu-sep
+- kind: feat
+- logged: v0.57.0 · 2026-11-30
+
+The more-below hint, FormVis 2.8.4 (guide 1.2.0, rule 8 and section 3a). A menu cut off by the cap fades its bottom rows into its own glass and shows a 56 by 12 pill with a down chevron while rows remain below. Menus are see-through glass, so a gradient over the rows would show as a band and a mask on the card would fade its glass, border and shadow: the card (`.cv-menu`) no longer scrolls and holds `.cv-menu-list`, which scrolls and carries the mask, plus `.cv-menu-more`. `max-height` stays on the card. `showMore(true)` sets `has-more` with transitions off (`no-fade`) while the card is still hidden, so a menu opens with the hint in place and never fades it in; the list's `scroll` calls `showMore()` and the fade runs 160 ms out at the last row, 490 ms back in (`--menu-more` is a registered `@property`, so the mask animates). Reduced motion switches with no fade. The list keeps the card's hidden scrollbar (`scrollbar-width: none` and the WebKit rule), so the look is unchanged. The pill uses `--glass-bg`, `--glass-border` and `--text-secondary` and no z-index of its own. Nothing outside menu.ts reads the card's children or `scrollTop` (searched `src/`, `demo/src`, `demos/*/src` and `tests/`). formlit's menus have no arrow-key movement, so there is no focused row to keep out of the fade. Removed:
+
+```ts
+    this.panel = el('<div class="cv-menu" role="menu" hidden></div>');
+    this.panel.addEventListener('scroll', () => this.closeSub(), { passive: true });
+    this.panel.textContent = '';
+    this.panel.appendChild(s);
+    this.panel.appendChild(node);
+    this.panel.scrollTop = 0;
+```
+
 ## Files with no entries {#no-entries}
 
 No logged content at v0.1.0 for the remaining files in the map, including `app.ts`, `main.ts`, `second.ts`, `second-modes.ts`, `io/*`, `state/*`, the rest of `modules/library`, `modules/develop`, `modules/output` and `modules/shared`, the rest of `ui/`, and the remaining `lit-*.css` sheets.
