@@ -2,6 +2,8 @@
 
 formlit is licensed under the Apache License 2.0 (see `LICENSE`). Copyright 2026 NodeAgentc, Inc. It includes, ports or depends on the following works.
 
+This file is the human ledger: what each component is, its licence and why it is there. The full licence texts (copyright lines, conditions and disclaimers) of everything the app ships are in `THIRD-PARTY-NOTICES.txt` at the repository root, written and checked by `setup/notices.py` (`--check` runs in CI). That file ships inside every installer beside `LICENSE` and this file, and is frozen into the engine, which shows it in the About box under Third-party notices, beside Licences and notices.
+
 ## Included in this repository
 
 | Work | License | Where |

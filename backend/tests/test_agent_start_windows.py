@@ -84,3 +84,43 @@ def test_a_program_path_that_needs_quotes_is_not_given_to_the_command_interprete
 
 def test_other_programs_start_directly_on_windows(tmp_path):
     assert agent_lookup.start_argv([str(tmp_path / "agent.exe"), "--", "a & b"], {}, "win32") == [str(tmp_path / "agent.exe"), "--", "a & b"]
+
+
+PNPM_SHIM = (
+    '@SETLOCAL\r\n@IF NOT DEFINED NODE_PATH (\r\n  @SET "NODE_PATH=C:\\pnpm\\global\\5\\node_modules"\r\n) ELSE (\r\n'
+    '  @SET "NODE_PATH=%NODE_PATH%;C:\\pnpm\\global\\5\\node_modules"\r\n)\r\n@IF EXIST "%~dp0\\node.exe" (\r\n'
+    '  "%~dp0\\node.exe"  "%~dp0\\global\\5\\node_modules\\agent\\cli.js" %*\r\n) ELSE (\r\n'
+    '  @SET PATHEXT=%PATHEXT:;.JS;=;%\r\n  node  "%~dp0\\global\\5\\node_modules\\agent\\cli.js" %*\r\n)\r\n'
+)
+
+
+@pytest.mark.parametrize("name", ["agent.CMD", "agent.Cmd", "agent.cmd.", "agent.cmd ", "agent.cmd::$DATA"])
+def test_a_shim_named_in_any_letter_case_or_with_trailing_dots_spaces_or_stream_is_followed(shim, name):
+    folder = shim.parent
+    assert agent_lookup.plain_name(str(folder / name)) == "agent.cmd"
+    assert agent_lookup.batch_file(str(folder / name))
+    text = 'fix "this" & that'
+    assert agent_lookup.start_argv([str(shim), "-p", text], {"COMSPEC": "cmd.exe"}, "win32")[-1] == text
+
+
+def test_a_pnpm_shim_starts_its_script_with_the_node_beside_it(tmp_path):
+    shim = tmp_path / "agent.cmd"
+    shim.write_text(PNPM_SHIM, encoding="utf-8")
+    script = tmp_path / "global" / "5" / "node_modules" / "agent" / "cli.js"
+    script.parent.mkdir(parents=True)
+    script.write_text("", encoding="utf-8")
+    (tmp_path / "node.exe").write_bytes(b"")
+    text = 'Chat prompt with "quotes" and 100%'
+    assert agent_lookup.start_argv([str(shim), "-p", "--", text], {"COMSPEC": "cmd.exe"}, "win32") == [str(tmp_path / "node.exe"), str(script), "-p", "--", text]
+
+
+def test_a_spaced_program_path_with_an_empty_or_spaced_word_after_it_is_refused(tmp_path):
+    folder = tmp_path / "with space"
+    folder.mkdir()
+    path = folder / "agent.bat"
+    path.write_text("@echo off\r\n", encoding="utf-8")
+    for word in ("", "two words"):
+        with pytest.raises(agent_lookup.CommandLineRefused, match="standard input or a file"):
+            agent_lookup.start_argv([str(path), word], {"COMSPEC": "cmd.exe"}, "win32")
+    with pytest.raises(agent_lookup.CommandLineRefused):
+        agent_lookup.cmd_safe([str(tmp_path / "a&b" / "agent.bat"), "--version"])

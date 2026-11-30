@@ -83,8 +83,10 @@ export class DevelopSession {
   private commitTimer = 0;
   private loadSeq = 0;
   private openSeq = 0;
+  private edits = 0;
   private readonly fns = new Set<Fn>();
   dirty = false;
+  loading = false;
   layer: number | null = null;
 
   layers(): Layer[] { return Array.isArray(this.settings.layers) ? this.settings.layers as Layer[] : []; }
@@ -146,6 +148,7 @@ export class DevelopSession {
     this.id = id;
     this.info = null;
     this.layer = null;
+    this.loading = id !== null;
     if (id === null) { this.settings = {}; this.emit('photo'); return; }
     await this.reload('photo');
   }
@@ -154,11 +157,18 @@ export class DevelopSession {
     const id = this.id;
     if (id === null) return;
     const seq = ++this.loadSeq;
+    const edits = this.edits;
     const [got, info] = await Promise.all([
       api.cmd<{ settings: Dev }>('develop.get', { id }),
       api.cmd<DevInfo>('develop.info', { id }).catch(() => null),
     ]);
     if (seq !== this.loadSeq || id !== this.id) return;
+    this.loading = false;
+    if (edits !== this.edits) {
+      this.committed = JSON.stringify(got.settings ?? {});
+      if (info) { this.info = info; this.emit('info'); }
+      return;
+    }
     this.settings = got.settings ?? {};
     if (this.layer !== null && !this.layers()[this.layer]) this.layer = null;
     this.committed = JSON.stringify(this.settings);
@@ -177,6 +187,7 @@ export class DevelopSession {
   wbMode(): string { return String((getPath(this.settings, 'wb.mode') as string | undefined) ?? 'asShot'); }
 
   set(cid: string, v: number, phase: 'drag' | 'end', label?: string): void {
+    if (this.loading) return;
     if (cid === 'wb.temp' || cid === 'wb.tint') {
       if (this.wbMode() !== 'custom') {
         setPath(this.settings, 'wb.temp', this.value('wb.temp'));
@@ -194,12 +205,14 @@ export class DevelopSession {
   }
 
   patch(path: string, value: unknown, phase: 'drag' | 'end', label: string): void {
+    if (this.loading) return;
     const t = this.target(path);
     setPath(t, path, value === null ? undefined : value);
     this.changed(phase, t === this.settings ? label : `${this.editingName()}: ${label}`);
   }
 
   replace(next: Dev, phase: 'drag' | 'end', label: string): void {
+    if (this.loading) return;
     this.settings = next;
     this.changed(phase, label);
   }
@@ -207,6 +220,7 @@ export class DevelopSession {
   isDisabled(section: string): boolean { return ((this.settings.disabled as string[] | undefined) ?? []).includes(section); }
 
   toggleSection(section: string): void {
+    if (this.loading) return;
     const cur = new Set((this.settings.disabled as string[] | undefined) ?? []);
     if (cur.has(section)) cur.delete(section); else cur.add(section);
     this.settings.disabled = [...cur];
@@ -221,6 +235,7 @@ export class DevelopSession {
   }
 
   private changed(phase: 'drag' | 'end', label: string): void {
+    this.edits += 1;
     this.dirty = true;
     this.pendingLabel = label;
     this.emit(phase === 'drag' ? 'drag' : 'edit');

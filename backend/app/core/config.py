@@ -99,6 +99,13 @@ def shared_dir() -> Path:
     return bundled if bundled.is_dir() else REPO_DIR / "shared"
 
 
+NOTICES_NAME = "THIRD-PARTY-NOTICES.txt"
+
+
+def notices_path() -> Path:
+    return resource_dir() / NOTICES_NAME if getattr(sys, "frozen", False) else REPO_DIR / NOTICES_NAME
+
+
 def dist_dir() -> Path | None:
     raw = os.environ.get("FORMLIT_DIST")
     candidate = Path(raw) if raw else REPO_DIR / "frontend" / "dist"

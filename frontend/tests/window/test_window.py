@@ -145,7 +145,7 @@ def test_develop_returning_to_the_open_photo_cancels_the_pending_switch(engine, 
         Image.new("RGB", (64, 48), (shade, shade, shade)).save(path, "JPEG")
         paths.append(str(path))
     command(engine, "library.import", {"paths": paths, "mode": "add", "wait": True})
-    held, opened, updates = [], [], []
+    held, opened, updates, loaded = [], [], [], []
     with sync_playwright() as p:
         browser = p.chromium.launch()
         page = keyed(browser.new_page(viewport={"width": 1440, "height": 900}))
@@ -155,6 +155,8 @@ def test_develop_returning_to_the_open_photo_cancels_the_pending_switch(engine, 
                 opened.append(json.loads(r.post_data)["id"])
             if r.url.endswith("/api/commands/develop.update"):
                 updates.append(json.loads(r.post_data)["ids"])
+            if r.url.endswith("/api/commands/develop.history"):
+                loaded.append(json.loads(r.post_data)["id"])
 
         page.on("request", seen)
         page.goto(engine + "/", wait_until="load", timeout=120_000)
@@ -162,8 +164,11 @@ def test_develop_returning_to_the_open_photo_cancels_the_pending_switch(engine, 
         page.keyboard.press("d")
         page.locator(".fl-fs-head [data-cmd='photo.next']").first.click()
         page.wait_for_function("() => document.querySelectorAll('.fl-sl-track').length > 0", timeout=30_000)
-        page.wait_for_load_state("networkidle", timeout=60_000)
+        deadline = time.monotonic() + 30
+        while not (len(set(opened)) > 1 and loaded and loaded[-1] == opened[-1]) and time.monotonic() < deadline:
+            page.wait_for_timeout(50)
         assert opened, "Develop opened no photo"
+        assert loaded and loaded[-1] == opened[-1], f"Develop never finished loading photo {opened[-1]} (loaded: {loaded})"
         first = opened[-1]
         track = page.locator(".fl-sl[data-id='light.exposure'] .fl-sl-track").first
         page.route("**/api/commands/develop.update", lambda route: held.append(route))

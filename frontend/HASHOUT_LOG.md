@@ -1259,6 +1259,20 @@ The family's design alignment (decisions 1, 2, 4 and 5 of the design pass; forml
 
 Checked in headless Chromium at 1440 by 900, before and after, the seven modules in Studio Dark and Light: the resolved values of every custom property on `:root` (241 before, 248 after) differ only by the 7 added names; the screenshots are identical pixel for pixel, except one 256 px map tile that had not loaded yet in one Light capture of Map. A cold load under 4x CPU throttle, with the browser's blank page painted magenta so that an unpainted frame can be told apart: the first painted frame is the theme's ground (#111111 dark, #ecebe6 light), before and after; no white frame in dark and none in the old colours.
 
+### src/ui/about-dialog.ts · thirdPartyNotices; src/styles/lit-shell.css · .fl-about-third-text
+- refers-to: src/ui/about-dialog.ts :: AboutDialog, noticesText, thirdPartyNotices; src/styles/lit-shell.css :: .fl-about-third-text
+- kind: feat
+- logged: unreleased · 2026-11-29
+
+The About box holds a second disclosure under Licences and notices, Third-party notices, which shows THIRD-PARTY-NOTICES.txt as the engine serves it (`/api/notices`). The text is fetched the first time the section opens, not with the dialog, because it is about 1.6 MB. The box has a fixed 280 px height from the start and scrolls inside itself, so the arrival of the text moves nothing; a failed fetch says so in the same box and is retried on the next opening. The `pre` is skipped by the translator (`SKIP`), so the licence texts stay as written; the three new strings have no translations yet and show in English. Colours, spacing, radius and font use tokens. Verified with `tsc --noEmit`; not verified in the window under throttling.
+
+### src/state/develop.ts · loading, edits
+- refers-to: src/state/develop.ts :: DevelopSession.loading, DevelopSession.edits, open, reload, set, patch, replace, toggleSection, changed
+- kind: fix
+- logged: unreleased · 2026-11-30
+
+An edit made while a photo's settings were still loading was lost. `open` sets the new id and then awaits `develop.get`; in that gap `settings` still held the previous photo's values, and when the answer arrived `reload` replaced them and cleared `dirty`, so the edit was dropped without a save. The window test for a switch cancelled by returning to the open photo failed about half the time for this reason (it pressed the slider key during that gap; its `networkidle` wait returns at once on a loaded page). Now `loading` is true from the id change until that photo's settings arrive, and `set`, `patch`, `replace` and `toggleSection` ignore input while it is true, since the values on screen belong to the previous photo; the `photo` event that follows puts the sliders back. A refresh of the same photo (a `photos.changed` or undo reload) that started before an edit no longer overwrites it: `reload` compares the `edits` count from before its request and, when an edit came in between, keeps the local settings, takes the server's copy as `committed` and leaves the pending save to write the edit. The test now waits for the `develop.history` request that the `photo` event makes for the opened photo, which is the point where its settings are in place.
+
 ## Files with no entries {#no-entries}
 
 No logged content at v0.1.0 for the remaining files in the map, including `app.ts`, `main.ts`, `second.ts`, `second-modes.ts`, `io/*`, `state/*`, the rest of `modules/library`, `modules/develop`, `modules/output` and `modules/shared`, the rest of `ui/`, and the remaining `lit-*.css` sheets.
