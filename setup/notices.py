@@ -12,6 +12,7 @@ from typing import Dict, List, Optional, Set, Tuple
 sys.dont_write_bytecode = True
 
 import notices_crates  # noqa: E402
+import notices_vendored  # noqa: E402
 from notices_text import Section, parse, render  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -162,6 +163,9 @@ def _python_source(dist: md.Distribution) -> str:
 
 def python_section(name: str, dist: md.Distribution, kind: str = "python", note: str = "") -> Section:
     files = _python_files(dist)
+    vendored = None if files else notices_vendored.section_files(kind, name, dist.version)
+    if vendored:
+        files, note = vendored[0], note or vendored[1]
     note = note or ("" if files else "The distribution carries no licence file; its licence is given above.")
     return Section(kind, name, dist.version, _python_licence(dist), _python_source(dist), files, note)
 
@@ -221,8 +225,11 @@ def crate_sections(offline: bool) -> List[Section]:
     sections = []
     for crate in notices_crates.locked_crates(tauri):
         info = notices_crates.describe(crate, metadata)
-        note = CRATE_NOTES.get(info["state"], "")
-        sections.append(Section("crate", crate[0], crate[1], info["licence"], info["source"], info["files"], note))
+        files, note = info["files"], CRATE_NOTES.get(info["state"], "")
+        vendored = notices_vendored.section_files("crate", *crate) if info["state"] == "no-files" else None
+        if vendored:
+            files, note = vendored
+        sections.append(Section("crate", crate[0], crate[1], info["licence"], info["source"], files, note))
     return sections
 
 
@@ -291,6 +298,7 @@ def check() -> List[str]:
     problems += _compare("data", {(name, version) for name, version, *_rest in DATA}, listed)
     problems += _compare("binary", {("ffmpeg", ffmpeg_release())}, listed)
     problems += _stale_data(sections)
+    problems += _stale_vendored(sections)
     if not any(kind == "runtime" for kind, _name, _version in listed):
         problems.append("the Python runtime has no notice")
     return problems
@@ -307,6 +315,16 @@ def _stale_data(sections: List[Section]) -> List[str]:
     return [f"data {current.name}: {name} changed since the notices were written"
             for current in data_sections() for name, body in current.files
             if written.get((current.name, name), body).rstrip("\n") != body.rstrip("\n")]
+
+
+def _stale_vendored(sections: List[Section]) -> List[str]:
+    problems = []
+    for section in sections:
+        expected = notices_vendored.texts(section.kind, section.name, section.version)
+        written = {name: body.rstrip("\n") for name, body in section.files}
+        if expected and any(written.get(name) != body.rstrip("\n") for name, body in expected):
+            problems.append(f"{section.kind} {section.name} {section.version}: setup/licence_texts changed since the notices were written")
+    return problems
 
 
 def main() -> int:
