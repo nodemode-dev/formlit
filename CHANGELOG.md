@@ -2,6 +2,12 @@
 
 All notable changes to formlit. Versions are `v*.*.*`; each release lists what it added, what it fixed and what is not verified yet.
 
+## v0.57.1 · 2026-11-30
+
+A small fix release for Windows. v0.57.0 was never published, so this release also carries everything listed under it.
+
+- Fixed: on Windows the app builds again. The step that packs the engine stopped with "unrecognized arguments" because the licence notices file and the option after it ran together into one argument.
+
 ## v0.57.0 · 2026-11-30
 
 - Fixed: a menu in the menu bar that is taller than the room under the bar no longer covers the bar. It opens just under its name, is at most three quarters of the window tall, and scrolls the rest. Before, Photo, Library and other long menus could open at the very top of the window, over the bar. Submenus keep under the bar the same way.
