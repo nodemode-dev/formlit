@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <a href="https://formlit.formai.studio/"><b>Download FormLit on formai.studio</b></a> ·
+  <a href="https://formlit.formai.tools/"><b>Download FormLit on formai.tools</b></a> ·
   <a href="#run-it-from-source">Run it from source</a> ·
   <a href="demo/README.md">Try the offline demo</a> (open <code>demo/index.html</code>, no install), and its two companions: <a href="demos/develop/README.md">develop</a> (masks, presets, virtual copies) and <a href="demos/share/README.md">share</a> (map, book, slideshow, print, web)
 </p>
@@ -116,9 +116,9 @@ formlit loads Form extensions (Form Extension Contract, API 1): web pages in a s
 
 | Platform | Download | Release |
 |---|---|---|
-| macOS | [Download FormLit for macOS](https://formai.studio/get/formlit/macos) | [FormLit releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formlit-v&expanded=true) |
-| Windows | [Download FormLit for Windows](https://formai.studio/get/formlit/windows) | [FormLit releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formlit-v&expanded=true) |
-| Linux | [Download FormLit for Linux](https://formai.studio/get/formlit/linux) | [FormLit releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formlit-v&expanded=true) |
+| macOS | [Download FormLit for macOS](https://formai.tools/get/formlit/macos) | [FormLit releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formlit-v&expanded=true) |
+| Windows | [Download FormLit for Windows](https://formai.tools/get/formlit/windows) | [FormLit releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formlit-v&expanded=true) |
+| Linux | [Download FormLit for Linux](https://formai.tools/get/formlit/linux) | [FormLit releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formlit-v&expanded=true) |
 
 All FormLit builds are compiled and released from [FormCompiler](https://github.com/nodemode-dev/formcompiler); this repo holds the source.
 
