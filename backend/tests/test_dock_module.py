@@ -8,7 +8,7 @@ import stat
 
 import pytest
 
-from conftest import INAPP_HEADER, MCP_PATH, READ_TOOL, REPO, set_policy
+from conftest import ENGINE_PORT, INAPP_HEADER, MCP_PATH, READ_TOOL, REPO, set_policy
 
 STAND_IN = """#!/bin/sh
 case "$1" in
@@ -103,7 +103,7 @@ def test_the_manifest_says_where_the_dock_sits_and_what_it_offers():
     assert dock == {"present": True, "positions": ["bottom", "right"], "tabs": ["chat", "terminal", "claude-code", "codex", "cursor", "antigravity"]}
 
 
-def test_a_caller_that_hangs_up_takes_its_question_with_it(client, monkeypatch):
+def test_a_caller_that_hangs_up_takes_its_question_with_it(client, monkeypatch, window_open):
     import asyncio
 
     from app.engine import agents, events
@@ -123,7 +123,7 @@ def test_a_caller_that_hangs_up_takes_its_question_with_it(client, monkeypatch):
 
 
 @pytest.mark.skipif(os.name == "nt", reason="the stand-in is a shell script")
-def test_a_claude_code_tab_has_its_own_entry_and_its_token_ends_with_the_tab(client, tmp_path, monkeypatch):
+def test_a_claude_code_tab_has_its_own_entry_and_its_token_ends_with_the_tab(client, bare, tmp_path, monkeypatch):
     from app.engine import agent_lookup, agents, claude_code, terminal
 
     script = tmp_path / "claude"
@@ -152,4 +152,5 @@ def test_a_claude_code_tab_has_its_own_entry_and_its_token_ends_with_the_tab(cli
     set_policy("ask")
     assert client.post("/api/commands/terminal.close", json={"id": tab}).status_code == 200
     assert not claude_code.is_inapp(token) and not held.exists()
-    assert call(client, {INAPP_HEADER: token}).get("isError")
+    ended = bare.post(MCP_PATH, json={"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}, headers={INAPP_HEADER: token, "host": f"127.0.0.1:{ENGINE_PORT}"})
+    assert ended.status_code == 403

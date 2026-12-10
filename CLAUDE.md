@@ -23,7 +23,7 @@ Route code changes through `.claude/skills/formlit-harness/SKILL.md` first, and 
 
 ## Working on photos through formlit
 
-When the person wants photos imported, culled, developed, masked, exported, printed or published, use the `formlit` MCP server's tools with the `formlit-driving` skill, not formlit's source code. For a person that is the formlit plugin with the app open; in this repository `.mcp.json` starts it (`./formlit mcp`, which starts the engine if it is not running). The first call asks the person in formlit's window to allow outside agents (Preferences, AI agents); a refusal means stop and say where to change it. After changing the MCP tools in `backend/app/routers/mcp.py`, run `./formlit agents sync` so the skill's tool reference, its `.agents/skills` mirror and `agents/manifest.json` follow.
+When the person wants photos imported, culled, developed, masked, exported, printed or published, use the `formlit` MCP server's tools with the `formlit-driving` skill, not formlit's source code. For a person that is the formlit plugin with the app open; in this repository `.mcp.json` starts it (`./formlit mcp`, which starts the engine if it is not running). Reading tools run without a question; any other call asks the person in formlit's window (deny, once, or always for that tool until formlit restarts), and a call that names files outside the folders agents may use asks every time. A refusal means stop and say where to change it (Preferences, AI agents). After changing the MCP tools in `backend/app/routers/mcp.py`, run `./formlit agents sync` so the skill's tool reference, its `.agents/skills` mirror and `agents/manifest.json` follow.
 
 ## Laws
 

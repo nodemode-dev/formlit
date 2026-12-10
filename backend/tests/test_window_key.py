@@ -18,7 +18,8 @@ def write_operations(app):
 def test_the_open_list_is_short_and_named():
     from app.core import window_key
 
-    assert set(window_key.OPEN) == {"/mcp", "/api/window/key"}
+    assert set(window_key.OPEN) == {"/api/window/key", "/api/health", "/api/version"}
+    assert window_key.AGENT_PATHS == ("/mcp",) and window_key.AGENT_READS == ("/api/commands",)
 
 
 def test_every_write_route_needs_the_window_key(app, bare):
@@ -56,14 +57,26 @@ def test_dispatch_refuses_window_only_commands_outside_the_window(commands, cid,
     assert refused.value.status == 403
 
 
-def test_the_development_bootstrap_answers_once(bare, monkeypatch):
+def test_the_development_bootstrap_answers_once_and_only_to_the_launcher_code(bare, monkeypatch):
     from app.core import window_key
 
     monkeypatch.setitem(window_key.STATE, "claimed", False)
-    first = bare.post("/api/window/key")
+    monkeypatch.setitem(window_key.STATE, "secondClaim", False)
+    monkeypatch.setenv(window_key.CLAIM_PRINT_ENV, "1")
+    assert bare.post("/api/window/key", json={}).status_code == 403
+    assert bare.post("/api/window/key", json={"code": "not-the-code"}).status_code == 403
+    first = bare.post("/api/window/key", json={"code": window_key.CLAIM_CODE})
     assert first.status_code == 200 and first.json()["key"] == window_key.KEY
-    assert bare.post("/api/window/key").status_code == 409
-    assert bare.get("/api/window/state").json()["secondClaim"] is True
+    assert bare.post("/api/window/key", json={"code": window_key.CLAIM_CODE}).status_code == 409
+    assert window_key.STATE["secondClaim"] is True
+
+
+def test_the_bootstrap_is_closed_to_an_engine_with_no_terminal(bare, monkeypatch):
+    from app.core import window_key
+
+    monkeypatch.setitem(window_key.STATE, "claimed", False)
+    monkeypatch.delenv(window_key.CLAIM_PRINT_ENV, raising=False)
+    assert bare.post("/api/window/key", json={"code": window_key.CLAIM_CODE}).status_code == 404
 
 
 def test_the_bootstrap_does_not_exist_when_the_shell_takes_the_key(bare, monkeypatch):

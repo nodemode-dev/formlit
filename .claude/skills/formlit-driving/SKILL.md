@@ -13,7 +13,7 @@ Work in small verified steps. Ids come from `find_photos`; looks come from `get_
 
 - formlit comes as a plugin from the Form marketplace: in the Claude app open Customize, Plugins and add it, or run `/plugin` in Claude Code. Its tools then appear under the name formlit.
 - formlit has to be open on the person's computer. When a call says it is not open, ask the person to open it, then try again once.
-- The first call asks the person, in formlit's own window, to allow Claude. When a call is refused because outside agents are turned off or the person chose Not now, tell them they can change it in formlit under Preferences, AI agents, and stop. Never retry in a loop.
+- Reading tools run at once; other calls ask the person in formlit's own window, showing the arguments. Use absolute paths inside formlit's Exports or library folder or `~/Formlit/Agent` where you can: other paths are asked about on every call. Tools that write a file refuse to replace one unless you pass `overwrite: true`, so pick a new name or ask the person first. When a call is refused because outside agents are turned off or the person chose Not now, tell them they can change it in formlit under Preferences, AI agents, and stop. Never retry in a loop.
 - Claude chat on the web or the phone cannot reach apps on the person's computer. Suggest Cowork in the Claude desktop app, or Claude Code.
 
 ## Look first

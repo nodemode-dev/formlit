@@ -14,12 +14,14 @@ import sys
 import urllib.error
 import urllib.request
 
+from mcp_stdio import agent_headers
+
 BASE = os.environ.get("FORMLIT_URL", "http://127.0.0.1:8390")
 
 
 def call(method: str, path: str, body: dict | None = None) -> tuple[int, dict]:
     data = json.dumps(body).encode() if body is not None else None
-    req = urllib.request.Request(BASE + path, data=data, method=method, headers={"Content-Type": "application/json"})
+    req = urllib.request.Request(BASE + path, data=data, method=method, headers={"Content-Type": "application/json", **agent_headers()})
     try:
         with urllib.request.urlopen(req, timeout=7200) as r:
             return r.status, json.loads(r.read().decode() or "{}")
@@ -34,7 +36,7 @@ def call(method: str, path: str, body: dict | None = None) -> tuple[int, dict]:
 
 
 def rpc(rid: int, method: str, params: dict, sid: str | None = None) -> tuple[str | None, dict]:
-    headers = {"Content-Type": "application/json", "x-formlit-agent": "formlit cli"}
+    headers = {"Content-Type": "application/json", "x-formlit-agent": "formlit cli", **agent_headers()}
     if sid:
         headers["mcp-session-id"] = sid
     data = json.dumps({"jsonrpc": "2.0", "id": rid, "method": method, "params": params}).encode()

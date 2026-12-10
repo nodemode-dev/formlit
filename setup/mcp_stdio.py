@@ -7,14 +7,32 @@ import urllib.request
 
 PORT = 8390
 LOCK_NAME = "engine.lock"
+AGENT_KEY_FILE = "mcp-agent.key"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _started = False
 _agent = ""
 
 
-def engine_port() -> int:
+def data_dir() -> str:
     raw = os.environ.get("FORMLIT_DATA_DIR", "").strip()
-    data = os.path.expanduser(raw) if raw else os.path.join(os.path.expanduser("~"), "Formlit")
+    return os.path.expanduser(raw) if raw else os.path.join(os.path.expanduser("~"), "Formlit")
+
+
+def agent_key() -> str:
+    try:
+        with open(os.path.join(data_dir(), AGENT_KEY_FILE), encoding="utf-8") as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
+def agent_headers() -> dict:
+    key = agent_key()
+    return {"Authorization": f"Bearer {key}"} if key else {}
+
+
+def engine_port() -> int:
+    data = data_dir()
     try:
         with open(os.path.join(data, LOCK_NAME), encoding="utf-8") as f:
             port = int(json.load(f).get("port", 0))
@@ -39,7 +57,7 @@ def forward(line: str) -> str | None:
     info = params.get("clientInfo") if msg.get("method") == "initialize" else None
     if isinstance(info, dict) and (info.get("title") or info.get("name")):
         _agent = str(info.get("title") or info.get("name")).encode("ascii", "ignore").decode().strip()[:80]
-    headers = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream", "MCP-Protocol-Version": version}
+    headers = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream", "MCP-Protocol-Version": version, **agent_headers()}
     if _agent:
         headers["x-formlit-agent"] = _agent
     req = urllib.request.Request(url, data=line.encode(), method="POST", headers=headers)
@@ -86,6 +104,9 @@ def start_engine() -> bool:
 
 
 def main() -> None:
+    if "--headers" in sys.argv[1:]:
+        print(json.dumps(agent_headers()))
+        return
     for line in sys.stdin:
         if not line.strip():
             continue

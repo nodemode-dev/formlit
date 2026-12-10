@@ -1,5 +1,7 @@
 import asyncio
 import itertools
+import json
+import re
 import threading
 import time
 
@@ -7,23 +9,36 @@ from app.core import prefs
 from app.engine import events
 from app.engine.commands import CommandError, command
 
-WAIT_SECONDS = 120
+WAIT_SECONDS = 90
 POLL_SECONDS = 0.25
 MAX_SEEN = 40
+MAX_WAITING = 8
+DECLINE_SECONDS = 120
+ARGS_CAP = 20_000
 BLOCKED = "Outside agents are turned off in formlit's Preferences, AI agents, so this call was refused. Tell the person where to change it and stop; do not retry."
-LATER = "The person chose Not now when formlit asked to let outside agents in, so this call was refused. Do not retry in a loop; ask whether they want you to try again."
-WAITING = "Still waiting for the person to allow outside agents in formlit's window. Ask them to open formlit and choose Allow, then try once more; do not retry in a loop."
+LATER = "The person declined this call in formlit's window. Do not retry in a loop; ask whether they want you to try again."
+WAITING = "Nobody answered the question in formlit's window within 90 seconds. Ask the person to answer it there, then try once more; do not retry in a loop."
+NO_WINDOW = "formlit's window is not open, so nobody can approve this call. Ask the person to open formlit, then retry."
+COOLING = "The person declined {tool} in formlit's window a moment ago. Do not retry unless they ask you to."
+TOO_LONG = ("The arguments to {tool} are {size:,} characters, more than the {cap:,} formlit shows the person in one question. "
+            "Split the work into smaller calls, then retry.")
+TOO_MANY = "formlit's window already has several questions from outside agents waiting; wait for the person to answer them, then retry."
 
 GONE = "That request is no longer waiting for an answer"
-ONCE_NEEDS = "agents.respond: once needs the request id from agents.consent"
+ONCE_NEEDS = "agents.respond: once, always and deny need the request id from agents.consent"
+NOT_OFFERED = "agents.respond: that question does not offer always"
 
 INAPP_CLIENT = "Claude Code in formlit"
 ANSWERS = ("deny", "once", "always")
-ALWAYS_COVERS = "all"
+ALWAYS_COVERS = "tool"
+SECRET_NAME = re.compile(r"(?i)^(key|.*(token|secret|password|passwd|passphrase|authorization|cookie|credentials?|api_?key|private_?key))$")
+_INVISIBLE = re.compile(r"[\u0000-\u0008\u000b-\u001f\u007f​-‏‪-‮⁠-⁩﻿]")
 
 _seen: dict[str, dict] = {}
 _waiting: dict[int, dict] = {}
 _answers: dict[int, str] = {}
+_always: set[str] = set()
+_declined: dict[str, float] = {}
 _ids = itertools.count(1)
 _later = 0
 _lock = threading.Lock()
@@ -49,21 +64,41 @@ def changed(choice: str | None = None, request: str | None = None) -> None:
     events.publish("agents.changed", outsideAgents=setting(), choice=choice, request=request)
 
 
-async def require(client: str, channel: str, asked: dict | None = None, gone=None) -> None:
-    client = (client or "").strip()[:80] or "an outside agent"
-    note(client, channel)
-    state = setting()
-    if state == "allowed" or (channel == "inapp" and state != "blocked"):
-        return
-    if state == "blocked":
-        raise CommandError(BLOCKED, 403)
+def hidden(value, name: str = ""):
+    if name and SECRET_NAME.match(name) and value not in (None, "", [], {}):
+        return "(hidden)"
+    if isinstance(value, dict):
+        return {k: hidden(v, str(k)) for k, v in value.items()}
+    if isinstance(value, list):
+        return [hidden(v) for v in value]
+    return value
+
+
+def describe_args(tool: str, args: dict | None) -> str:
+    if not args:
+        return "no arguments"
+    text = json.dumps(hidden(args), ensure_ascii=False, default=str)
+    text = _INVISIBLE.sub(lambda m: f"\\u{ord(m.group(0)):04x}", text)
+    if len(text) > ARGS_CAP:
+        raise CommandError(TOO_LONG.format(tool=tool, size=len(text), cap=ARGS_CAP), 413)
+    return text
+
+
+def forget_always() -> None:
     with _lock:
+        _always.clear()
+        _declined.clear()
+
+
+async def _ask(client: str, channel: str, item: dict, offers: list[str], tool: str, honour_allow: bool, gone) -> str:
+    with _lock:
+        if len(_waiting) >= MAX_WAITING:
+            raise CommandError(TOO_MANY, 429)
         key = next(_ids)
         mark = _later
         now = time.time()
-        item = {"client": client, "channel": channel, "since": now, "request": f"r{key}", "agent": client,
-                "tool": "", "command": "", "what": "", "label": "", **(asked or {}),
-                "answers": list(ANSWERS), "alwaysCovers": ALWAYS_COVERS, "expiresIn": WAIT_SECONDS, "expiresAt": now + WAIT_SECONDS}
+        item = {"client": client, "channel": channel, "agentSelfReported": True, "since": now, "request": f"r{key}", "agent": client,
+                "label": "", **item, "tool": tool, "answers": offers, "alwaysCovers": ALWAYS_COVERS, "expiresIn": WAIT_SECONDS, "expiresAt": now + WAIT_SECONDS}
         _waiting[key] = item
     events.publish("agents.consent", **item)
     reason = "closed"
@@ -74,20 +109,17 @@ async def require(client: str, channel: str, asked: dict | None = None, gone=Non
             if gone is not None and await gone():
                 raise CommandError(WAITING, 403)
             state = setting()
-            if state == "allowed":
-                reason = "answered"
-                return
             if state == "blocked":
                 reason = "answered"
                 raise CommandError(BLOCKED, 403)
+            if honour_allow and state == "allowed":
+                reason = "answered"
+                return "allowed"
             with _lock:
-                answer = _answers.get(key) or ("later" if _later != mark else "")
+                answer = _answers.get(key) or ("deny" if _later != mark else "")
             if answer:
                 reason = "answered"
-            if answer == "once":
-                return
-            if answer:
-                raise CommandError(LATER, 403)
+                return answer
         reason = "expired"
     finally:
         with _lock:
@@ -97,25 +129,72 @@ async def require(client: str, channel: str, asked: dict | None = None, gone=Non
     raise CommandError(WAITING, 403)
 
 
+async def require(client: str, channel: str, asked: dict | None = None, gone=None, *, read_only: bool = False, outside: list[str] | None = None,
+                  every_call: bool = False, never_always: bool = False, args: dict | None = None) -> None:
+    client = (client or "").strip()[:80] or "an outside agent"
+    note(client, channel)
+    state = setting()
+    if state == "blocked":
+        raise CommandError(BLOCKED, 403)
+    if channel == "inapp":
+        return
+    asked = dict(asked or {})
+    tool = str(asked.get("tool") or asked.get("command") or "formlit")
+    forced = bool(outside) or every_call
+    if not forced:
+        with _lock:
+            granted = tool in _always
+        if read_only or granted or state == "allowed":
+            return
+    with _lock:
+        cooling = time.monotonic() < _declined.get(tool, 0.0)
+    if cooling:
+        raise CommandError(COOLING.format(tool=tool), 403)
+    if events.watching() == 0:
+        raise CommandError(NO_WINDOW, 403)
+    shown = describe_args(tool, args if args is not None else {})
+    head = asked.get("what") or f"use the tool {tool}"
+    if outside:
+        head = f"{head}, with files outside the folders agents may use ({', '.join(outside)})"
+    asked["what"] = f"{head} (tool {tool}: {shown})"
+    if len(asked["what"]) > ARGS_CAP:
+        raise CommandError(TOO_LONG.format(tool=tool, size=len(asked["what"]), cap=ARGS_CAP), 413)
+    offers = ["deny", "once"] if forced or never_always else list(ANSWERS)
+    answer = await _ask(client, channel, asked, offers, tool, not forced, gone)
+    if answer in ("once", "allowed"):
+        return
+    if answer == "always" and "always" in offers:
+        with _lock:
+            _always.add(tool)
+        return
+    with _lock:
+        _declined[tool] = time.monotonic() + DECLINE_SECONDS
+    raise CommandError(LATER, 403)
+
+
 @command("agents.status", "Outside Agents", mutates=False,
-         description="Whether outside agents such as Claude may use formlit (outsideAgents: ask, allowed or blocked), which ones have called since formlit started, and which calls are waiting for the person's answer.")
+         description="Whether outside agents such as Claude may use formlit (outsideAgents: ask, allowed or blocked), which ones have called since formlit started (names as each agent reported them), which calls are waiting for the person's answer, and which tools the person allowed always until formlit restarts.")
 def status() -> dict:
     with _lock:
         clients = sorted((dict(v) for v in _seen.values()), key=lambda c: -c["last"])
         pending = sorted((dict(v) for v in _waiting.values()), key=lambda c: c["since"])
-    return {"outsideAgents": setting(), "clients": clients, "pending": pending}
+        always = sorted(_always)
+    return {"outsideAgents": setting(), "clients": clients, "pending": pending, "alwaysAllowed": always}
 
 
-@command("agents.respond", "Answer Outside Agents", {"choice": {"type": "string", "enum": ["allow", "once", "later", "block"]},
-                                                     "request": {"type": "string", "description": "the request id from agents.consent; with it, once and later answer that one call only"}},
-         description="The person's answer to formlit asking whether an outside agent may use it: allow sets outsideAgents to allowed, block sets it to blocked, later refuses the calls waiting now and changes nothing, once (with request) lets that one call run and changes nothing. The formlit window sends this; agents cannot.")
+@command("agents.respond", "Answer Outside Agents", {"choice": {"type": "string", "enum": ["allow", "once", "always", "deny", "later", "block"]},
+                                                     "request": {"type": "string", "description": "the request id from agents.consent; once, always and deny answer that one call only"}},
+         description="The person's answer to formlit asking whether an outside agent may make a call: once lets that call run, always lets that tool run for any outside agent until formlit restarts, deny (or later) refuses it; allow sets outsideAgents to allowed and block sets it to blocked. The formlit window sends this; agents cannot.")
 def respond(choice: str, request: str | None = None) -> dict:
     global _later
-    if choice == "once" and not request:
+    choice = "deny" if choice == "later" and request else choice
+    if choice in ("once", "always", "deny") and not request:
         raise CommandError(ONCE_NEEDS, 400)
-    if request and choice in ("once", "later"):
+    if request and choice in ("once", "always", "deny"):
         with _lock:
             key = next((k for k, v in _waiting.items() if v["request"] == request), None)
+            if key is not None and choice not in _waiting[key]["answers"]:
+                raise CommandError(NOT_OFFERED, 400)
             if key is not None:
                 _answers.setdefault(key, choice)
         if key is None:

@@ -62,6 +62,21 @@ def window_headers():
     return {key.HEADER: key.KEY}
 
 
+def agent_headers():
+    from app.core import agent_key, config
+
+    return {"Authorization": f"Bearer {agent_key.read(config.data_dir())}"}
+
+
+@pytest.fixture
+def window_open():
+    from app.engine import events
+
+    queue = events.subscribe()
+    yield queue
+    events.unsubscribe(queue)
+
+
 _SANDBOX = Path(tempfile.mkdtemp(prefix=f"{APP_ID}-tests-"))
 for _name in ("data", "home", "library"):
     (_SANDBOX / _name).mkdir()
