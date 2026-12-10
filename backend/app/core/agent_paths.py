@@ -10,8 +10,14 @@ MAX_FOLDERS = 50
 PATH_KEYS = frozenset({"path", "paths", "folder", "dir", "directory", "destination", "dest", "backup", "parent", "file", "files", "cmyk_profile"})
 FREE_TEXT = frozenset({"message", "title", "text", "query", "keywords", "caption", "description", "name", "label", "note", "notes", "comment", "headline",
                        "copyright", "credit", "instructions", "prompt", "custom", "fields"})
-PROTOCOL = re.compile(r"^(file|concat|concatf|pipe|fd|data|subfile|tee|cache|async|crypto|https?|httpproxy|ftps?|sftp|tcp|udp|tls|rtmp[a-z]*|rtsp|rtp|"
-                      r"srtp?|hls|gopher[a-z]*|icecast|mmsh|mmst|smb|unix|zmq|bluray|android_content|ipfs|ipns|librist|libssh|prompeg|sctp)\s*:", re.IGNORECASE)
+OPENER = re.compile(r"^[A-Za-z0-9+.\-]*[A-Za-z][A-Za-z0-9+.\-]*[:,]")
+DRIVE_ROOT = re.compile(r"^[A-Za-z]:\\")
+URL_KEY = re.compile(r"(^|[_-])(url|URL|endpoint|webhook)$|[a-z0-9](Url|URL|Endpoint|Webhook)$")
+WEB_URL = re.compile(r"^https?://[^\s]+$")
+
+
+def protocol(value: str) -> bool:
+    return bool(OPENER.match(value)) and not DRIVE_ROOT.match(value)
 FOLDERS_REFUSED = f"{SETTING} is a list of at most {MAX_FOLDERS} absolute folder paths, each exactly as written, with no .. parts"
 BESIDE_ORIGINALS = "the photos' own folders (sameAsOriginal)"
 
@@ -34,7 +40,7 @@ def has_parent_part(value: str) -> bool:
 
 def exact_path(value) -> bool:
     return (isinstance(value, str) and bool(value) and value == value.strip() and not has_parent_part(value)
-            and not PROTOCOL.match(value) and os.path.isabs(os.path.expanduser(value)))
+            and not protocol(value) and os.path.isabs(os.path.expanduser(value)))
 
 
 def valid_folders(value) -> bool:
@@ -67,7 +73,7 @@ def absolute(value, key: str) -> Path:
         raise RelativePath(f"{key} must be a full path; leave it out instead of sending it empty")
     if value != value.strip():
         raise RelativePath(f"{key} must not start or end with white space: {value!r}")
-    if PROTOCOL.match(value):
+    if protocol(value):
         raise RelativePath(f"{key} must be a file path, not a URL or protocol: {value!r}")
     if has_parent_part(value):
         raise RelativePath(f"{key} must not contain .. parts: {value!r}")
@@ -84,7 +90,7 @@ def _plain(key: str, value) -> None:
         raise RelativePath("useSubfolder must be true or false")
     if key == "subfolder" and not (isinstance(value, str) and value == value.strip() and "/" not in value and "\\" not in value and value not in (".", "..")):
         raise RelativePath(f"subfolder must be a plain folder name with no separators or .. parts: {value!r}")
-    if isinstance(value, str) and PROTOCOL.match(value):
+    if isinstance(value, str) and protocol(value) and not (URL_KEY.search(key) and WEB_URL.match(value)):
         raise RelativePath(f"{key} must not be a URL or protocol ({value!r}); formlit takes local files only")
     if isinstance(value, str) and has_parent_part(value):
         raise RelativePath(f"{key} must not contain .. parts: {value!r}")

@@ -685,6 +685,9 @@ def _export_away(name: str, args: dict) -> list[str]:
         params = _export_params(args)
     elif name == "run_command" and str(args.get("command") or args.get("id") or "") == "export.run":
         params = _params(args)
+    elif name == "run_command" and str(args.get("command") or args.get("id") or "") == "export.previous":
+        last = catalog_mod.get().get_meta("lastExport", None)
+        params = {"ids": _params(args).get("ids"), "settings": last if isinstance(last, dict) else {}}
     else:
         return []
     folders = agent_paths.granted()
@@ -714,14 +717,8 @@ def _tool_error(text: str) -> dict:
     return {"content": [{"type": "text", "text": text}], "structuredContent": {"error": text}, "isError": True}
 
 
-def _redacted(value: Any, name: str = "") -> Any:
-    if name and agents.secret_name(name) and isinstance(value, str) and value:
-        return "(hidden)"
-    if isinstance(value, dict):
-        return {k: _redacted(v, str(k)) for k, v in value.items()}
-    if isinstance(value, list):
-        return [_redacted(v, name) for v in value]
-    return value
+def _redacted(value: Any) -> Any:
+    return agents.masked(value, mask=lambda v: "(hidden)")
 
 
 def _asked(name: str, args: dict) -> dict:

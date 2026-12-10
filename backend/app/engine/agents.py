@@ -34,7 +34,7 @@ INAPP_CLIENT = "Claude Code in formlit"
 ANSWERS = ("deny", "once", "always")
 ALWAYS_COVERS = "tool"
 SECRET_WORDS = frozenset({"token", "secret", "password", "passwd", "passphrase", "apikey", "credential", "auth", "authorization", "bearer", "cookie"})
-SECRET_PAIRS = frozenset({"apikey", "accesskey", "privatekey", "secretkey"})
+KEY_OPENERS = frozenset({"api", "access", "secret", "private", "signing"})
 HIDDEN_CATEGORIES = frozenset({"Cc", "Cf", "Zl", "Zp", "Co", "Cs", "Cn"})
 NAME_CAP = 60
 
@@ -74,39 +74,42 @@ def _singular(word: str) -> str:
 
 def secret_name(name: str) -> bool:
     parts = [p for p in re.split(r"[_\-\s]+", re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", str(name)).lower()) if p]
-    if not parts:
-        return False
-    last = _singular(parts[-1])
-    pair = _singular(parts[-2] + parts[-1]) if len(parts) > 1 else ""
-    return last in SECRET_WORDS or pair in SECRET_PAIRS or pair in SECRET_WORDS
+    words = [_singular(p) for p in parts]
+    if words == ["key"] or any(w in SECRET_WORDS for w in words):
+        return True
+    return any(a in KEY_OPENERS and b == "key" for a, b in zip(parts, words[1:]))
 
 
-def _scalar_secret(value, name: str) -> bool:
-    return bool(name) and secret_name(name) and value is not None and value != "" and not isinstance(value, (dict, list))
+def secret_value(value, name: str) -> bool:
+    return bool(name) and secret_name(name) and value is not None and not isinstance(value, bool) and value not in ("", [], {})
 
 
 def _fingerprint(value) -> str:
-    text = value if isinstance(value, str) else json.dumps(value, sort_keys=True, default=str)
+    text = value if isinstance(value, str) else json.dumps(value, sort_keys=True, ensure_ascii=False, default=str)
     return f"(secret supplied: {len(text)} characters, sha256 {hashlib.sha256(text.encode('utf-8')).hexdigest()[:8]})"
 
 
-def hidden(value, name: str = ""):
-    if _scalar_secret(value, name):
-        return _fingerprint(value)
+def masked(value, name: str = "", mask=_fingerprint):
+    if secret_value(value, name):
+        return mask(value)
     if isinstance(value, dict):
-        return {k: hidden(v, str(k)) for k, v in value.items()}
+        return {k: masked(v, str(k), mask) for k, v in value.items()}
     if isinstance(value, list):
-        return [hidden(v, name) for v in value]
+        return [masked(v, "", mask) for v in value]
     return value
 
 
+def hidden(value, name: str = ""):
+    return masked(value, name)
+
+
 def carries_secret(value, name: str = "") -> bool:
-    if _scalar_secret(value, name):
+    if secret_value(value, name):
         return True
     if isinstance(value, dict):
         return any(carries_secret(v, str(k)) for k, v in value.items())
     if isinstance(value, list):
-        return any(carries_secret(v, name) for v in value)
+        return any(carries_secret(v) for v in value)
     return False
 
 

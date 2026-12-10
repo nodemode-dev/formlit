@@ -255,7 +255,21 @@ def test_an_export_preset_that_writes_beside_the_originals_is_asked_about(client
     assert out["result"]["isError"]
 
 
-@pytest.mark.parametrize("value", ["file:///etc/hosts", "concat:/a.mp3|/b.mp3", "pipe:0", "https://example.com/a.mp3"])
+def test_export_with_previous_settings_is_checked_where_it_writes(client, photo):
+    from app.engine import catalog
+
+    with catalog.get().change("Export", undoable=False) as ch:
+        ch.set_meta("lastExport", {"destination": {"sameAsOriginal": True}})
+    set_policy("allowed")
+    t, out, item = asking(client, "run_command", {"command": "export.previous", "params": {"ids": [photo["id"]]}})
+    assert item["answers"] == ["deny", "once"] and str(photo["path"].parent.resolve()) in item["what"]
+    answer(client, item["request"], "deny")
+    t.join(15)
+    assert out["result"]["isError"]
+
+
+@pytest.mark.parametrize("value", ["file:///etc/hosts", "concat:/a.mp3|/b.mp3", "pipe:0", "https://example.com/a.mp3", "subfile,,start,0,end,0,,:/etc/hosts",
+                                   "data:audio/mp3;base64,AAAA", "fd:3", "x:/etc/hosts", "f,/etc/hosts", "C:/etc/hosts"])
 def test_url_and_protocol_values_are_refused_under_any_key(client, value):
     set_policy("allowed")
     result = call(client, "export_slideshow", {"ids": [1], "settings": {"music": {"source": value}}})
@@ -285,24 +299,38 @@ def test_a_path_is_checked_exactly_as_given(client, path):
 def test_the_question_shows_a_secret_is_supplied_without_its_value():
     import hashlib
 
-    shown = agents().describe_args("show_in_window", {"source": {"apiKey": "s3cret-value", "key": "rating", "token": {"note": "nested words"}}})
+    shown = agents().describe_args("show_in_window", {"source": {"apiKey": "s3cret-value", "style": "rating", "token": {"note": "nested words"}}})
     assert "s3cret-value" not in shown
     assert hashlib.sha256(b"s3cret-value").hexdigest()[:8] in shown and "12 characters" in shown
-    assert "rating" in shown and "nested words" in shown
+    assert "rating" in shown and "nested words" not in shown and shown.count("secret supplied") == 2
 
 
 @pytest.mark.parametrize("name,secret", [("api_token", True), ("github_password", True), ("stripe-secret", True), ("access_key", True), ("apiKey", True),
                                          ("private_key", True), ("authToken", True), ("cookies", True), ("bearer", True), ("x_credentials", True),
-                                         ("key", False), ("keyword", False), ("monkey", False), ("rating", False), ("fields", False)])
-def test_secret_names_follow_the_last_word_rule(name, secret):
+                                         ("token_expiry_raw", True), ("password_hint", True), ("tokenCount", True), ("api_key_id", True), ("key", True),
+                                         ("signingKey", True), ("access_keys", True),
+                                         ("keyword", False), ("monkey", False), ("rating", False), ("fields", False), ("keyCount", False), ("process", False)])
+def test_secret_names_fail_closed(name, secret):
+    from app.routers import mcp
+
     assert agents().secret_name(name) is secret
-    assert agents().carries_secret({name: "value"}) is secret
+    assert agents().carries_secret({name: "value-123"}) is secret
+    assert ("value-123" in agents().describe_args("show_in_window", {name: "value-123"})) is not secret
+    assert (mcp._result({name: "value-123"})["structuredContent"][name] == "(hidden)") is secret
 
 
-def test_a_secret_list_shows_a_fingerprint_for_each_item_and_nested_keys_stay_visible():
-    shown = agents().describe_args("show_in_window", {"source": {"api_tokens": ["first-secret", "second"], "auth": {"user": "plain-name", "password": "pw-value"}}})
-    assert "first-secret" not in shown and "pw-value" not in shown and "second\"" not in shown
-    assert shown.count("secret supplied") == 3 and "plain-name" in shown and "\"user\"" in shown
+def test_a_secret_list_or_object_is_replaced_whole_by_one_fingerprint():
+    import hashlib
+    import json as jsonlib
+
+    tokens, auth = ["first-secret", "second"], {"user": "plain-name", "password": "pw-value"}
+    shown = agents().describe_args("show_in_window", {"source": {"api_tokens": tokens, "auth": auth, "title": "visible"}})
+    for value in (tokens, auth):
+        text = jsonlib.dumps(value, sort_keys=True, ensure_ascii=False)
+        assert hashlib.sha256(text.encode()).hexdigest()[:8] in shown
+    assert shown.count("secret supplied") == 2 and "visible" in shown
+    assert not any(word in shown for word in ("first-secret", "second", "plain-name", "pw-value", "\"user\""))
+    assert agents().carries_secret({"x": [{"auth": {"user": "u"}}]})
 
 
 def test_a_call_carrying_a_secret_is_never_offered_always(client):
@@ -353,8 +381,10 @@ def test_a_change_with_no_origin_is_refused_even_with_the_key(bare):
 def test_what_an_agent_reads_back_has_secrets_redacted():
     from app.routers import mcp
 
-    out = mcp._result({"service": {"name": "site", "api_token": "abc", "settings": {"password": "pw", "user": "me"}}})
-    assert "abc" not in str(out) and "pw" not in str(out["structuredContent"]) and out["structuredContent"]["service"]["settings"]["user"] == "me"
+    out = mcp._result({"service": {"name": "site", "api_token": "abc", "settings": {"password": "pw", "user": "me"}, "auth": {"user": "inner"}, "keys": ["k1"]}})
+    seen = out["structuredContent"]["service"]
+    assert "abc" not in str(out) and "pw" not in str(seen) and seen["settings"]["user"] == "me"
+    assert seen["auth"] == "(hidden)" and seen["keys"] == "(hidden)" and "inner" not in str(out)
 
 
 def test_at_most_four_questions_wait():
