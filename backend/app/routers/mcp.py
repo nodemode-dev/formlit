@@ -11,7 +11,7 @@ from typing import Any, Callable
 from fastapi import APIRouter, Request, Response
 
 from app import __version__
-from app.core import agent_paths, config
+from app.core import agent_paths, agent_urls, config
 from app.engine import agents, claude_code
 from app.engine import catalog as catalog_mod
 from app.engine import events
@@ -680,6 +680,20 @@ def _export_folders(params: dict) -> list[str]:
     return sorted(folders)
 
 
+def _service_moves(name: str, args: dict) -> list[str]:
+    params = _params(args) if name == "run_command" else {}
+    if str(args.get("command") or args.get("id") or "") != "publish.updateService" or not isinstance(params.get("settings"), dict):
+        return []
+    try:
+        old = json.loads(catalog_mod.get().scalar("SELECT settings FROM publish_services WHERE id=?", (int(params.get("id")),)) or "{}")
+    except (TypeError, ValueError):
+        return []
+    before, after = agent_urls.host_of(old), agent_urls.host_of(params["settings"])
+    if before == after:
+        return []
+    return [f"the publish service's address moves from {before or '(none)'} to {after or '(none)'}; its stored password and keys are dropped"]
+
+
 def _export_away(name: str, args: dict) -> list[str]:
     if name == "export_photos":
         params = _export_params(args)
@@ -737,7 +751,8 @@ async def call_tool(name: str, args: dict, client: str = "", channel: str = "htt
     try:
         if name == "run_command":
             _refuse_command(cid, _params(args))
-        away = [] if channel == "inapp" else [*agent_paths.outside(_paths_of(name, args)), *_export_away(name, args)]
+        named = agent_paths.outside(_paths_of(name, args))
+        away = [*_service_moves(name, args)] if channel == "inapp" else [*named, *_export_away(name, args), *_service_moves(name, args)]
         clash = None if away else _clobbers(name, args)
         if clash:
             return _tool_error(clash)

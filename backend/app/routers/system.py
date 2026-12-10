@@ -4,9 +4,9 @@ import platform
 import shutil
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import JSONResponse, PlainTextResponse
+from fastapi.responses import PlainTextResponse
 
-from app.core import config, window_key
+from app.core import config, signed_urls, window_key
 
 router = APIRouter(prefix="/api", tags=["system"])
 
@@ -80,12 +80,10 @@ async def claim_window_key(request: Request) -> dict:
     return {"key": key}
 
 
-@router.post("/window/cookie")
-def window_cookie(request: Request) -> JSONResponse:
+@router.post("/window/signing-key")
+def window_signing_key(request: Request) -> dict:
     window_key.require(request)
-    out = JSONResponse({"ok": True})
-    out.set_cookie(window_key.COOKIE, window_key.new_cookie(), httponly=True, samesite="strict", path="/")
-    return out
+    return {"key": signed_urls.signing_key()}
 
 
 @router.post("/window/ticket")

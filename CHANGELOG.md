@@ -11,6 +11,8 @@ All notable changes to formlit. Versions are `v*.*.*`; each release lists what i
 - Changed: every MCP tool has a title, all four hints and a closed schema; unknown or wrongly typed arguments come back as a tool error that lists what the tool takes. Several hints were corrected (`reset_develop` is undoable; imports, AI merges, sessions and exports are destructive; `publish` is open-world).
 - Changed: paths are checked exactly as given (no surrounding white space, no `..` parts), URL and media protocol values such as `file:` or `pipe:` are refused, and an export is checked against the folder it will really write to, including the folder a preset names.
 - Changed: the question shows that a secret was supplied, with its length and a short fingerprint, instead of hiding the whole argument; such a call is never offered always, and secrets are redacted from what agents read back.
+- Changed: agents cannot point a publish service at this computer, a private network or an address with a user name in it; moving a service to another host asks every time and drops its stored password and keys.
+- Changed: thumbnails, previews, video and the event stream load through short-lived signed addresses instead of a window cookie; the signing key lives only in the running engine.
 - Not verified yet: the Form plugin's Node bridge must send the agent key before it can reach this engine.
 
 ## v0.57.1 · 2026-11-30

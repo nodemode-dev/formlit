@@ -2,7 +2,7 @@ import os
 import re
 from pathlib import Path
 
-from app.core import config, prefs
+from app.core import agent_urls, config, prefs
 
 SETTING = "agentFolders"
 AGENT_FOLDER = "Agent"
@@ -12,7 +12,6 @@ FREE_TEXT = frozenset({"message", "title", "text", "query", "keywords", "caption
                        "copyright", "credit", "instructions", "prompt", "custom", "fields"})
 OPENER = re.compile(r"^[A-Za-z0-9+.\-]*[A-Za-z][A-Za-z0-9+.\-]*[:,]")
 DRIVE_ROOT = re.compile(r"^[A-Za-z]:\\")
-URL_KEY = re.compile(r"(^|[_-])(url|URL|endpoint|webhook)$|[a-z0-9](Url|URL|Endpoint|Webhook)$")
 WEB_URL = re.compile(r"^https?://[^\s]+$")
 
 
@@ -90,7 +89,13 @@ def _plain(key: str, value) -> None:
         raise RelativePath("useSubfolder must be true or false")
     if key == "subfolder" and not (isinstance(value, str) and value == value.strip() and "/" not in value and "\\" not in value and value not in (".", "..")):
         raise RelativePath(f"subfolder must be a plain folder name with no separators or .. parts: {value!r}")
-    if isinstance(value, str) and protocol(value) and not (URL_KEY.search(key) and WEB_URL.match(value)):
+    web = isinstance(value, str) and bool(agent_urls.URL_KEY.search(key) and WEB_URL.match(value))
+    if web or (isinstance(value, str) and agent_urls.HOST_KEY.match(key) and value):
+        try:
+            agent_urls.check_url(value) if web else agent_urls.check_host(value)
+        except agent_urls.UnsafeAddress as exc:
+            raise RelativePath(f"{key}: {exc}") from exc
+    if isinstance(value, str) and protocol(value) and not web:
         raise RelativePath(f"{key} must not be a URL or protocol ({value!r}); formlit takes local files only")
     if isinstance(value, str) and has_parent_part(value):
         raise RelativePath(f"{key} must not contain .. parts: {value!r}")

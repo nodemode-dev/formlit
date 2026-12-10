@@ -117,7 +117,11 @@ def public(settings: dict) -> dict:
 
 
 def keep_secrets(new: dict, old: dict) -> dict:
+    from app.core import agent_urls
+
     out = dict(new)
+    if agent_urls.host_of(new) != agent_urls.host_of(old):
+        return out
     for k in SECRET:
         if k not in out and k in old:
             out[k] = old[k]

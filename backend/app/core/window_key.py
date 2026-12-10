@@ -10,8 +10,9 @@ from pathlib import Path
 
 from fastapi import HTTPException, Request
 
+from app.core import signed_urls
+
 HEADER = "x-formlit-window-key"
-COOKIE = "formlit-window"
 STDOUT_ENV = "FORMLIT_WINDOW_KEY_STDOUT"
 CLAIM_ENV = "FORMLIT_WINDOW_CLAIM_CODE"
 CLAIM_PRINT_ENV = "FORMLIT_WINDOW_CLAIM_PRINT"
@@ -29,7 +30,6 @@ EXTENSION_FILES = "/api/extensions/files/"
 AGENT_PATHS = ("/mcp",)
 AGENT_READS = ("/api/commands",)
 GUARDED = ("/api/",)
-CROSS_SITE = ("same-site", "cross-site")
 CALLER = "formlit_caller"
 
 
@@ -42,7 +42,7 @@ _CLAIM_GIVEN = os.environ.pop(CLAIM_ENV, "").strip()
 CLAIM_CODE = _CLAIM_GIVEN or secrets.token_urlsafe(18)
 _CLAIM_DIGEST = _digest(CLAIM_CODE)
 STATE = {"claimed": False, "secondClaim": False}
-_DIGESTS: dict[str, bytes | None] = {"key": _digest(KEY), "cookie": None}
+_DIGESTS: dict[str, bytes] = {"key": _digest(KEY)}
 SESSION_FILE = "window-session.json"
 _SESSION: dict[str, Path | None] = {"path": None}
 TICKETS: dict[str, float] = {}
@@ -60,23 +60,11 @@ def valid(value) -> bool:
     return _same(value, _DIGESTS["key"])
 
 
-def cookie_valid(value) -> bool:
-    digest = _DIGESTS["cookie"]
-    return digest is not None and _same(value, digest)
-
-
-def new_cookie() -> str:
-    value = secrets.token_urlsafe(32)
-    _DIGESTS["cookie"] = _digest(value)
-    _save()
-    return value
-
-
 def _save() -> None:
     target = _SESSION["path"]
     if target is None or not STATE["claimed"]:
         return
-    record = {"code": _CLAIM_DIGEST.hex(), **{k: v.hex() for k, v in _DIGESTS.items() if v is not None}}
+    record = {"code": _CLAIM_DIGEST.hex(), "key": _DIGESTS["key"].hex()}
     temp = target.with_name(f".{SESSION_FILE}.{secrets.token_hex(6)}")
     try:
         fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
@@ -97,7 +85,7 @@ def restore(data: Path) -> bool:
         if not hmac.compare_digest(bytes.fromhex(record["code"]), _CLAIM_DIGEST):
             target.unlink(missing_ok=True)
             return False
-        _DIGESTS.update(key=bytes.fromhex(record["key"]), cookie=bytes.fromhex(record["cookie"]) if record.get("cookie") else None)
+        _DIGESTS.update(key=bytes.fromhex(record["key"]))
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return False
     STATE["claimed"] = True
@@ -166,14 +154,6 @@ def _headers(scope) -> dict[str, str]:
     return {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope.get("headers", [])}
 
 
-def _cookie(headers: dict[str, str]) -> str | None:
-    for part in headers.get("cookie", "").split(";"):
-        name, _, value = part.strip().partition("=")
-        if name == COOKIE:
-            return value
-    return None
-
-
 def bearer(headers: dict[str, str]) -> str | None:
     scheme, _, value = headers.get("authorization", "").partition(" ")
     return value.strip() if scheme.lower() == "bearer" and value.strip() else None
@@ -213,7 +193,7 @@ class WindowKeyGuard:
             if self.tab_token is not None and self.tab_token(headers):
                 return "tab"
             return None
-        if method in READS and headers.get("sec-fetch-site") not in CROSS_SITE and cookie_valid(_cookie(headers)):
+        if method in READS and signed_urls.valid(str(scope.get("path", "")), scope.get("query_string", b"")):
             return "window"
         if method in READS and _under(path, AGENT_READS) and agent_key.valid(bearer(headers)):
             return "agent"

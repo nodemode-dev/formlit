@@ -1,4 +1,7 @@
 import { api } from './api';
+import { loadSigningKey } from './window-key';
+
+const STREAM_RETRY_MS = 1000;
 
 export interface EngineEvent {
   seq?: number;
@@ -13,6 +16,7 @@ export class Events {
   private source: EventSource | null = null;
   private readonly handlers = new Map<string, Set<Handler>>();
   private lastSeq = 0;
+  private retry = 0;
   connected = false;
   onStatus: ((connected: boolean) => void) | null = null;
 
@@ -21,7 +25,14 @@ export class Events {
     const src = new EventSource(api.url('/api/events'));
     this.source = src;
     src.onopen = () => this.status(true);
-    src.onerror = () => this.status(false);
+    src.onerror = () => {
+      this.status(false);
+      if (this.source !== src) return;
+      src.close();
+      this.source = null;
+      window.clearTimeout(this.retry);
+      this.retry = window.setTimeout(() => { void loadSigningKey().then(() => this.start()); }, STREAM_RETRY_MS);
+    };
     src.onmessage = (m) => {
       let e: EngineEvent;
       try { e = JSON.parse(m.data) as EngineEvent; } catch { return; }

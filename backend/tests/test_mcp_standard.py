@@ -118,18 +118,70 @@ def test_the_agent_key_reaches_mcp_and_the_command_list_and_nothing_else(bare):
     assert bare.post("/api/commands/agents.status", json={}, headers=agent_headers()).status_code == 403
 
 
-def test_reads_need_the_window_key_or_its_cookie(client, bare):
-    from app.core import window_key
+def _signing_key(client):
+    import base64
 
-    assert bare.get("/api/capabilities").status_code == 403
-    assert bare.get("/api/events").status_code == 403
+    r = client.post("/api/window/signing-key")
+    assert r.status_code == 200, r.text
+    text = r.json()["key"]
+    return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
+
+
+def _signed(key, path, query="", expires=None, signature=None):
+    import base64
+    import hashlib
+    import hmac
+    import json as jsonlib
+    from urllib.parse import parse_qsl, quote
+
+    expires = int(time.time()) + 600 if expires is None else expires
+    pairs = sorted([k, v] for k, v in parse_qsl(query, keep_blank_values=True))
+    message = f"{expires}\n{path}\n{jsonlib.dumps(pairs, ensure_ascii=False, separators=(',', ':'))}".encode()
+    sig = signature or base64.urlsafe_b64encode(hmac.new(key, message, hashlib.sha256).digest()).decode().rstrip("=")
+    return f"{quote(path)}?{query + '&' if query else ''}flx={expires}&fls={sig}"
+
+
+def test_the_window_cookie_is_gone(client, bare):
     made = client.post("/api/window/cookie")
-    assert made.status_code == 200
-    value = made.cookies.get(window_key.COOKIE)
-    assert value and "httponly" in made.headers["set-cookie"].lower() and "samesite=strict" in made.headers["set-cookie"].lower()
-    assert bare.get("/api/capabilities", cookies={window_key.COOKIE: value}).status_code == 200
-    assert bare.get("/api/capabilities", cookies={window_key.COOKIE: value}, headers={"sec-fetch-site": "cross-site"}).status_code == 403
-    assert bare.post("/api/window/cookie").status_code == 403
+    assert made.status_code in (404, 405) and "set-cookie" not in made.headers
+    assert bare.get("/api/capabilities", cookies={"formlit-window": "anything"}).status_code == 403
+    assert bare.get("/api/events").status_code == 403
+
+
+def test_only_the_window_gets_the_signing_key(client, bare):
+    assert bare.post("/api/window/signing-key", headers={"origin": "http://127.0.0.1"}).status_code == 403
+    assert len(_signing_key(client)) == 32
+
+
+def test_a_signed_url_loads_its_own_path_and_query_only(client, bare, photo):
+    key = _signing_key(client)
+    path = f"/api/photos/{photo['id']}/thumb"
+    assert bare.get(_signed(key, path, "rev=1")).status_code == 200
+    good = _signed(key, path, "rev=1")
+    assert bare.get(good + "&n=2").status_code == 403
+    assert bare.get(good.replace("/thumb", "/full")).status_code == 403
+    assert bare.get(_signed(key, path, "rev=1", expires=int(time.time()) - 5)).status_code == 403
+    assert bare.get(_signed(key, path, "rev=1", expires=int(time.time()) + 7200)).status_code == 403
+    assert bare.get(_signed(key, path, "rev=1", signature="é" * 43)).status_code == 403
+    assert bare.get(_signed(b"x" * 32, path, "rev=1")).status_code == 403
+    assert bare.get(_signed(key, "/api/capabilities")).status_code == 403
+
+
+def test_signatures_are_hidden_in_the_access_log():
+    import logging
+
+    from app.core import signed_urls
+
+    record = logging.LogRecord("uvicorn.access", logging.INFO, "", 0, '%s - "%s %s HTTP/%s" %d', ("127.0.0.1", "GET", "/api/photos/1/thumb?flx=1&fls=secret-sig", "1.1", 200), None)
+    assert any(isinstance(f, signed_urls.HideSignatures) for f in logging.getLogger("uvicorn.access").filters)
+    signed_urls.HideSignatures().filter(record)
+    assert "secret-sig" not in record.getMessage()
+
+
+def test_the_web_preview_embeds_signed_picture_urls(client, photo):
+    r = client.post("/api/commands/web.preview", json={"ids": [photo["id"]], "settings": {}, "base": ""})
+    assert r.status_code == 200, r.text
+    assert "fls=" in r.json()["result"]["html"]
 
 
 def test_the_claim_code_is_popped_from_the_environment():
@@ -253,6 +305,72 @@ def test_an_export_preset_that_writes_beside_the_originals_is_asked_about(client
     answer(client, item["request"], "deny")
     t.join(15)
     assert out["result"]["isError"]
+
+
+def _service(client, settings):
+    r = client.post("/api/commands/publish.createService", json={"kind": "webdav", "name": "Cloud", "settings": settings})
+    assert r.status_code == 200, r.text
+    return r.json()["result"]["id"]
+
+
+def _stored(sid):
+    import json as jsonlib
+
+    from app.engine import catalog
+
+    return jsonlib.loads(catalog.get().scalar("SELECT settings FROM publish_services WHERE id=?", (sid,)))
+
+
+@pytest.mark.parametrize("value", ["http://127.0.0.1/dav", "http://localhost:8080/dav", "http://10.0.0.5/", "http://169.254.169.254/latest", "http://[::1]/",
+                                   "https://user:pw@example.com/dav", "https://me@example.com/dav", "http://2130706433/", "http://0x7f.1/", "http://printer.local/",
+                                   "http://[::ffff:127.0.0.1]/", "http://192.168.1.2:9000/"])
+@pytest.mark.parametrize("key", ["url", "endpoint"])
+def test_an_agent_cannot_point_a_service_at_this_computer_a_private_network_or_a_user_name(client, key, value):
+    set_policy("allowed")
+    result = call(client, "run_command", {"command": "publish.updateService", "params": {"id": 1, "settings": {key: value}}})
+    assert result["isError"] and agents().status()["pending"] == []
+
+
+def test_a_name_that_resolves_to_a_private_address_is_refused(client, monkeypatch):
+    import socket
+
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("10.1.2.3", 443))])
+    set_policy("allowed")
+    result = call(client, "run_command", {"command": "publish.updateService", "params": {"id": 1, "settings": {"url": "https://inside.example.com/dav"}}})
+    assert result["isError"] and "private" in text_of(result)
+
+
+def _public_dns(monkeypatch):
+    import socket
+
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))])
+
+
+def test_moving_a_service_to_another_host_asks_every_time_and_drops_its_secrets(client, monkeypatch):
+    _public_dns(monkeypatch)
+    sid = _service(client, {"url": "https://cloud.example.com/dav", "user": "me", "password": "stored-pw"})
+    set_policy("allowed")
+    t, out, item = asking(client, "run_command", {"command": "publish.updateService", "params": {"id": sid, "settings": {"url": "https://other.example.net/dav", "user": "me"}}})
+    assert item["answers"] == ["deny", "once"] and "cloud.example.com" in item["what"] and "other.example.net" in item["what"]
+    answer(client, item["request"], "once")
+    t.join(15)
+    assert not out["result"].get("isError"), out["result"]
+    assert "password" not in _stored(sid) and _stored(sid)["url"] == "https://other.example.net/dav"
+
+
+def test_the_same_host_keeps_the_stored_secrets_without_a_new_question(client, monkeypatch):
+    _public_dns(monkeypatch)
+    sid = _service(client, {"url": "https://cloud.example.com/dav", "user": "me", "password": "stored-pw"})
+    set_policy("allowed")
+    result = call(client, "run_command", {"command": "publish.updateService", "params": {"id": sid, "settings": {"url": "https://cloud.example.com/other", "user": "me"}}})
+    assert not result.get("isError"), result
+    assert _stored(sid)["password"] == "stored-pw" and agents().status()["pending"] == []
+
+
+def test_the_window_moving_a_service_also_drops_its_secrets(client):
+    sid = _service(client, {"url": "https://cloud.example.com/dav", "password": "stored-pw"})
+    r = client.post("/api/commands/publish.updateService", json={"id": sid, "settings": {"url": "https://other.example.net/dav"}})
+    assert r.status_code == 200 and "password" not in _stored(sid)
 
 
 def test_export_with_previous_settings_is_checked_where_it_writes(client, photo):
