@@ -42,6 +42,11 @@ export async function loadWindowKey(): Promise<void> {
     const body = res.ok ? await res.json() as { key?: unknown } : {};
     if (typeof body.key === 'string' && body.key) { key = body.key; remember(key); await windowCookie(); }
   } catch { key = ''; }
+  forgetClaim();
+}
+
+function forgetClaim(): void {
+  try { sessionStorage.removeItem(CLAIM_STORE); } catch { key = key || ''; }
 }
 
 export const keyHeaders = (): Record<string, string> => (key ? { [HEADER]: key } : {});

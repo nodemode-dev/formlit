@@ -1,9 +1,11 @@
 import asyncio
 import itertools
 import json
+import hashlib
 import re
 import threading
 import time
+import unicodedata
 
 from app.core import prefs
 from app.engine import events
@@ -12,7 +14,7 @@ from app.engine.commands import CommandError, command
 WAIT_SECONDS = 90
 POLL_SECONDS = 0.25
 MAX_SEEN = 40
-MAX_WAITING = 8
+MAX_WAITING = 4
 DECLINE_SECONDS = 120
 ARGS_CAP = 20_000
 BLOCKED = "Outside agents are turned off in formlit's Preferences, AI agents, so this call was refused. Tell the person where to change it and stop; do not retry."
@@ -31,8 +33,10 @@ NOT_OFFERED = "agents.respond: that question does not offer always"
 INAPP_CLIENT = "Claude Code in formlit"
 ANSWERS = ("deny", "once", "always")
 ALWAYS_COVERS = "tool"
-SECRET_NAME = re.compile(r"(?i)^(key|.*(token|secret|password|passwd|passphrase|authorization|cookie|credentials?|api_?key|private_?key))$")
-_INVISIBLE = re.compile(r"[\u0000-\u0008\u000b-\u001f\u007f​-‏‪-‮⁠-⁩﻿]")
+SECRET_WORDS = frozenset({"token", "secret", "password", "passwd", "passphrase", "apikey", "credential", "auth", "authorization", "bearer", "cookie"})
+SECRET_PAIRS = frozenset({"apikey", "accesskey", "privatekey", "secretkey"})
+HIDDEN_CATEGORIES = frozenset({"Cc", "Cf", "Zl", "Zp", "Co", "Cs", "Cn"})
+NAME_CAP = 60
 
 _seen: dict[str, dict] = {}
 _waiting: dict[int, dict] = {}
@@ -64,21 +68,60 @@ def changed(choice: str | None = None, request: str | None = None) -> None:
     events.publish("agents.changed", outsideAgents=setting(), choice=choice, request=request)
 
 
+def _singular(word: str) -> str:
+    return word[:-1] if word.endswith("s") and len(word) > 3 else word
+
+
+def secret_name(name: str) -> bool:
+    parts = [p for p in re.split(r"[_\-\s]+", re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", str(name)).lower()) if p]
+    if not parts:
+        return False
+    last = _singular(parts[-1])
+    pair = _singular(parts[-2] + parts[-1]) if len(parts) > 1 else ""
+    return last in SECRET_WORDS or pair in SECRET_PAIRS or pair in SECRET_WORDS
+
+
+def _scalar_secret(value, name: str) -> bool:
+    return bool(name) and secret_name(name) and value is not None and value != "" and not isinstance(value, (dict, list))
+
+
+def _fingerprint(value) -> str:
+    text = value if isinstance(value, str) else json.dumps(value, sort_keys=True, default=str)
+    return f"(secret supplied: {len(text)} characters, sha256 {hashlib.sha256(text.encode('utf-8')).hexdigest()[:8]})"
+
+
 def hidden(value, name: str = ""):
-    if name and SECRET_NAME.match(name) and value not in (None, "", [], {}):
-        return "(hidden)"
+    if _scalar_secret(value, name):
+        return _fingerprint(value)
     if isinstance(value, dict):
         return {k: hidden(v, str(k)) for k, v in value.items()}
     if isinstance(value, list):
-        return [hidden(v) for v in value]
+        return [hidden(v, name) for v in value]
     return value
+
+
+def carries_secret(value, name: str = "") -> bool:
+    if _scalar_secret(value, name):
+        return True
+    if isinstance(value, dict):
+        return any(carries_secret(v, str(k)) for k, v in value.items())
+    if isinstance(value, list):
+        return any(carries_secret(v, name) for v in value)
+    return False
+
+
+def escaped(text: str) -> str:
+    return "".join(f"\\u{ord(ch):04x}" if unicodedata.category(ch) in HIDDEN_CATEGORIES else ch for ch in text)
+
+
+def shown_name(client: str) -> str:
+    return escaped(unicodedata.normalize("NFKC", client or "").strip())[:NAME_CAP]
 
 
 def describe_args(tool: str, args: dict | None) -> str:
     if not args:
         return "no arguments"
-    text = json.dumps(hidden(args), ensure_ascii=False, default=str)
-    text = _INVISIBLE.sub(lambda m: f"\\u{ord(m.group(0)):04x}", text)
+    text = escaped(json.dumps(hidden(args), ensure_ascii=False, default=str))
     if len(text) > ARGS_CAP:
         raise CommandError(TOO_LONG.format(tool=tool, size=len(text), cap=ARGS_CAP), 413)
     return text
@@ -131,7 +174,7 @@ async def _ask(client: str, channel: str, item: dict, offers: list[str], tool: s
 
 async def require(client: str, channel: str, asked: dict | None = None, gone=None, *, read_only: bool = False, outside: list[str] | None = None,
                   every_call: bool = False, never_always: bool = False, args: dict | None = None) -> None:
-    client = (client or "").strip()[:80] or "an outside agent"
+    client = shown_name(client) or "an outside agent"
     note(client, channel)
     state = setting()
     if state == "blocked":
@@ -141,9 +184,11 @@ async def require(client: str, channel: str, asked: dict | None = None, gone=Non
     asked = dict(asked or {})
     tool = str(asked.get("tool") or asked.get("command") or "formlit")
     forced = bool(outside) or every_call
+    secret = carries_secret(args or {})
+    never_always = never_always or secret
     if not forced:
         with _lock:
-            granted = tool in _always
+            granted = tool in _always and not secret
         if read_only or granted or state == "allowed":
             return
     with _lock:

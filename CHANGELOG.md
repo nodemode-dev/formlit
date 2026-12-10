@@ -9,6 +9,8 @@ All notable changes to formlit. Versions are `v*.*.*`; each release lists what i
 - Changed: files outside formlit's Exports and library folders, `~/Formlit/Agent` and the folders listed in `agentFolders` are asked about on every call, and relative paths are refused. `FORMLIT_MCP_ALLOW_DELETE=1` makes deleting and switching catalogs askable on every call instead of letting them through.
 - Changed: `print_pdf`, `make_book`, `export_slideshow` and `export_web_gallery` no longer replace an existing file or fill a folder that holds files unless the call passes `overwrite: true`.
 - Changed: every MCP tool has a title, all four hints and a closed schema; unknown or wrongly typed arguments come back as a tool error that lists what the tool takes. Several hints were corrected (`reset_develop` is undoable; imports, AI merges, sessions and exports are destructive; `publish` is open-world).
+- Changed: paths are checked exactly as given (no surrounding white space, no `..` parts), URL and media protocol values such as `file:` or `pipe:` are refused, and an export is checked against the folder it will really write to, including the folder a preset names.
+- Changed: the question shows that a secret was supplied, with its length and a short fingerprint, instead of hiding the whole argument; such a call is never offered always, and secrets are redacted from what agents read back.
 - Not verified yet: the Form plugin's Node bridge must send the agent key before it can reach this engine.
 
 ## v0.57.1 · 2026-11-30

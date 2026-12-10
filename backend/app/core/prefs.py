@@ -1,5 +1,4 @@
 import json
-import os
 import threading
 from typing import Any
 
@@ -46,8 +45,11 @@ def update(values: dict[str, Any]) -> dict:
         if key in values and values[key] is not None and type(values[key]) is not type(default):
             raise ValueError(f"preference {key} must be {type(default).__name__}")
     folders = values.get("agentFolders")
-    if folders is not None and not (isinstance(folders, list) and len(folders) <= 50 and all(isinstance(f, str) and f.strip() and os.path.isabs(os.path.expanduser(f)) for f in folders)):
-        raise ValueError("preference agentFolders must be a list of at most 50 absolute folder paths")
+    if folders is not None:
+        from app.core import agent_paths
+
+        if not agent_paths.valid_folders(folders):
+            raise ValueError(f"preference {agent_paths.FOLDERS_REFUSED}")
     for key, choices in CHOICES.items():
         if key in values and values[key] not in choices:
             raise ValueError(f"preference {key} must be one of {', '.join(choices)}")

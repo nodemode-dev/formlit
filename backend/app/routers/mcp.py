@@ -507,7 +507,7 @@ TOOLS: list[tuple[dict, Callable[[dict], Any]]] = [
            "Export presets (id and name) and the last export's settings.", {}), lambda a: _cmd("export.presets")),
     (_tool("export_photos", "Export photos to files", _hints(readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=False), "Exports photos to files: a preset id (builtin.web, builtin.full, builtin.tiff, builtin.print, builtin.original, builtin.dng or a user preset) and/or settings (destination.folder absolute path, file.format jpeg png tiff webp avif heic dng original, file.quality, size.resize with size.mode long and size.value, sharpen, metadata.include, watermark). Returns the written paths.",
            {"ids": IDS, "preset": {"type": "string"}, "settings": {"type": "object"}, "folder": {"type": "string", "description": "Absolute output folder; shorthand for settings.destination.folder."}}, ["ids"]),
-     lambda a: _cmd("export.run", ids=a["ids"], preset=a.get("preset"), settings={**(a.get("settings") or {}), **({"destination": {**((a.get("settings") or {}).get("destination") or {}), "folder": a["folder"]}} if a.get("folder") else {})}, wait=True)),
+     lambda a: _cmd("export.run", **_export_params(a), wait=True)),
     (_tool("print_pdf", "Print to a PDF", _hints(readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=False),
            "Lays photos out for print (settings as the Print module: paper, orientation, rows, cols, margins, style grid or package, fill, caption) and writes a PDF; path optional. An existing file is replaced only with overwrite true.",
            {"ids": IDS, "settings": {"type": "object"}, "path": {"type": "string"}, "overwrite": OVERWRITE}, ["ids"]), lambda a: _cmd("print.run", ids=a["ids"], settings=a.get("settings") or {}, output="pdf", path=a.get("path"), name="Print", wait=True)),
@@ -603,7 +603,7 @@ def _result(value: Any) -> dict:
     if isinstance(value, dict) and "__images" in value:
         return {"content": [{"type": "image", "data": d, "mimeType": "image/jpeg"} for d in value["__images"]] + [{"type": "text", "text": json.dumps(value.get("meta") or {})}],
                 "structuredContent": value.get("meta") or {}}
-    data = value if isinstance(value, dict) else {"result": value}
+    data = _redacted(value if isinstance(value, dict) else {"result": value})
     text = json.dumps(data, default=str)
     if len(text) > 200_000:
         text = text[:200_000] + " ... (truncated: narrow the request)"
@@ -649,6 +649,48 @@ def _bad_args(name: str, args: Any) -> str | None:
     return f"{name}: {'; '.join(problems)}. {_takes(schema)[0].upper()}{_takes(schema)[1:]}." if problems else None
 
 
+def _export_params(a: dict) -> dict:
+    settings = a.get("settings") or {}
+    if a.get("folder"):
+        settings = {**settings, "destination": {**(settings.get("destination") or {}), "folder": a["folder"]}}
+    return {"ids": a.get("ids"), "preset": a.get("preset"), "settings": settings}
+
+
+def _export_folders(params: dict) -> list[str]:
+    from app.engine.commands import resolve_ids
+    from app.output import export, layout
+
+    merged: dict = {}
+    if params.get("preset"):
+        found = export.find_preset(str(params["preset"]))
+        merged = layout.deep_merge(merged, found["settings"]) if found else merged
+    settings = params.get("settings")
+    s = export.merged(layout.deep_merge(merged, settings if isinstance(settings, dict) else {}))
+    agent_paths.named({"destination": {k: v for k, v in s["destination"].items() if k in ("sameAsOriginal", "useSubfolder", "subfolder")}})
+    folders = set() if s["destination"].get("sameAsOriginal") else {str(export.folder_path(None, s, base_only=True))}
+    try:
+        pids = resolve_ids(params.get("ids"))
+    except CommandError:
+        pids = []
+    for pid in pids:
+        try:
+            folders.add(str(export.folder_path(export._record(pid), s)))
+        except (CommandError, KeyError, LookupError, OSError):
+            continue
+    return sorted(folders)
+
+
+def _export_away(name: str, args: dict) -> list[str]:
+    if name == "export_photos":
+        params = _export_params(args)
+    elif name == "run_command" and str(args.get("command") or args.get("id") or "") == "export.run":
+        params = _params(args)
+    else:
+        return []
+    folders = agent_paths.granted()
+    return [f"{os.path.realpath(f)} (export folder)" for f in _export_folders(params) if not agent_paths.inside(Path(f), folders)]
+
+
 def _clobbers(name: str, args: dict) -> str | None:
     key = OVERWRITES.get(name)
     raw = args.get(key) if key else None
@@ -672,6 +714,16 @@ def _tool_error(text: str) -> dict:
     return {"content": [{"type": "text", "text": text}], "structuredContent": {"error": text}, "isError": True}
 
 
+def _redacted(value: Any, name: str = "") -> Any:
+    if name and agents.secret_name(name) and isinstance(value, str) and value:
+        return "(hidden)"
+    if isinstance(value, dict):
+        return {k: _redacted(v, str(k)) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_redacted(v, name) for v in value]
+    return value
+
+
 def _asked(name: str, args: dict) -> dict:
     cid = str(args.get("command") or args.get("id") or "")[:80] if name == "run_command" else ""
     spec = REGISTRY.get(cid)
@@ -688,12 +740,12 @@ async def call_tool(name: str, args: dict, client: str = "", channel: str = "htt
     try:
         if name == "run_command":
             _refuse_command(cid, _params(args))
-        away = [] if channel == "inapp" else agent_paths.outside(_paths_of(name, args))
+        away = [] if channel == "inapp" else [*agent_paths.outside(_paths_of(name, args)), *_export_away(name, args)]
         clash = None if away else _clobbers(name, args)
         if clash:
             return _tool_error(clash)
         await agents.require(client, channel, _asked(name, args), gone, read_only=bool(tool["annotations"]["readOnlyHint"]), outside=away,
-                             every_call=cid in BLOCKED, never_always=name in NO_ALWAYS, args=args)
+                             every_call=cid in BLOCKED or args.get("overwrite") is True, never_always=name in NO_ALWAYS, args=args)
         clash = _clobbers(name, args) if away else None
         if clash:
             return _tool_error(clash)

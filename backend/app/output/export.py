@@ -238,11 +238,16 @@ def target_name(rec: dict, s: dict, seq: int) -> str:
     return base.lower() if case == "lower" else base.upper() if case == "upper" else base
 
 
-def folder_for(rec: dict, s: dict) -> Path:
+def folder_path(rec: dict | None, s: dict, base_only: bool = False) -> Path:
     d = s["destination"]
-    base = Path(rec["folderPath"]) if d.get("sameAsOriginal") else Path(d.get("folder") or config.exports_dir()).expanduser()
-    if d.get("useSubfolder") and d.get("subfolder"):
-        base = base / rename.expand(d["subfolder"], rec, 1)
+    base = Path(rec["folderPath"]) if d.get("sameAsOriginal") and rec is not None else Path(d.get("folder") or config.exports_dir()).expanduser()
+    if not base_only and d.get("useSubfolder") and d.get("subfolder"):
+        base = base / rename.expand(d["subfolder"], rec or {}, 1)
+    return base
+
+
+def folder_for(rec: dict, s: dict) -> Path:
+    base = folder_path(rec, s)
     base.mkdir(parents=True, exist_ok=True)
     return base
 

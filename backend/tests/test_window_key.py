@@ -31,7 +31,7 @@ def test_every_write_route_needs_the_window_key(app, bare):
             continue
         url = re.sub(r"\{[^}]+\}", "x", path)
         for headers in ({}, {"x-formlit-window-key": "x" * 43}):
-            r = bare.request(method, url, json={}, headers=headers)
+            r = bare.request(method, url, json={}, headers={**headers, "origin": f"http://127.0.0.1:{ENGINE_PORT}"})
             if r.status_code != 403 or r.json() != REFUSED:
                 answered.append(f"{method} {path} {r.status_code}")
     assert not answered, "write routes that answer without the window key (add the key, or name the route in window_key.OPEN with its caller): " + ", ".join(answered)

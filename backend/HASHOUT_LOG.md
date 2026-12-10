@@ -28,6 +28,21 @@ Schemas and hints. Every tool is built by `_tool(name, title, _hints(...), descr
 
 ---
 
+## unreleased · review follow-ups: exact paths, export sink check, secrets shown as fingerprints (2026-12-09)
+
+- refers-to: app/core/agent_paths.py :: PROTOCOL, FREE_TEXT, exact_path, absolute, _plain, named; app/core/prefs.py :: agentFolders validation; app/output/export.py :: folder_path, folder_for; app/routers/mcp.py :: _export_params, _export_folders, _export_away, _redacted, call_tool; app/engine/agents.py :: secret_name, hidden, carries_secret, shown_name, escaped, MAX_WAITING; app/core/window_key.py :: normalised, NO_ORIGIN
+- kind: explainer
+
+Paths are checked exactly as given. A path argument that is present must be a non-empty absolute path with no surrounding white space and no `..` part; nothing is stripped. Every other string outside the free-text keys (message, title, text, query, keywords, caption, description, name and similar) is refused when it starts with a URL or media protocol (`file:`, `concat:`, `pipe:`, `http:` and the rest of FFmpeg's list) or has a `..` part, so a value under an unexpected key cannot reach a reader. `sameAsOriginal` and `useSubfolder` must be real booleans and `subfolder` a plain folder name. `agentFolders` uses the same exact-path rule.
+
+Exports are checked at the sink. `_export_folders` merges the preset and the call's settings with `export.merged`, then computes each photo's folder with `export.folder_path`, the function `folder_for` now uses before it creates the folder, so a preset that writes beside the originals or into another folder is asked about even when the call names no path. A call with `overwrite: true` is asked about every time.
+
+Secrets. A name is a secret when its last word, or its last two words joined, is token, secret, password, passwd, passphrase, apikey, access key, private key, credential, auth, authorization, bearer or cookie (plurals too, camelCase, `_` and `-` split); a bare `key` is not. In the question a secret value shows as its length and the first 8 hex characters of its SHA-256, each list item on its own, while keys nested under it stay visible. A call carrying a secret is never offered always and is not covered by an earlier always. Tool results are redacted by the same names before an agent reads them. The agent's name is NFKC-normalised, has Cc, Cf, Zl, Zp, Co, Cs and Cn characters escaped and is cut to 60 characters; at most 4 questions wait.
+
+Guard. The path is normalised once (empty and `.` segments dropped, a `..` segment refused) and the guard decides on that. A change under `/api/` with no Origin header is refused, whatever key it carries; browsers always send Origin on these requests.
+
+---
+
 ## v0.50.0 · the Form extension host (2026-11-07)
 
 - refers-to: app/services/formext_host.py (new, vendored); app/engine/cmd_extensions.py (new); app/routers/extensions.py (new); app/routers/__init__.py :: ROUTERS; app/engine/boot.py :: COMMAND_MODULES; app/core/local_guard.py :: LocalGuard.__call__; app/routers/mcp.py :: WINDOW_ONLY, TOOLS (extensions_list, extension_command)

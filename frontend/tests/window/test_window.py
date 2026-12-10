@@ -133,7 +133,7 @@ def test_window_loads_throttled_without_shift_errors_or_refusals(engine, path):
 
 
 def command(base, cid, params):
-    req = urllib.request.Request(f"{base}/api/commands/{cid}", data=json.dumps(params).encode(), headers={"Content-Type": "application/json", "X-Formlit-Window-Key": WINDOW["key"]}, method="POST")
+    req = urllib.request.Request(f"{base}/api/commands/{cid}", data=json.dumps(params).encode(), headers={"Content-Type": "application/json", "X-Formlit-Window-Key": WINDOW["key"], "Origin": base}, method="POST")
     with urllib.request.urlopen(req, timeout=60) as r:
         return json.loads(r.read().decode("utf-8"))["result"]
 

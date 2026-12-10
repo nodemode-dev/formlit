@@ -210,7 +210,8 @@ def test_granted_folders_cover_exports_library_and_the_agent_folder():
 
     assert agent_paths.outside({"path": str(config.exports_dir() / "a.pdf"), "settings": {"destination": {"folder": str(config.library_dir())}}}) == []
     assert agent_paths.outside({"settings": {"destination": {"sameAsOriginal": True}}})
-    assert agent_paths.outside({"settings": {"subfolder": "../../elsewhere"}})
+    with pytest.raises(agent_paths.RelativePath):
+        agent_paths.outside({"settings": {"subfolder": "../../elsewhere"}})
     assert stat.S_IMODE(os.stat(agent_paths.agent_dir()).st_mode) == 0o700 or os.name == "nt"
 
 
@@ -225,11 +226,147 @@ def test_an_existing_file_is_not_replaced_without_overwrite(client):
     assert target.read_bytes() == b"%PDF-1.4 kept"
 
 
+@pytest.mark.parametrize("flag", [1, "true", "yes", [1]])
+def test_export_destination_flags_must_be_real_booleans(client, photo, flag):
+    set_policy("allowed")
+    result = call(client, "export_photos", {"ids": [photo["id"]], "settings": {"destination": {"sameAsOriginal": flag}}})
+    assert result["isError"] and "sameAsOriginal must be true or false" in text_of(result)
+    assert agents().status()["pending"] == []
+
+
+@pytest.mark.parametrize("sub", ["a/b", "a\\b", "..", " spaced", "x/../y"])
+def test_an_export_subfolder_is_a_plain_name(client, photo, sub):
+    set_policy("allowed")
+    result = call(client, "export_photos", {"ids": [photo["id"]], "settings": {"destination": {"useSubfolder": True, "subfolder": sub}}})
+    assert result["isError"] and "subfolder" in text_of(result)
+
+
+def test_an_export_preset_that_writes_beside_the_originals_is_asked_about(client, photo):
+    import json as jsonlib
+
+    from app.output import export
+
+    (export.presets_dir() / "beside.json").write_text(jsonlib.dumps({"name": "Beside", "settings": {"destination": {"sameAsOriginal": True}}}))
+    set_policy("allowed")
+    t, out, item = asking(client, "export_photos", {"ids": [photo["id"]], "preset": "user.beside"})
+    assert item["answers"] == ["deny", "once"] and str(photo["path"].parent.resolve()) in item["what"]
+    answer(client, item["request"], "deny")
+    t.join(15)
+    assert out["result"]["isError"]
+
+
+@pytest.mark.parametrize("value", ["file:///etc/hosts", "concat:/a.mp3|/b.mp3", "pipe:0", "https://example.com/a.mp3"])
+def test_url_and_protocol_values_are_refused_under_any_key(client, value):
+    set_policy("allowed")
+    result = call(client, "export_slideshow", {"ids": [1], "settings": {"music": {"source": value}}})
+    assert result["isError"] and "protocol" in text_of(result)
+
+
+@pytest.mark.parametrize("value", ["a/../b", "..\\up", ".."])
+def test_parent_segments_are_refused_under_any_key(client, value):
+    set_policy("allowed")
+    result = call(client, "export_slideshow", {"ids": [1], "settings": {"music": {"track": value}}})
+    assert result["isError"] and ".." in text_of(result)
+
+
+def test_free_text_keeps_its_dots_and_colons(client):
+    set_policy("allowed")
+    result = call(client, "show_in_window", {"message": "Note: see ../earlier and https://example.com"})
+    assert not result.get("isError"), text_of(result)
+
+
+@pytest.mark.parametrize("path", [" /tmp/x.pdf", "/tmp/x.pdf ", "", "/tmp/../tmp/x.pdf"])
+def test_a_path_is_checked_exactly_as_given(client, path):
+    set_policy("allowed")
+    result = call(client, "print_pdf", {"ids": [1], "path": path})
+    assert result["isError"] and agents().status()["pending"] == []
+
+
+def test_the_question_shows_a_secret_is_supplied_without_its_value():
+    import hashlib
+
+    shown = agents().describe_args("show_in_window", {"source": {"apiKey": "s3cret-value", "key": "rating", "token": {"note": "nested words"}}})
+    assert "s3cret-value" not in shown
+    assert hashlib.sha256(b"s3cret-value").hexdigest()[:8] in shown and "12 characters" in shown
+    assert "rating" in shown and "nested words" in shown
+
+
+@pytest.mark.parametrize("name,secret", [("api_token", True), ("github_password", True), ("stripe-secret", True), ("access_key", True), ("apiKey", True),
+                                         ("private_key", True), ("authToken", True), ("cookies", True), ("bearer", True), ("x_credentials", True),
+                                         ("key", False), ("keyword", False), ("monkey", False), ("rating", False), ("fields", False)])
+def test_secret_names_follow_the_last_word_rule(name, secret):
+    assert agents().secret_name(name) is secret
+    assert agents().carries_secret({name: "value"}) is secret
+
+
+def test_a_secret_list_shows_a_fingerprint_for_each_item_and_nested_keys_stay_visible():
+    shown = agents().describe_args("show_in_window", {"source": {"api_tokens": ["first-secret", "second"], "auth": {"user": "plain-name", "password": "pw-value"}}})
+    assert "first-secret" not in shown and "pw-value" not in shown and "second\"" not in shown
+    assert shown.count("secret supplied") == 3 and "plain-name" in shown and "\"user\"" in shown
+
+
+def test_a_call_carrying_a_secret_is_never_offered_always(client):
+    t, out, item = asking(client, "show_in_window", {"message": "x", "source": {"password": "hunter-two"}})
+    assert item["answers"] == ["deny", "once"] and "hunter-two" not in item["what"]
+    answer(client, item["request"], "deny")
+    t.join(15)
+
+
+def test_overwrite_is_never_offered_always(client, tmp_path):
+    from app.core import config
+
+    target = config.exports_dir() / "again.pdf"
+    target.write_bytes(b"%PDF-1.4")
+    t, out, item = asking(client, "print_pdf", {"ids": [1], "path": str(target), "overwrite": True})
+    assert item["answers"] == ["deny", "once"]
+    answer(client, item["request"], "deny")
+    t.join(15)
+
+
+def test_the_agent_name_is_normalised_escaped_and_short(client):
+    body = {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "show_in_window", "arguments": {"message": "x"},
+                                                                         "_meta": {"io.modelcontextprotocol/clientInfo": {"name": "Ｃｌａｕｄｅ‮" + "z" * 100}}}}
+    out = {}
+    t = threading.Thread(target=lambda: out.update(r=client.post(MCP_PATH, json=body)))
+    t.start()
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline and not agents().status()["pending"]:
+        time.sleep(0.05)
+    item = agents().status()["pending"][0]
+    answer(client, item["request"], "deny")
+    t.join(15)
+    assert item["agent"].startswith("Claude\\u202e") and len(item["agent"]) <= 60
+
+
+@pytest.mark.parametrize("path", ["/api//capabilities", "/api/./capabilities", "/api/x/../capabilities"])
+def test_the_guard_reads_the_path_the_way_routing_does(bare, path):
+    assert bare.get(path).status_code == 403
+
+
+def test_a_change_with_no_origin_is_refused_even_with_the_key(bare):
+    from conftest import window_headers
+
+    r = bare.post("/api/commands/agents.status", json={}, headers=window_headers())
+    assert r.status_code == 403
+
+
+def test_what_an_agent_reads_back_has_secrets_redacted():
+    from app.routers import mcp
+
+    out = mcp._result({"service": {"name": "site", "api_token": "abc", "settings": {"password": "pw", "user": "me"}}})
+    assert "abc" not in str(out) and "pw" not in str(out["structuredContent"]) and out["structuredContent"]["service"]["settings"]["user"] == "me"
+
+
+def test_at_most_four_questions_wait():
+    assert agents().MAX_WAITING == 4
+
+
 def test_agent_folders_are_absolute_and_only_the_window_sets_them(client):
     from app.core import prefs
 
-    with pytest.raises(ValueError):
-        prefs.update({"agentFolders": ["relative/folder"]})
+    for bad in (["relative/folder"], [" /tmp"], ["/tmp/"+"../etc"], [""]):
+        with pytest.raises(ValueError):
+            prefs.update({"agentFolders": bad})
     set_policy("allowed")
     result = call(client, "run_command", {"command": "prefs.set", "params": {"values": {"agentFolders": ["/"]}}})
     assert result["isError"] and not prefs.load().get("agentFolders")

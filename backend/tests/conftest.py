@@ -143,7 +143,14 @@ def app():
 def client(app):
     from fastapi.testclient import TestClient
 
-    with TestClient(app, base_url=own_origin(), headers=window_headers()) as c:
+    class WindowClient(TestClient):
+        def request(self, method, url, **kwargs):
+            headers = dict(kwargs.pop("headers", None) or {})
+            if method.upper() not in ("GET", "HEAD", "OPTIONS") and not any(k.lower() == "origin" for k in headers):
+                headers["origin"] = own_origin()
+            return super().request(method, url, headers=headers, **kwargs)
+
+    with WindowClient(app, base_url=own_origin(), headers=window_headers()) as c:
         yield c
 
 

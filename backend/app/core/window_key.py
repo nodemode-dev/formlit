@@ -20,7 +20,8 @@ CLAIM_LINE = "formlit window: open "
 REFUSED = "Only the formlit window can do this"
 AGENT_REFUSED = ("formlit's MCP server needs its agent key. Connect through formlit's stdio bridge (./formlit mcp), which reads the key "
                  "formlit writes to its data folder at start, or run ./formlit agents install.")
-CLAIM_CLOSED = "This engine hands its window key only to the window it opened. Open formlit (the app, or the address ./formlit printed in its terminal)."
+NO_ORIGIN = "formlit refuses a change that does not say which page sent it (no Origin header)"
+CLAIM_CLOSED ="This engine hands its window key only to the window it opened. Open formlit (the app, or the address ./formlit printed in its terminal)."
 TICKET_LIFE = 30.0
 READS = ("GET", "HEAD")
 OPEN = ("/api/window/key", "/api/health", "/api/version")
@@ -182,6 +183,14 @@ def _under(path: str, prefixes: tuple[str, ...]) -> bool:
     return any(path == p or path.startswith(p + "/") for p in prefixes)
 
 
+def normalised(path: str) -> str | None:
+    parts = path.split("/")
+    if ".." in parts:
+        return None
+    kept = [p for p in parts if p not in ("", ".")]
+    return "/" + "/".join(kept) + ("/" if path.endswith("/") and kept else "")
+
+
 def is_agent_path(path: str) -> bool:
     return _under(path, AGENT_PATHS)
 
@@ -191,11 +200,11 @@ class WindowKeyGuard:
         self.app = app
         self.tab_token = tab_token
 
-    def caller(self, scope) -> str | None:
+    def caller(self, scope, path: str) -> str | None:
         from app.core import agent_key
 
         headers = _headers(scope)
-        path, method = str(scope.get("path", "")), scope.get("method")
+        method = scope.get("method")
         if valid(headers.get(HEADER)):
             return "window"
         if is_agent_path(path):
@@ -214,17 +223,27 @@ class WindowKeyGuard:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
-        path, method = str(scope.get("path", "")), scope.get("method")
+        method = scope.get("method")
+        path = normalised(str(scope.get("path", "")))
+        if path is None:
+            await self._refuse(send, REFUSED)
+            return
+        if method not in READS and method != "OPTIONS" and path.startswith(GUARDED) and path not in OPEN and not _headers(scope).get("origin"):
+            await self._refuse(send, NO_ORIGIN)
+            return
         if method == "OPTIONS" or path in OPEN or (method in READS and path.startswith(EXTENSION_FILES)):
             await self.app(scope, receive, send)
             return
         if not is_agent_path(path) and not path.startswith(GUARDED):
             await self.app(scope, receive, send)
             return
-        who = self.caller(scope)
+        who = self.caller(scope, path)
         if who is not None:
             await self.app({**scope, CALLER: who}, receive, send)
             return
-        body = json.dumps({"detail": AGENT_REFUSED if is_agent_path(path) else REFUSED}).encode("utf-8")
+        await self._refuse(send, AGENT_REFUSED if is_agent_path(path) else REFUSED)
+
+    async def _refuse(self, send, detail: str) -> None:
+        body = json.dumps({"detail": detail}).encode("utf-8")
         await send({"type": "http.response.start", "status": 403, "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode())]})
         await send({"type": "http.response.body", "body": body})
