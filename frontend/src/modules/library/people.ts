@@ -13,7 +13,7 @@ interface Unnamed { faces: number[]; count: number; cover: number; photos: numbe
 interface People { named: Named[]; unnamed: Unnamed[]; faces: number }
 type Tile = { key: string; named?: Named; unnamed?: Unnamed };
 
-const faceUrl = (fid: number | null) => (fid === null ? '' : `${api.base}/api/faces/${fid}.jpg`);
+const faceUrl = (fid: number | null) => (fid === null ? '' : api.url(`/api/faces/${fid}.jpg`));
 
 export class PeoplePanel {
   readonly panel: Panel;

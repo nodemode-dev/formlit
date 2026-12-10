@@ -98,6 +98,8 @@ Adds photos from folders or files (absolute paths) to the catalog the way workin
 - `buildPreviews`: string ( | standard | 1:1)
 - `smartPreviews`: boolean; default false
 
+Note: replaces or removes.
+
 ## refine_photos
 
 Lightroom's Refine Photos for a multi-pass cull: unflagged photos become rejects and picks become unflagged, so the next pass sees only the survivors. Rejects stay rejects; nothing is deleted.
@@ -140,6 +142,8 @@ Starts a job from a shoot recipe (wedding, portrait, headshots, event, news-spor
 - `backup`: string
 - `skipDuplicates`: boolean; default true
 
+Note: replaces or removes.
+
 ## list_templates
 
 Built-in templates: filename (rename patterns), folder (import folder patterns), metadata (copyright, Creative Commons, editorial, client licences), keywordSet, smartCollection, shoot (whole-job recipes) and export (delivery presets with what each is for). kind and query narrow it; the result also shows the remembered creator, email and url.
@@ -163,6 +167,8 @@ Applies a template by id or name: kind metadata writes its IPTC fields (values f
 - `name`: string
 - `within`: integer
 - `parent`: integer
+
+Note: replaces or removes.
 
 ## noise_by_iso
 
@@ -213,6 +219,8 @@ Saves a code replacement set for captions (one code per line: code, a tab or com
 
 - `name`: string; required
 - `text`: string; required
+
+Note: replaces or removes.
 
 ## check_required_metadata
 
@@ -350,8 +358,6 @@ Resets develop settings to defaults (undoable).
 
 - `ids`: array; required; Photo ids from find_photos.
 
-Note: replaces or removes.
-
 ## list_presets
 
 Develop presets with ids for apply_preset, each with its group, a description of what it does and what it suits, and tags. query (for example "moody forest", "portrait warm", "bw street") and group narrow the list.
@@ -378,6 +384,8 @@ Saves a photo's current develop settings as a user preset the person can apply i
 - `name`: string; required
 - `group`: string; default "User Presets"
 - `groups`: array
+
+Note: replaces or removes.
 
 ## sync_settings
 
@@ -467,12 +475,16 @@ AI Denoise: writes an enhanced DNG next to each raw and stacks it.
 - `amount`: number; default 50
 - `wait`: boolean; default true; Wait for the job to finish (default) or return its task id.
 
+Note: replaces or removes.
+
 ## super_resolution
 
 Doubles the resolution into an enhanced DNG, stacked with the original.
 
 - `ids`: array; required; Photo ids from find_photos.
 - `wait`: boolean; default true; Wait for the job to finish (default) or return its task id.
+
+Note: replaces or removes.
 
 ## merge_hdr
 
@@ -481,6 +493,8 @@ Merges bracketed exposures into an HDR DNG, stacked with the brackets.
 - `ids`: array; required; Photo ids from find_photos.
 - `deghost`: string (off | low | medium | high); default "off"
 - `wait`: boolean; default true; Wait for the job to finish (default) or return its task id.
+
+Note: replaces or removes.
 
 ## merge_focus_stack
 
@@ -492,6 +506,8 @@ Merges photos of one scene focused at different distances (macro, product, lands
 - `createStack`: boolean; default true
 - `wait`: boolean; default true; Wait for the job to finish (default) or return its task id.
 
+Note: replaces or removes.
+
 ## merge_astro_stack
 
 Stacks night-sky frames shot from a tripod into one clean DNG: aligns on the stars as the sky turns, removes hot pixels, and averages with outlier rejection (satellites, planes and meteors vanish; noise falls by about the square root of the frame count). ground fixed keeps the landscape sharp (needs the sky model), aligned moves everything with the stars. Check the result with get_preview.
@@ -501,6 +517,8 @@ Stacks night-sky frames shot from a tripod into one clean DNG: aligns on the sta
 - `ground`: string (fixed | aligned); default "fixed"
 - `createStack`: boolean; default true
 - `wait`: boolean; default true; Wait for the job to finish (default) or return its task id.
+
+Note: replaces or removes.
 
 ## proofing_gallery
 
@@ -512,6 +530,8 @@ Makes a client proofing gallery folder with no account or server: the client ope
 - `size`: integer; default 1600
 - `folder`: string
 - `limit`: integer; default 0; most photos the client may pick (the package size); 0 for no limit
+
+Note: replaces or removes.
 
 ## import_client_selections
 
@@ -531,6 +551,8 @@ Finds photos by what is in them from a plain description, such as 'bride and gro
 - `limit`: integer; default 50
 - `strict`: boolean; default false
 
+Note: read-only.
+
 ## find_similar_photos
 
 Photos that look most like a given one (same scene, subject or look, not only exact duplicates), most similar first with a similarity from 0 to 1.
@@ -538,11 +560,15 @@ Photos that look most like a given one (same scene, subject or look, not only ex
 - `id`: integer; required
 - `limit`: integer; default 30
 
+Note: read-only.
+
 ## check_my_style
 
 Before apply_my_style: measures on this catalog how close it gets to the person's own edits (each edited photo predicted from the others), beside the average edit and no edit, as exposure in stops and other sliders in points. better says whether it beats both. Changes nothing.
 
 - `k`: integer; default 5
+
+Note: read-only.
 
 ## apply_my_style
 
@@ -558,6 +584,8 @@ Structure maps of a photo as images: edges (what Edge Range masks select), strai
 
 - `id`: integer; required
 - `kinds`: array
+
+Note: read-only.
 
 ## remove_object
 
@@ -588,6 +616,8 @@ Real estate and interiors: blends a tripod bracket into one DNG. Ambient frames 
 - `createStack`: boolean; default true
 - `perWindow`: boolean; default true; each window its own exposure, so a sunlit and a shaded window both read
 
+Note: replaces or removes.
+
 ## retouch_skin
 
 Batch skin retouching for a portrait session: on every photo with a face, a Skin Retouch mask over face and body skin (smooth softens texture, shine tames bright skin) and heal spots on blemishes it finds (red spots only while keepFreckles is on, so freckles and moles stay). Everything lands as normal editable settings; photos without a face are skipped; running again replaces its own mask and spots. Check a result with get_preview. Needs the faces and people models.
@@ -609,12 +639,16 @@ A studio session: a folder with Capture, Selects, Output and Trash; tethered sho
 - `name`: string
 - `path`: string
 
+Note: replaces or removes.
+
 ## session_move
 
 Moves photos of the open session on disk, settings with them: to selects (keepers), trash (the session's Trash folder, not deleted) or capture (back from Selects or Trash).
 
 - `ids`: array; required; Photo ids from find_photos.
 - `to`: string (selects | trash | capture); required
+
+Note: replaces or removes.
 
 ## merge_panorama
 
@@ -623,6 +657,8 @@ Stitches overlapping photos into a panorama DNG.
 - `ids`: array; required; Photo ids from find_photos.
 - `projection`: string (spherical | cylindrical | plane); default "spherical"
 - `wait`: boolean; default true; Wait for the job to finish (default) or return its task id.
+
+Note: replaces or removes.
 
 ## list_export_presets
 
@@ -641,13 +677,18 @@ Exports photos to files: a preset id (builtin.web, builtin.full, builtin.tiff, b
 - `settings`: object
 - `folder`: string; Absolute output folder; shorthand for settings.destination.folder.
 
+Note: replaces or removes.
+
 ## print_pdf
 
-Lays photos out for print (settings as the Print module: paper, orientation, rows, cols, margins, style grid or package, fill, caption) and writes a PDF; path optional.
+Lays photos out for print (settings as the Print module: paper, orientation, rows, cols, margins, style grid or package, fill, caption) and writes a PDF; path optional. An existing file is replaced only with overwrite true.
 
 - `ids`: array; required; Photo ids from find_photos.
 - `settings`: object
 - `path`: string
+- `overwrite`: boolean; default false; Replace an existing file, or write into a folder that already holds files; without it formlit refuses.
+
+Note: replaces or removes.
 
 ## make_book
 
@@ -657,32 +698,43 @@ Auto-lays out the photos as a book (size, title) and writes a PDF, or print-read
 - `title`: string
 - `size`: string; default "standard-landscape"
 - `path`: string
+- `overwrite`: boolean; default false; Replace an existing file, or write into a folder that already holds files; without it formlit refuses.
 - `printer`: string (pdf | blurb | lulu | kdp | ingramspark); default "pdf"
 - `cmyk_profile`: string; path of a CMYK ICC profile (the printer's, for example GRACoL or FOGRA39) to write CMYK PDFs; leave out for RGB
 - `pdfx`: boolean; default false; with cmyk_profile: PDF/X-1a:2001 files (PDF 1.3) (fonts embedded, output intent, trim and bleed boxes), self-checked; the result lists any problem found
 
+Note: replaces or removes.
+
 ## export_slideshow
 
-Writes a slideshow of the photos as MP4 (needs ffmpeg) or PDF; settings as the Slideshow module (duration, fade, panZoom, fill, music.path).
+Writes a slideshow of the photos as MP4 (needs ffmpeg) or PDF; settings as the Slideshow module (duration, fade, panZoom, fill, music.path). An existing file is replaced only with overwrite true.
 
 - `ids`: array; required; Photo ids from find_photos.
 - `format`: string (mp4 | pdf); default "mp4"
 - `settings`: object
 - `path`: string
+- `overwrite`: boolean; default false; Replace an existing file, or write into a folder that already holds files; without it formlit refuses.
+
+Note: replaces or removes.
 
 ## export_web_gallery
 
-Writes a web gallery folder (index.html plus images); settings as the Web module (site.title, layout, colors).
+Writes a web gallery folder (index.html plus images); settings as the Web module (site.title, layout, colors). A folder that already holds files is written into only with overwrite true.
 
 - `ids`: array; required; Photo ids from find_photos.
 - `settings`: object
 - `folder`: string
+- `overwrite`: boolean; default false; Replace an existing file, or write into a folder that already holds files; without it formlit refuses.
+
+Note: replaces or removes.
 
 ## publish
 
 Publishes a published collection: new and edited photos go out, removed ones are deleted from the service.
 
 - `collection`: integer; required
+
+Note: replaces or removes.
 
 ## show_in_window
 
@@ -716,10 +768,14 @@ Note: read-only.
 
 ## run_command
 
-Runs any engine command by id with its params (see list_commands). Deleting files and switching catalogs stay in the window.
+Runs any engine command by id with its params (see list_commands). Deleting files and switching catalogs stay in the window. formlit asks the person in its window on every call.
 
-- `command`: string; required
-- `params`: object
+- `command`: string
+- `id`: string; Another name for command.
+- `params`: object or string; The command's parameters, as an object or a JSON object string.
+- `args`: object or string; Another name for params.
+
+Note: replaces or removes.
 
 ## extensions_list
 
@@ -736,6 +792,8 @@ Runs a command an extension contributes (ids from extensions_list) in formlit's 
 - `id`: string; required; The extension id.
 - `command`: string; required; The command id.
 - `args`: object
+
+Note: replaces or removes.
 
 ## get_agent_access
 

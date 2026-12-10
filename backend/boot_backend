@@ -4,4 +4,9 @@ cd "$(dirname "$0")"
 [ -f venv/bin/activate ] || { echo "[formlit] engine venv missing, run ./formlit install" >&2; exit 1; }
 # shellcheck disable=SC1091
 source venv/bin/activate
+if [ -z "${FORMLIT_WINDOW_CLAIM_CODE:-}" ] && [ -t 1 ] && [ -t 2 ]; then
+  FORMLIT_WINDOW_CLAIM_CODE="$(python -c 'import secrets; print(secrets.token_urlsafe(18))')"
+  export FORMLIT_WINDOW_CLAIM_CODE
+  echo "formlit window: open ${FORMLIT_WINDOW_URL:-http://localhost:5390}/#claim=$FORMLIT_WINDOW_CLAIM_CODE" >&2
+fi
 exec uvicorn app.main:app --reload --reload-dir app --host "${FORMLIT_HOST:-127.0.0.1}" --port "${FORMLIT_PORT:-8390}"

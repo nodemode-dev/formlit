@@ -15,6 +15,7 @@ DEFAULTS: dict = {
     "cursorBin": "",
     "antigravityBin": "",
     "claudeFirstMessage": "",
+    "agentFolders": [],
 }
 CHOICES: dict[str, tuple] = {"outsideAgents": ("ask", "allowed", "blocked")}
 _lock = threading.Lock()
@@ -43,6 +44,12 @@ def update(values: dict[str, Any]) -> dict:
     for key, default in DEFAULTS.items():
         if key in values and values[key] is not None and type(values[key]) is not type(default):
             raise ValueError(f"preference {key} must be {type(default).__name__}")
+    folders = values.get("agentFolders")
+    if folders is not None:
+        from app.core import agent_paths
+
+        if not agent_paths.valid_folders(folders):
+            raise ValueError(f"preference {agent_paths.FOLDERS_REFUSED}")
     for key, choices in CHOICES.items():
         if key in values and values[key] not in choices:
             raise ValueError(f"preference {key} must be one of {', '.join(choices)}")

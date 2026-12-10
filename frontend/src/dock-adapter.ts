@@ -15,7 +15,7 @@ import { toast } from './ui/toast';
 export const DOCK_KEY = 'formlit.dock';
 export const DOCK_OLD_HEIGHT_KEY = 'formlit_dock_h';
 const WORDS = { app: 'formlit', noun: 'photos', start: './formlit boot' } as const;
-const SCOPE = 'It can search your catalog, develop photos and export files on this computer with the same commands you use here, and every change can be undone. Deleting files and switching catalogs stay with you. Allow applies to every agent on this computer until you change it in Preferences, AI agents.';
+const SCOPE = 'It can search your catalog, develop photos and export files on this computer with the same commands you use here, and every change can be undone. Deleting files and switching catalogs stay with you. Always allow covers this one tool, for any outside agent, until formlit restarts; files outside the folders agents may use are asked about every time.';
 const CHOICES: ConsentChoice[] = ['deny', 'once', 'always'];
 
 interface Pending { request?: unknown; agent?: unknown; client?: unknown; what?: unknown; answers?: unknown; alwaysCovers?: unknown; expiresAt?: unknown }
@@ -125,6 +125,7 @@ export function formlitDock(ctx: Ctx, dock: () => Dock<'antigravity'>): DockAdap
     strings: {
       consentTitle: 'Allow an agent calling itself {agent} to use {app}?',
       consentTitleUnnamed: 'Allow an outside agent to use {app}?',
+      consentAlwaysAll: 'Always allow this tool, for any outside agent, until {app} restarts',
       consentChanged: 'The saved agent permission was changed outside formlit, so it is back to "Ask me".',
       outsideAgents: 'AI agents',
       tourAskBody: 'If another AI program on this computer wants to use {app}, {app} asks you first in a box in the middle of the window. Choose Deny, Allow once or Always allow. You can change your answer later under AI agents in the menu here.',
@@ -192,10 +193,10 @@ export function formlitDock(ctx: Ctx, dock: () => Dock<'antigravity'>): DockAdap
       },
       answer: async (id, choice) => {
         open.delete(id);
-        const params = choice === 'always' ? { choice: 'allow' } : { choice: choice === 'once' ? 'once' : 'later', request: id };
+        const params = { choice: choice === 'always' || choice === 'once' ? choice : 'deny', request: id };
         try {
           await api.cmd('agents.respond', params);
-          if (choice === 'always') toast(t('AI agents allowed. Change this in Preferences, AI agents.'));
+          if (choice === 'always') toast(t('This tool is allowed for outside agents until formlit restarts.'));
         } catch (err) {
           if (!(err instanceof EngineError && err.status === 409)) ctx.fail(err);
         }

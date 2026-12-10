@@ -54,7 +54,8 @@ jobs:
         run: |
           python -m uvicorn app.main:app --host 127.0.0.1 --port 8390 &
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:8390/api/health && break; sleep 1; done
-          curl -sf http://127.0.0.1:8390/api/capabilities
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8390/api/capabilities)" = 403
+          curl -sf -H "Authorization: Bearer $(cat "$FORMLIT_DATA_DIR/mcp-agent.key")" http://127.0.0.1:8390/api/commands >/dev/null
 
   test:
     runs-on: ubuntu-latest

@@ -1,3 +1,4 @@
+import { signedUrl } from './signed-url';
 import { keyHeaders } from './window-key';
 
 export class EngineError extends Error {
@@ -27,22 +28,22 @@ export interface CommandResult<T = unknown> { ok: boolean; result: T; revision: 
 export class Api {
   base = '';
 
-  url(path: string): string { return this.base + path; }
+  url(path: string): string { return this.base + signedUrl(path); }
 
   async get<T>(path: string, signal?: AbortSignal): Promise<T> {
-    const r = await fetch(this.url(path), { signal });
+    const r = await fetch(this.base + path, { headers: keyHeaders(), signal });
     if (!r.ok) throw await failure(r);
     return (await r.json()) as T;
   }
 
   async post<T>(path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
-    const r = await fetch(this.url(path), { method: 'POST', headers: { 'Content-Type': 'application/json', ...keyHeaders() }, body: body === undefined ? undefined : JSON.stringify(body), signal });
+    const r = await fetch(this.base + path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...keyHeaders() }, body: body === undefined ? undefined : JSON.stringify(body), signal });
     if (!r.ok) throw await failure(r);
     return (await r.json()) as T;
   }
 
   async upload<T>(path: string, form: FormData): Promise<T> {
-    const r = await fetch(this.url(path), { method: 'POST', headers: keyHeaders(), body: form });
+    const r = await fetch(this.base + path, { method: 'POST', headers: keyHeaders(), body: form });
     if (!r.ok) throw await failure(r);
     return (await r.json()) as T;
   }
@@ -53,13 +54,13 @@ export class Api {
   }
 
   async binary(path: string, signal?: AbortSignal): Promise<{ buffer: ArrayBuffer; headers: Headers }> {
-    const r = await fetch(this.url(path), { signal });
+    const r = await fetch(this.base + path, { headers: keyHeaders(), signal });
     if (!r.ok) throw await failure(r);
     return { buffer: await r.arrayBuffer(), headers: r.headers };
   }
 
   async blob(path: string, body: unknown): Promise<Blob> {
-    const r = await fetch(this.url(path), { method: 'POST', headers: { 'Content-Type': 'application/json', ...keyHeaders() }, body: JSON.stringify(body) });
+    const r = await fetch(this.base + path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...keyHeaders() }, body: JSON.stringify(body) });
     if (!r.ok) throw await failure(r);
     return r.blob();
   }

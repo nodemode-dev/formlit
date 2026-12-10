@@ -61,6 +61,10 @@ def unsubscribe(q: asyncio.Queue) -> None:
     _subscribers.discard(q)
 
 
+def watching() -> int:
+    return len(_subscribers)
+
+
 def recent() -> list[str]:
     with _lock:
         return list(_recent)

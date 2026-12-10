@@ -41,12 +41,15 @@ def kind(reply):
 
 
 @pytest.fixture(autouse=True)
-def fast_and_reset(monkeypatch):
+def fast_and_reset(monkeypatch, window_open):
     a = agents()
     monkeypatch.setattr(a, "WAIT_SECONDS", 1.2)
     monkeypatch.setattr(a, "POLL_SECONDS", 0.05)
+    monkeypatch.setattr(a, "DECLINE_SECONDS", 0.0)
+    a.forget_always()
     set_policy("ask")
     yield
+    a.forget_always()
     set_policy("ask")
 
 
@@ -56,8 +59,8 @@ def test_ask_with_nobody_answering_refuses_a_changing_tool(client):
     assert reply["result"]["isError"]
 
 
-def test_ask_also_holds_a_read_only_tool(client):
-    assert kind(call(client, READ_TOOL)) == "WAITING"
+def test_ask_lets_a_read_only_tool_through(client):
+    assert kind(call(client, READ_TOOL)) == "through"
 
 
 def test_blocked_policy_refuses_every_tool(client):
@@ -84,7 +87,7 @@ def test_allowing_while_a_call_waits_lets_it_through(client):
     out = {}
 
     def run():
-        out["reply"] = call(client, READ_TOOL)
+        out["reply"] = call(client, CHANGING_TOOL)
 
     t = threading.Thread(target=run)
     t.start()
@@ -102,7 +105,7 @@ def test_a_decline_refuses_the_waiting_call_and_changes_nothing(client):
     a = agents()
     a.WAIT_SECONDS = 20
     out = {}
-    t = threading.Thread(target=lambda: out.update(reply=call(client, READ_TOOL)))
+    t = threading.Thread(target=lambda: out.update(reply=call(client, CHANGING_TOOL)))
     t.start()
     deadline = time.monotonic() + 10
     while time.monotonic() < deadline and not a.status()["pending"]:
@@ -117,7 +120,7 @@ def test_blocking_while_a_call_waits_refuses_it(client):
     a = agents()
     a.WAIT_SECONDS = 20
     out = {}
-    t = threading.Thread(target=lambda: out.update(reply=call(client, READ_TOOL)))
+    t = threading.Thread(target=lambda: out.update(reply=call(client, CHANGING_TOOL)))
     t.start()
     deadline = time.monotonic() + 10
     while time.monotonic() < deadline and not a.status()["pending"]:

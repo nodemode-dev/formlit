@@ -70,7 +70,7 @@ def tools_reference() -> str:
         out += [f"## {t['name']}", "", t["description"], ""]
         props, required = t["inputSchema"]["properties"], set(t["inputSchema"]["required"])
         for k, v in props.items():
-            kind = v.get("type", "any") + (f" ({' | '.join(map(str, v['enum']))})" if "enum" in v else "")
+            kind = (" or ".join(v["type"]) if isinstance(v.get("type"), list) else v.get("type", "any")) + (f" ({' | '.join(map(str, v['enum']))})" if "enum" in v else "")
             extra = "; ".join(x for x in (("required" if k in required else ""), (f"default {json.dumps(v['default'])}" if "default" in v else ""), v.get("description", "")) if x)
             out.append(f"- `{k}`: {kind}" + (f"; {extra}" if extra else ""))
         if not props:
@@ -142,7 +142,7 @@ def manifest_reference() -> str:
     skills = [{"name": s.name, "sub_skills": sorted(p.parent.name for p in (s / "sub-skills").glob("*/SUB-SKILL.md"))}
               for s in sorted(SKILLS.iterdir()) if (s / "SKILL.md").is_file()]
     data = {"format": "form-agent-manifest", "version": 1, "app": APP,
-            "mcp": {"tools": names, "read_only": [t["name"] for t in tools if t["annotations"]["readOnlyHint"]], "approval_gated": names, "transports": transports},
+            "mcp": {"tools": names, "read_only": [t["name"] for t in tools if t["annotations"]["readOnlyHint"]], "approval_gated": [t["name"] for t in tools if not t["annotations"]["readOnlyHint"]], "transports": transports},
             "skills": skills, "dock": DOCK, "extensions": {"host_api": formext_host.API}}
     return json.dumps(data, indent=2) + "\n"
 

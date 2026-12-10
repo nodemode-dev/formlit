@@ -2,6 +2,11 @@
 set -e
 source "$(dirname "$0")/lib.sh"
 cd "$FORMLIT_ROOT"
+export FORMLIT_WINDOW_URL="http://localhost:5390"
+if [ -t 1 ] && [ -t 2 ]; then
+  FORMLIT_WINDOW_CLAIM_CODE="$(python3 -c 'import secrets; print(secrets.token_urlsafe(18))')"
+  export FORMLIT_WINDOW_CLAIM_CODE
+fi
 pids=()
 ( cd backend && ./boot_backend ) &
 pids+=($!)
@@ -9,4 +14,5 @@ pids+=($!)
 pids+=($!)
 trap 'kill "${pids[@]}" 2>/dev/null' EXIT INT TERM
 fl_say "frontend http://localhost:5390 · engine http://127.0.0.1:${FORMLIT_PORT:-8390}"
+[ -n "${FORMLIT_WINDOW_CLAIM_CODE:-}" ] && fl_say "formlit window: open $FORMLIT_WINDOW_URL/#claim=$FORMLIT_WINDOW_CLAIM_CODE"
 wait

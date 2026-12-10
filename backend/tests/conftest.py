@@ -62,6 +62,21 @@ def window_headers():
     return {key.HEADER: key.KEY}
 
 
+def agent_headers():
+    from app.core import agent_key, config
+
+    return {"Authorization": f"Bearer {agent_key.read(config.data_dir())}"}
+
+
+@pytest.fixture
+def window_open():
+    from app.engine import events
+
+    queue = events.subscribe()
+    yield queue
+    events.unsubscribe(queue)
+
+
 _SANDBOX = Path(tempfile.mkdtemp(prefix=f"{APP_ID}-tests-"))
 for _name in ("data", "home", "library"):
     (_SANDBOX / _name).mkdir()
@@ -128,7 +143,14 @@ def app():
 def client(app):
     from fastapi.testclient import TestClient
 
-    with TestClient(app, base_url=own_origin(), headers=window_headers()) as c:
+    class WindowClient(TestClient):
+        def request(self, method, url, **kwargs):
+            headers = dict(kwargs.pop("headers", None) or {})
+            if method.upper() not in ("GET", "HEAD", "OPTIONS") and not any(k.lower() == "origin" for k in headers):
+                headers["origin"] = own_origin()
+            return super().request(method, url, headers=headers, **kwargs)
+
+    with WindowClient(app, base_url=own_origin(), headers=window_headers()) as c:
         yield c
 
 

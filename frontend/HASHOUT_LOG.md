@@ -152,6 +152,15 @@ frontend/
 
 ---
 
+## src/io/window-key.ts, src/dock-adapter.ts · window claim, signed URLs and per-tool consent {#window-claim}
+
+- refers-to: src/io/window-key.ts :: claimCode, loadSigningKey, loadWindowKey; src/io/signed-url.ts; src/io/api.ts :: url, get, binary; src/io/events.ts :: start; src/dock-adapter.ts :: SCOPE, strings.consentAlwaysAll, consent.answer
+- kind: explainer
+
+The engine no longer gives its key to whoever asks first. In a browser the window reads `#claim=<code>` from the address the launcher printed, removes it from the address bar with `history.replaceState` (so it is not kept in history or sent as a referrer), holds it in sessionStorage only until the claim has been tried, and POSTs it to `/api/window/key`. The desktop shell still injects `__FORMLIT_WINDOW_KEY`. A remembered key is used only while the engine accepts it (a ticket request answers); otherwise the window claims with the code, and with neither it stays without a key rather than reusing a refused one. After it has a key the window fetches the per-boot signing key (`loadSigningKey`), and `api.url` signs every element-loaded `/api/` URL with `signedUrl` (`src/io/signed-url.ts`: SHA-256 and HMAC written out because WebCrypto is async and these URLs are built while rendering; expiry on 15 minute steps, two steps ahead, so a URL is stable within a step and the browser cache works). `fetch` reads send the key header instead. The event stream closes on error and reopens after a second with a freshly fetched key and URL. A video played past its URL's expiry gets 403 on later range requests until it is redrawn. The claim code is removed from sessionStorage once the claim has been tried, whether it worked or not; after that the remembered key carries reloads. The consent answer sends the request id with deny, once or always; always now covers one tool until formlit restarts, so the dock's "Always allow" label is overridden through the adapter's strings (the vendored dock module is unchanged) and the toast says the same.
+
+---
+
 ## src/modules/shared/extensions.ts, src/ui/host-bridge.ts, src/ui/shell.ts · the extension host {#shared-extensions}
 
 ### src/ui/host-bridge.ts · vendored

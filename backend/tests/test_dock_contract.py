@@ -8,6 +8,8 @@ import pytest
 
 from conftest import ENGINE_PORT, INAPP_HEADER, MCP_PATH, READ_TOOL, set_policy
 
+SHOW_TOOL = ("show_in_window", {"message": "a question for the test"})
+
 HOST = {"host": f"127.0.0.1:{ENGINE_PORT}"}
 STAND_IN = """#!/bin/sh
 case "$1" in
@@ -53,7 +55,7 @@ def text_of(result):
     return " ".join(c.get("text", "") for c in result.get("content", []) if isinstance(c, dict))
 
 
-def waiting_call(client, tool=READ_TOOL, name="family-test-agent", count=1):
+def waiting_call(client, tool=SHOW_TOOL, name="family-test-agent", count=1):
     out = {}
     t = threading.Thread(target=lambda: out.update(result=call(client, tool, name)))
     t.start()
@@ -75,12 +77,15 @@ def seen(kind):
 
 
 @pytest.fixture(autouse=True)
-def fast_and_reset(monkeypatch):
+def fast_and_reset(monkeypatch, window_open):
     a = agents()
     monkeypatch.setattr(a, "WAIT_SECONDS", 20)
     monkeypatch.setattr(a, "POLL_SECONDS", 0.05)
+    monkeypatch.setattr(a, "DECLINE_SECONDS", 0.0)
+    a.forget_always()
     set_policy("ask")
     yield
+    a.forget_always()
     set_policy("ask")
 
 
@@ -140,7 +145,8 @@ def test_the_question_says_who_asks_for_what_and_which_answers_it_takes(client):
     for asked in (item, event):
         assert asked["client"] == asked["agent"] == "family-test-agent" and asked["channel"] == "http"
         assert asked["request"] == item["request"] and asked["tool"] == "run_command" and asked["command"] == "library.tree"
-        assert asked["what"].startswith("run the command ") and asked["answers"] == ["deny", "once", "always"] and asked["alwaysCovers"] == "all"
+        assert asked["what"].startswith("run the command ") and '"command": "library.tree"' in asked["what"]
+        assert asked["answers"] == ["deny", "once"] and asked["alwaysCovers"] == "tool"
         assert asked["expiresIn"] == 20 and asked["expiresAt"] == pytest.approx(asked["since"] + 20)
     assert agents().LATER in text_of(out["result"])
 
@@ -149,7 +155,9 @@ def test_once_runs_this_call_and_the_next_one_asks_again(client):
     a = agents()
     t, out = waiting_call(client)
     first = a.status()["pending"][0]["request"]
-    assert first and a.status()["pending"][0]["what"] == f"use the tool {READ_TOOL[0]}"
+    assert first and a.status()["pending"][0]["what"].startswith(f"use the tool {SHOW_TOOL[0]} (tool {SHOW_TOOL[0]}: ")
+    assert "a question for the test" in a.status()["pending"][0]["what"]
+    assert a.status()["pending"][0]["answers"] == ["deny", "once", "always"]
     reply = run(client, "agents.respond", {"choice": "once", "request": first})
     assert reply.status_code == 200 and reply.json()["result"] == {"outsideAgents": "ask", "choice": "once"}
     t.join(15)

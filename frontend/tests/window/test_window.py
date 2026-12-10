@@ -1,5 +1,6 @@
 import json
 import os
+import secrets
 import shutil
 import socket
 import subprocess
@@ -68,6 +69,8 @@ def engine():
     env = {k: v for k, v in os.environ.items() if not k.startswith(CLEAR_ENV_PREFIX)}
     env.update({k: v.format(**values) for k, v in ENGINE_ENV.items()})
     env["HOME"] = str(sandbox / "home")
+    claim = secrets.token_urlsafe(18)
+    env["FORMLIT_WINDOW_CLAIM_CODE"] = claim
     proc = subprocess.Popen([a.format(**values) for a in ENGINE_CMD], cwd=ENGINE_DIR, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     base = f"http://127.0.0.1:{port}"
     deadline = time.monotonic() + 90
@@ -82,7 +85,8 @@ def engine():
         proc.kill()
         out = proc.communicate(timeout=5)[0].decode("utf-8", "replace")
         raise RuntimeError(f"engine did not answer {HEALTH_PATH}:\n{out[-4000:]}")
-    with urllib.request.urlopen(urllib.request.Request(base + "/api/window/key", data=b"", method="POST"), timeout=10) as r:
+    claim_request = urllib.request.Request(base + "/api/window/key", data=json.dumps({"code": claim}).encode(), headers={"Content-Type": "application/json"}, method="POST")
+    with urllib.request.urlopen(claim_request, timeout=10) as r:
         WINDOW["key"] = json.loads(r.read().decode("utf-8"))["key"]
     yield base
     proc.terminate()
@@ -129,7 +133,7 @@ def test_window_loads_throttled_without_shift_errors_or_refusals(engine, path):
 
 
 def command(base, cid, params):
-    req = urllib.request.Request(f"{base}/api/commands/{cid}", data=json.dumps(params).encode(), headers={"Content-Type": "application/json", "X-Formlit-Window-Key": WINDOW["key"]}, method="POST")
+    req = urllib.request.Request(f"{base}/api/commands/{cid}", data=json.dumps(params).encode(), headers={"Content-Type": "application/json", "X-Formlit-Window-Key": WINDOW["key"], "Origin": base}, method="POST")
     with urllib.request.urlopen(req, timeout=60) as r:
         return json.loads(r.read().decode("utf-8"))["result"]
 

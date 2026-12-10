@@ -2,6 +2,19 @@
 
 All notable changes to formlit. Versions are `v*.*.*`; each release lists what it added, what it fixed and what is not verified yet.
 
+## Unreleased
+
+- Changed: outside agents follow the Form MCP standard. Reading tools run without a question; every other call asks in the window with its full arguments (deny, once, or always for that one tool until formlit restarts), and with no window open the call is refused. `run_command` and `extension_command` never offer always.
+- Changed: the engine's MCP server needs the agent key the engine writes to its data folder at each start; `./formlit mcp` and `./formlit cli` send it. The engine's other addresses answer only the formlit window, which gets its key from the desktop app or from the claim code `./formlit boot` prints in a terminal.
+- Changed: files outside formlit's Exports and library folders, `~/Formlit/Agent` and the folders listed in `agentFolders` are asked about on every call, and relative paths are refused. `FORMLIT_MCP_ALLOW_DELETE=1` makes deleting and switching catalogs askable on every call instead of letting them through.
+- Changed: `print_pdf`, `make_book`, `export_slideshow` and `export_web_gallery` no longer replace an existing file or fill a folder that holds files unless the call passes `overwrite: true`.
+- Changed: every MCP tool has a title, all four hints and a closed schema; unknown or wrongly typed arguments come back as a tool error that lists what the tool takes. Several hints were corrected (`reset_develop` is undoable; imports, AI merges, sessions and exports are destructive; `publish` is open-world).
+- Changed: paths are checked exactly as given (no surrounding white space, no `..` parts), URL and media protocol values such as `file:` or `pipe:` are refused, and an export is checked against the folder it will really write to, including the folder a preset names.
+- Changed: the question shows that a secret was supplied, with its length and a short fingerprint, instead of hiding the whole argument; such a call is never offered always, and secrets are redacted from what agents read back.
+- Changed: agents publish only to the services you set up; creating a network service or changing a service's address or sign-in is done in the window, and changing its address there drops its stored password and keys.
+- Changed: thumbnails, previews, video and the event stream load through short-lived signed addresses instead of a window cookie; the signing key lives only in the running engine.
+- Not verified yet: the Form plugin's Node bridge must send the agent key before it can reach this engine.
+
 ## v0.57.1 · 2026-11-30
 
 A small fix release for Windows. v0.57.0 was never published, so this release also carries everything listed under it.

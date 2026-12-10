@@ -103,7 +103,12 @@ def build_html(entries: list[dict], s: dict, thumb_url: Callable[[dict], str], l
 def preview_html(ids: list[int], settings: dict, base: str = "") -> str:
     s = merged(settings)
     entries = items(ids, s)
-    return build_html(entries, s, lambda it: f"{base}/api/photos/{it['id']}/preview", lambda it: f"{base}/api/photos/{it['id']}/preview")
+    from app.core import signed_urls
+
+    def link(it: dict) -> str:
+        return f"{base}{signed_urls.signed(f'/api/photos/{int(it['id'])}/preview')}"
+
+    return build_html(entries, s, link, link)
 
 
 def write_site(ids: list[int], settings: dict, folder: Path, progress: Callable[..., Any] | None = None) -> Path:

@@ -2,6 +2,7 @@ import { Dialog } from './dialogs';
 import { el, q, setText } from './dom';
 import { t } from '../i18n';
 import { api } from '../io/api';
+import { keyHeaders } from '../io/window-key';
 import { VERSION } from '../version';
 
 export const DNG_NOTICE = 'This product includes DNG technology under license by Adobe Systems Incorporated.';
@@ -21,7 +22,7 @@ export class AboutDialog extends Dialog {
 }
 
 async function noticesText(): Promise<string> {
-  const r = await fetch(api.url('/api/notices'));
+  const r = await fetch(api.base + '/api/notices', { headers: keyHeaders() });
   if (!r.ok) throw new Error(`${r.status} ${r.statusText}`);
   return r.text();
 }
