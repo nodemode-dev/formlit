@@ -307,8 +307,8 @@ def test_an_export_preset_that_writes_beside_the_originals_is_asked_about(client
     assert out["result"]["isError"]
 
 
-def _service(client, settings):
-    r = client.post("/api/commands/publish.createService", json={"kind": "webdav", "name": "Cloud", "settings": settings})
+def _service(client, settings, kind="webdav"):
+    r = client.post("/api/commands/publish.createService", json={"kind": kind, "name": "Cloud", "settings": settings})
     assert r.status_code == 200, r.text
     return r.json()["result"]["id"]
 
@@ -321,50 +321,43 @@ def _stored(sid):
     return jsonlib.loads(catalog.get().scalar("SELECT settings FROM publish_services WHERE id=?", (sid,)))
 
 
-@pytest.mark.parametrize("value", ["http://127.0.0.1/dav", "http://localhost:8080/dav", "http://10.0.0.5/", "http://169.254.169.254/latest", "http://[::1]/",
-                                   "https://user:pw@example.com/dav", "https://me@example.com/dav", "http://2130706433/", "http://0x7f.1/", "http://printer.local/",
-                                   "http://[::ffff:127.0.0.1]/", "http://192.168.1.2:9000/"])
-@pytest.mark.parametrize("key", ["url", "endpoint"])
-def test_an_agent_cannot_point_a_service_at_this_computer_a_private_network_or_a_user_name(client, key, value):
+S3 = {"endpoint": "https://s3.example.com", "region": "us-east-1", "bucket": "photos", "prefix": "a/", "accessKey": "AK", "secretKey": "stored-secret", "style": "path"}
+
+
+@pytest.mark.parametrize("change", [{"bucket": "elsewhere"}, {"style": "virtual"}, {"endpoint": "https://other.example.net"}, {"region": "eu-west-1"},
+                                    {"port": 2121}, {"serverAddress": "other.example.net"}, {"secretKey": "new"}, {"accessKey": "AK2"}])
+def test_an_agent_cannot_change_a_stored_services_connection(client, change):
+    sid = _service(client, S3, kind="s3")
+    before = _stored(sid)
     set_policy("allowed")
-    result = call(client, "run_command", {"command": "publish.updateService", "params": {"id": 1, "settings": {key: value}}})
-    assert result["isError"] and agents().status()["pending"] == []
+    public = {k: v for k, v in S3.items() if k != "secretKey"}
+    result = call(client, "run_command", {"command": "publish.updateService", "params": {"id": sid, "settings": {**public, **change}}})
+    assert result["isError"] and "window" in text_of(result) and agents().status()["pending"] == []
+    assert _stored(sid) == before
 
 
-def test_a_name_that_resolves_to_a_private_address_is_refused(client, monkeypatch):
-    import socket
-
-    monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("10.1.2.3", 443))])
+def test_an_agent_cannot_set_up_a_new_network_service(client):
     set_policy("allowed")
-    result = call(client, "run_command", {"command": "publish.updateService", "params": {"id": 1, "settings": {"url": "https://inside.example.com/dav"}}})
-    assert result["isError"] and "private" in text_of(result)
+    result = call(client, "run_command", {"command": "publish.createService", "params": {"kind": "webdav", "name": "Mine", "settings": {"url": "https://example.net/dav"}}})
+    assert result["isError"] and "window" in text_of(result)
 
 
-def _public_dns(monkeypatch):
-    import socket
-
-    monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))])
-
-
-def test_moving_a_service_to_another_host_asks_every_time_and_drops_its_secrets(client, monkeypatch):
-    _public_dns(monkeypatch)
-    sid = _service(client, {"url": "https://cloud.example.com/dav", "user": "me", "password": "stored-pw"})
+def test_an_agent_may_still_rename_a_service_the_person_set_up(client):
+    sid = _service(client, S3, kind="s3")
     set_policy("allowed")
-    t, out, item = asking(client, "run_command", {"command": "publish.updateService", "params": {"id": sid, "settings": {"url": "https://other.example.net/dav", "user": "me"}}})
-    assert item["answers"] == ["deny", "once"] and "cloud.example.com" in item["what"] and "other.example.net" in item["what"]
-    answer(client, item["request"], "once")
-    t.join(15)
-    assert not out["result"].get("isError"), out["result"]
-    assert "password" not in _stored(sid) and _stored(sid)["url"] == "https://other.example.net/dav"
-
-
-def test_the_same_host_keeps_the_stored_secrets_without_a_new_question(client, monkeypatch):
-    _public_dns(monkeypatch)
-    sid = _service(client, {"url": "https://cloud.example.com/dav", "user": "me", "password": "stored-pw"})
-    set_policy("allowed")
-    result = call(client, "run_command", {"command": "publish.updateService", "params": {"id": sid, "settings": {"url": "https://cloud.example.com/other", "user": "me"}}})
+    result = call(client, "run_command", {"command": "publish.updateService", "params": {"id": sid, "name": "Renamed"}})
     assert not result.get("isError"), result
-    assert _stored(sid)["password"] == "stored-pw" and agents().status()["pending"] == []
+    assert _stored(sid)["secretKey"] == "stored-secret"
+
+
+@pytest.mark.parametrize("change,kept", [({"bucket": "elsewhere"}, False), ({"style": "virtual"}, False), ({"region": "eu-west-1"}, False),
+                                         ({"endpoint": "https://other.example.net"}, False), ({"prefix": "b/"}, True), ({"publicRead": True}, True)])
+def test_a_window_edit_keeps_secrets_only_while_every_address_field_stays(client, change, kept):
+    sid = _service(client, S3, kind="s3")
+    public = {k: v for k, v in S3.items() if k != "secretKey"}
+    r = client.post("/api/commands/publish.updateService", json={"id": sid, "settings": {**public, **change}})
+    assert r.status_code == 200, r.text
+    assert ("secretKey" in _stored(sid)) is kept
 
 
 def test_the_window_moving_a_service_also_drops_its_secrets(client):

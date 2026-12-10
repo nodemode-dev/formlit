@@ -11,7 +11,7 @@ from typing import Any, Callable
 from fastapi import APIRouter, Request, Response
 
 from app import __version__
-from app.core import agent_paths, agent_urls, config
+from app.core import agent_paths, config
 from app.engine import agents, claude_code
 from app.engine import catalog as catalog_mod
 from app.engine import events
@@ -310,6 +310,7 @@ def _refuse_command(cid: str, params: dict) -> None:
         raise CommandError(f"prefs.set cannot change {', '.join(sorted(PERSON_PREFS & set(values)))}: a person changes these in formlit's Preferences.", 403)
     if window_only(cid, params):
         raise CommandError(WINDOW_REFUSED, 403)
+    _refuse_service_change(cid, params)
 
 
 def _run_command(args: dict) -> Any:
@@ -680,18 +681,24 @@ def _export_folders(params: dict) -> list[str]:
     return sorted(folders)
 
 
-def _service_moves(name: str, args: dict) -> list[str]:
-    params = _params(args) if name == "run_command" else {}
-    if str(args.get("command") or args.get("id") or "") != "publish.updateService" or not isinstance(params.get("settings"), dict):
-        return []
+SERVICE_REFUSED = ("Agents may publish to the services a person set up, but not create one or change its connection or sign-in settings; "
+                   "a person does that in the formlit window (Publish Services).")
+
+
+def _refuse_service_change(cid: str, params: dict) -> None:
+    from app.output import publish_sdk
+
+    if cid == "publish.createService" and params.get("kind") != "folder":
+        raise CommandError(SERVICE_REFUSED, 403)
+    if cid != "publish.updateService" or "settings" not in params:
+        return
     try:
-        old = json.loads(catalog_mod.get().scalar("SELECT settings FROM publish_services WHERE id=?", (int(params.get("id")),)) or "{}")
-    except (TypeError, ValueError):
-        return []
-    before, after = agent_urls.host_of(old), agent_urls.host_of(params["settings"])
-    if before == after:
-        return []
-    return [f"the publish service's address moves from {before or '(none)'} to {after or '(none)'}; its stored password and keys are dropped"]
+        stored = json.loads(catalog_mod.get().scalar("SELECT settings FROM publish_services WHERE id=?", (int(params.get("id")),)) or "{}")
+    except (TypeError, ValueError) as exc:
+        raise CommandError(SERVICE_REFUSED, 403) from exc
+    given = params["settings"]
+    if not isinstance(given, dict) or publish_sdk.SECRET & set(given) or not publish_sdk.same_address(given, stored):
+        raise CommandError(SERVICE_REFUSED, 403)
 
 
 def _export_away(name: str, args: dict) -> list[str]:
@@ -752,7 +759,7 @@ async def call_tool(name: str, args: dict, client: str = "", channel: str = "htt
         if name == "run_command":
             _refuse_command(cid, _params(args))
         named = agent_paths.outside(_paths_of(name, args))
-        away = [*_service_moves(name, args)] if channel == "inapp" else [*named, *_export_away(name, args), *_service_moves(name, args)]
+        away = [] if channel == "inapp" else [*named, *_export_away(name, args)]
         clash = None if away else _clobbers(name, args)
         if clash:
             return _tool_error(clash)
