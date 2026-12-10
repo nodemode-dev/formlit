@@ -3,6 +3,7 @@ import hmac
 import json
 import os
 import secrets
+import stat
 import sys
 import time
 from collections.abc import Callable
@@ -64,7 +65,10 @@ def _save() -> None:
     target = _SESSION["path"]
     if target is None or not STATE["claimed"]:
         return
-    record = {"code": _CLAIM_DIGEST.hex(), "key": _DIGESTS["key"].hex()}
+    if not _CLAIM_GIVEN:
+        return
+    key = _DIGESTS["key"].hex()
+    record = {"key": key, "mac": _record_mac(key)}
     temp = target.with_name(f".{SESSION_FILE}.{secrets.token_hex(6)}")
     try:
         fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
@@ -75,17 +79,37 @@ def _save() -> None:
         temp.unlink(missing_ok=True)
 
 
+def _record_mac(key_hex: str) -> str:
+    return hmac.new(_CLAIM_GIVEN.encode("utf-8"), f"formlit-window-session\n{key_hex}".encode("ascii"), hashlib.sha256).hexdigest()
+
+
+def _read_record(target: Path) -> dict | None:
+    st = os.lstat(target)
+    if not stat.S_ISREG(st.st_mode) or st.st_uid != os.getuid() or stat.S_IMODE(st.st_mode) != 0o600 or st.st_nlink != 1:
+        return None
+    fd = os.open(target, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+    with os.fdopen(fd, "r", encoding="utf-8") as handle:
+        opened = os.fstat(handle.fileno())
+        if (opened.st_dev, opened.st_ino) != (st.st_dev, st.st_ino):
+            return None
+        record = json.loads(handle.read(4096))
+    return record if isinstance(record, dict) else None
+
+
 def restore(data: Path) -> bool:
     if not _CLAIM_GIVEN or stdout_mode():
         return False
     target = Path(data) / SESSION_FILE
     _SESSION["path"] = target
     try:
-        record = json.loads(target.read_text(encoding="utf-8"))
-        if not hmac.compare_digest(bytes.fromhex(record["code"]), _CLAIM_DIGEST):
+        record = _read_record(target)
+        if record is None:
+            return False
+        key, mac = str(record["key"]), str(record["mac"])
+        if not (mac.isascii() and hmac.compare_digest(mac.encode("ascii"), _record_mac(key).encode("ascii"))):
             target.unlink(missing_ok=True)
             return False
-        _DIGESTS.update(key=bytes.fromhex(record["key"]))
+        _DIGESTS.update(key=bytes.fromhex(key))
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return False
     STATE["claimed"] = True

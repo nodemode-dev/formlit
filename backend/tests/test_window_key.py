@@ -225,3 +225,82 @@ def test_without_a_keychain_the_stored_choice_stands(client, monkeypatch):
     finally:
         prefs.update({"outsideAgents": "ask"})
         seal.reset()
+
+
+@pytest.fixture
+def session(monkeypatch, tmp_path):
+    from app.core import window_key
+
+    monkeypatch.setattr(window_key, "_CLAIM_GIVEN", "launcher-held-code")
+    monkeypatch.setattr(window_key, "_CLAIM_DIGEST", window_key._digest("launcher-held-code"), raising=False)
+    monkeypatch.setattr(window_key, "STATE", {"claimed": True, "secondClaim": False})
+    monkeypatch.setattr(window_key, "_DIGESTS", {"key": window_key._digest("the-real-key")})
+    monkeypatch.setattr(window_key, "_SESSION", {"path": tmp_path / window_key.SESSION_FILE})
+    monkeypatch.delenv(window_key.STDOUT_ENV, raising=False)
+    window_key._save()
+    window_key.STATE["claimed"] = False
+    window_key._DIGESTS["key"] = window_key._digest("a-fresh-boot-key")
+    return window_key, tmp_path
+
+
+def test_a_genuine_record_restores_after_a_reload(session):
+    window_key, folder = session
+    assert window_key.restore(folder) is True
+    assert window_key.STATE["claimed"] and window_key.valid("the-real-key")
+
+
+def test_the_record_keeps_no_plain_digest_of_the_claim_code(session):
+    import hashlib
+
+    window_key, folder = session
+    text = (folder / window_key.SESSION_FILE).read_text()
+    assert hashlib.sha256(b"launcher-held-code").hexdigest() not in text and "launcher-held-code" not in text
+
+
+def test_a_planted_record_with_a_known_key_digest_does_not_restore(session):
+    import hashlib
+
+    window_key, folder = session
+    planted = {"code": hashlib.sha256(b"launcher-held-code").hexdigest(), "key": window_key._digest("attacker").hex(),
+               "mac": "00" * 32}
+    path = folder / window_key.SESSION_FILE
+    path.write_text(json.dumps(planted))
+    path.chmod(0o600)
+    assert window_key.restore(folder) is False
+    assert not window_key.valid("attacker") and not window_key.STATE["claimed"]
+
+
+@pytest.mark.parametrize("mode", [0o644, 0o640, 0o700])
+def test_a_record_with_the_wrong_mode_does_not_restore(session, mode):
+    window_key, folder = session
+    (folder / window_key.SESSION_FILE).chmod(mode)
+    assert window_key.restore(folder) is False and not window_key.valid("the-real-key")
+
+
+def test_a_record_owned_by_someone_else_does_not_restore(session, monkeypatch):
+    import os
+
+    window_key, folder = session
+    real = os.getuid()
+    monkeypatch.setattr(os, "getuid", lambda: real + 1)
+    assert window_key.restore(folder) is False and not window_key.valid("the-real-key")
+
+
+def test_a_linked_record_does_not_restore(session, tmp_path_factory):
+    window_key, folder = session
+    elsewhere = tmp_path_factory.mktemp("elsewhere") / "record.json"
+    (folder / window_key.SESSION_FILE).rename(elsewhere)
+    (folder / window_key.SESSION_FILE).symlink_to(elsewhere)
+    assert window_key.restore(folder) is False and not window_key.valid("the-real-key")
+
+
+def test_without_a_claim_code_nothing_is_restored(session, monkeypatch):
+    window_key, folder = session
+    monkeypatch.setattr(window_key, "_CLAIM_GIVEN", "")
+    assert window_key.restore(folder) is False and not window_key.valid("the-real-key")
+
+
+def test_a_record_from_another_launcher_session_does_not_restore(session, monkeypatch):
+    window_key, folder = session
+    monkeypatch.setattr(window_key, "_CLAIM_GIVEN", "a-new-launcher-code")
+    assert window_key.restore(folder) is False and not window_key.valid("the-real-key")
