@@ -2,6 +2,12 @@
 
 All notable changes to formlit. Versions are `v*.*.*`; each release lists what it added, what it fixed and what is not verified yet.
 
+## v0.59.0 · 2026-12-11
+
+- Added: `./formlit agents install` registers formlit with Grok Build too, as `[mcp_servers.formlit]` in `~/.grok/config.toml` (`$GROK_HOME/config.toml` when GROK_HOME is set), so Grok started outside formlit's dock and outside this folder sees formlit's tools. Only formlit's table is replaced; every other table, key and comment in the file stays as written, and the file is backed up first. A server named formlit that formlit did not write, or a file formlit cannot read, is left alone and said. `./formlit agents install grok` does only that.
+- Checked here, on Linux: the install in made-up homes (new file, a file with other servers, tables and comments, a second run, a foreign entry, dotted keys, an unreadable file, GROK_HOME, the dry run), the agents sync check and the engine's dock tests.
+- Not verified: a real Grok Build reading the written file; Windows and macOS.
+
 ## v0.58.0 · 2026-12-11
 
 - Added: Grok (xAI's `grok` program, Grok Build) is the fifth agent program in the terminal panel, beside Claude Code, Codex, Cursor and Antigravity. Its tab is connected to formlit's tools through a `.mcp.json` of its own that keeps any other entries and loses formlit's when the tab closes. Preferences has a Grok program field, protected like the other program paths.
