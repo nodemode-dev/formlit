@@ -1341,6 +1341,13 @@ Right-click and other point-anchored menus (FormVis 2.8.4, guide 1.2.0 rule 5 an
 
 The adapter's further kinds are `FormlitAgent` (`antigravity` and `grok`). `tabs().builtin` lists `grok`, `record` keeps a `grok` tab's kind, and `agentStatus` reports Grok with the finder's own sentence as its note when it is not found or does not start, as for Antigravity. Preferences has a Grok program field under Antigravity's, saved as `grokBin`; "Grok program" is translated in all 25 tables (keys17, index 53).
 
+### src/dock-adapter.ts · install · src/modules/shared/terminal.ts · INSTALLS
+- refers-to: src/dock-adapter.ts :: formlitDock (install); src/modules/shared/terminal.ts :: INSTALLS, registerTerminal; src/i18n/keys17.json, locales17/* (54 to 58)
+- kind: feat
+- logged: v0.58.0 · 2026-12-11
+
+The adapter's `install(kind, {cols, rows})` calls `terminal.installAgent` and returns the tab's record, so dock module 2.3.1 shows an Install button for any of the five programs that is not on the computer, runs it with one click in a new tab, and opens the program when the tab ends with it installed. The command palette has "Install Claude Code", "Install Codex", "Install Cursor", "Install Antigravity" and "Install Grok" (`agent.install.<kind>`), which run the same `Dock.install`; the five labels are translated in all 25 tables. The dock's own "Install {program}" button text stays English like the rest of the panel's sentences.
+
 ## Files with no entries {#no-entries}
 
 No logged content at v0.1.0 for the remaining files in the map, including `app.ts`, `main.ts`, `second.ts`, `second-modes.ts`, `io/*`, `state/*`, the rest of `modules/library`, `modules/develop`, `modules/output` and `modules/shared`, the rest of `ui/`, and the remaining `lit-*.css` sheets.

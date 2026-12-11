@@ -2,6 +2,7 @@ import json
 import os
 import re
 import subprocess
+import threading
 import time
 from pathlib import Path
 
@@ -10,13 +11,14 @@ from app.engine import agent_lookup, claude_code, terminal
 from app.engine.commands import CommandError, command
 
 PROGRAMS = {
-    "codex": {"bin": "codex", "title": "Codex", "install": "npm install -g @openai/codex", "keys": ("OPENAI_API_KEY", "CODEX_API_KEY"), "ask": ("login", "status")},
-    "cursor": {"bin": "cursor-agent", "title": "Cursor", "install": "curl https://cursor.com/install -fsS | bash", "keys": ("CURSOR_API_KEY",), "ask": ("status",)},
+    "codex": {"bin": "codex", "title": "Codex", "install": agent_lookup.install("codex"), "keys": ("OPENAI_API_KEY", "CODEX_API_KEY"), "ask": ("login", "status")},
+    "cursor": {"bin": "cursor-agent", "title": "Cursor", "install": agent_lookup.install("cursor"), "keys": ("CURSOR_API_KEY",), "ask": ("status",)},
     "antigravity": {"bin": "agy", "title": "Antigravity", "install": agent_lookup.install("antigravity"), "keys": (), "ask": ()},
     "grok": {"bin": "grok", "title": "Grok", "install": agent_lookup.install("grok"), "keys": (), "ask": ()},
 }
 TABS = ("codex", "cursor", "antigravity", "grok")
 OWN_FOLDER = ("antigravity", "grok")
+TITLES = {"claude": "Claude Code", **{kind: p["title"] for kind, p in PROGRAMS.items()}}
 CLAUDE_KEYS = ("ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN")
 TAB_SERVER = "formlit_tab"
 _ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
@@ -179,3 +181,32 @@ def open_agent(kind: str, cols: int | None = None, rows: int | None = None) -> d
     if own:
         session.on_close.append(lambda: remove_tab_entry(own, token, kind))
     return session.describe()
+
+
+def _forget_when_done(session: terminal.Session) -> None:
+    def wait() -> None:
+        while session.alive and session.id in terminal.SESSIONS:
+            time.sleep(1.0)
+        agent_lookup.forget()
+        _cache["value"] = None
+        claude_code._cache["value"] = None
+    threading.Thread(target=wait, name=f"install-{session.id}", daemon=True).start()
+
+
+@command("terminal.installAgent", "Install an Agent Program", {"kind": {"type": "string", "enum": list(TITLES)}, "cols": {"type": "integer"}, "rows": {"type": "integer"}}, mutates=False,
+         description="Runs the maker's install command for Claude Code, Codex, Cursor, Antigravity or Grok on this computer in a new terminal tab of formlit's dock (PowerShell on Windows, the login shell elsewhere), the command shown first. The window only.")
+def install_agent(kind: str, cols: int | None = None, rows: int | None = None) -> dict:
+    if kind not in TITLES:
+        raise CommandError(f"No agent program called {kind}", 400)
+    env = terminal.base_env()
+    argv = agent_lookup.install_argv(kind, env)
+    if not argv:
+        raise CommandError(f"formlit has no install command for {TITLES[kind]} on this computer", 400)
+    title = f"Install {TITLES[kind]}"
+    running = next((s for s in terminal.SESSIONS.values() if s.kind == "shell" and s.alive and s.title == title), None)
+    if running is not None:
+        return running.describe()
+    line = agent_lookup.install(kind)
+    session = terminal.open_session(str(Path.home()), cols or 100, rows or 30, title, argv, env, "shell", f"$ {line}\r\n")
+    _forget_when_done(session)
+    return session.describe() | {"install": line}

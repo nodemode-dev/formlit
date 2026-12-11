@@ -52,5 +52,10 @@
  "50": "Codex-program",
  "51": "Cursor-program",
  "52": "Antigravity-program",
- "53": "Grok-program"
+ "53": "Grok-program",
+ "54": "Installer Claude Code",
+ "55": "Installer Codex",
+ "56": "Installer Cursor",
+ "57": "Installer Antigravity",
+ "58": "Installer Grok"
 }

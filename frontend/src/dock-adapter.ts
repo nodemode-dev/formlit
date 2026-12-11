@@ -174,6 +174,7 @@ export function formlitDock(ctx: Ctx, dock: () => Dock<FormlitAgent>): DockAdapt
       },
       scrollback: 5000,
     },
+    install: async (kind, o) => record(await api.cmd<EngineTerminal>('terminal.installAgent', { kind, cols: o.cols, rows: o.rows })),
     agentStatus: async () => {
       const now = await api.cmd<Partial<Record<DockProgram | FormlitAgent, EngineProgram>>>('terminal.agents');
       const out: DockAgentStatus<FormlitAgent> = {};
