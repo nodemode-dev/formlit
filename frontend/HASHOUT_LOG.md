@@ -1373,6 +1373,15 @@ Text drawn on the accent: `--text-on-accent` (the app's existing name; `--accent
 
 The interface scale is the family's: in the desktop app it is the web view's own page zoom (text stays sharp and each monitor's system scaling still applies), kept by the shell in `ui-scale.json` in its config folder and applied by `on_page_load` to every web view (the splash, the main window, the second window) as each page loads, so the window never paints at the wrong size first. `ui_scale_get` and `ui_scale_set` are app commands allowed in the default capability with `core:webview:allow-set-webview-zoom`. In a browser tab it is CSS `zoom` on the root, kept in `formai.uiScale`; the head's boot script applies it before the body paints and `bootScale()` agrees when the bundle runs. `syncScale()` reads the shell's value into the local copy before the app starts.
 
+### src/ui/preferences.ts · Interface size · src/modules/shared/scale.ts · View, Interface Size
+- refers-to: src/ui/preferences.ts :: scale, scaleCustom, syncScale, the Interface size field; src/modules/shared/scale.ts :: SCALE_MENU, registerScale; src/app.ts :: start, buildMenus (View); src/styles/lit-library.css :: .fl-prefs-scale, .fl-scale-custom; src/i18n/keys17.json, locales17/* (69 to 72)
+- kind: feat
+- logged: v0.58.0 · 2026-12-11
+
+Preferences, Appearance, has Interface size: a list with 75, 90, 100, 110, 125 and 150% and Custom, and beside it a number box from 50 to 200 (%), both always shown so nothing moves when Custom is picked; either one calls `setScale`, and both follow the `formai:ui-scale` event, so a change from the menu shows at once. The View menu ends with an Interface Size submenu holding Zoom In, Zoom Out and Actual Size (`view.uiZoomIn`, `view.uiZoomOut`, `view.uiZoomReset`, also in the command palette), steps of 10%. No keyboard chord: Ctrl or Cmd with = and - already zoom the photo in the Library loupe (`view.zoomIn`, `view.zoomOut`), so `scaleChord` is not used and the interface size is reached from the menu, the palette and Preferences. The new words are translated in all 25 tables. The window test that every keys17 string differs from its English found that "Fjord" (nine tables) and "Graphite" (French) had been left as the English word; they are Fjordblau, Fjordblå, Bleu fjord, Gris graphite and the like now.
+
+Checked in headless Chromium against a running engine, at 75% (1440 x 900) and 150% (1920 x 1200, so the layout is 1280 x 800): Preferences, the View menu and its submenu, no clipping or overlap in the new controls. In a browser tab, CSS zoom leaves media queries on the unzoomed width, so at 150% the title bar shows the module names as on a wide screen and the FormLit name is squeezed out; the desktop app's page zoom does not have this.
+
 ## Files with no entries {#no-entries}
 
 No logged content at v0.1.0 for the remaining files in the map, including `app.ts`, `main.ts`, `second.ts`, `second-modes.ts`, `io/*`, `state/*`, the rest of `modules/library`, `modules/develop`, `modules/output` and `modules/shared`, the rest of `ui/`, and the remaining `lit-*.css` sheets.

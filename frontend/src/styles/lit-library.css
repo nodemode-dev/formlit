@@ -347,6 +347,9 @@ textarea.fl-meta-input { height: auto; min-height: 120px; padding: 4px 6px; resi
 .fl-seal-note { min-height: 1lh; }
 .fl-claude-state { min-height: 3lh; }
 .fl-prefs-theme { display: flex; align-items: center; gap: 10px; }
+.fl-prefs-scale { display: flex; align-items: center; gap: var(--space-2); }
+.fl-prefs-scale .cv-select { width: auto; min-width: 96px; }
+.fl-scale-custom { width: 72px; }
 .fl-agents-seen { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
 .fl-prefs-engine { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
 .fl-prefs-engine .fl-meta-row { grid-template-columns: 130px minmax(0, 1fr); }

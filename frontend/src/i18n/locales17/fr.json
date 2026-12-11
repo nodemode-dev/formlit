@@ -64,8 +64,12 @@
  "62": "Brume (clair)",
  "63": "Sauge (clair)",
  "64": "Fleur (clair)",
- "65": "Graphite",
+ "65": "Gris graphite",
  "66": "Crépuscule",
- "67": "Fjord",
- "68": "Cacao"
+ "67": "Bleu fjord",
+ "68": "Cacao",
+ "69": "Taille de l’interface",
+ "70": "Taille de l’interface",
+ "71": "Taille réelle",
+ "72": "Taille personnalisée de l’interface en pourcentage"
 }
