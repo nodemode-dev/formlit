@@ -40,7 +40,7 @@ def test_the_shared_dock_folder_is_the_one_its_manifest_describes():
     sync = sync_script()
     assert sync.dock_module_drift() == []
     held = json.loads((sync.DOCK_MODULE / "MANIFEST.json").read_text(encoding="utf-8"))
-    assert held["module"] == "dock" and held["version"] == "2.2.1"
+    assert held["module"] == "dock" and held["version"] == "2.3.1"
 
 
 def test_a_changed_or_foreign_file_in_the_dock_folder_is_named(tmp_path, monkeypatch):
@@ -95,12 +95,12 @@ def test_the_check_names_the_shared_finder_edited_in_place_or_missing(tmp_path, 
 
 def test_the_shared_finder_imports_nothing_from_the_app():
     imports = set(re.findall(r"^\s*(?:from|import)\s+([\w.]+)", (REPO / LOOKUP).read_text(encoding="utf-8"), re.M))
-    assert imports == {"__future__", "dataclasses", "os", "pathlib", "re", "shutil", "signal", "subprocess", "sys", "threading", "time", "winreg"}
+    assert imports == {"__future__", "ctypes", "dataclasses", "os", "pathlib", "re", "shutil", "signal", "subprocess", "sys", "threading", "time", "winreg"}
 
 
 def test_the_manifest_says_where_the_dock_sits_and_what_it_offers():
     dock = json.loads((REPO / "agents" / "manifest.json").read_text(encoding="utf-8"))["dock"]
-    assert dock == {"present": True, "positions": ["bottom", "right"], "tabs": ["chat", "terminal", "claude-code", "codex", "cursor", "antigravity"]}
+    assert dock == {"present": True, "positions": ["bottom", "right"], "tabs": ["chat", "terminal", "claude-code", "codex", "cursor", "antigravity", "grok"]}
 
 
 def test_a_caller_that_hangs_up_takes_its_question_with_it(client, monkeypatch, window_open):

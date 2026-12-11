@@ -2,6 +2,7 @@ import json
 import os
 import re
 import subprocess
+import threading
 import time
 from pathlib import Path
 
@@ -10,11 +11,14 @@ from app.engine import agent_lookup, claude_code, terminal
 from app.engine.commands import CommandError, command
 
 PROGRAMS = {
-    "codex": {"bin": "codex", "title": "Codex", "install": "npm install -g @openai/codex", "keys": ("OPENAI_API_KEY", "CODEX_API_KEY"), "ask": ("login", "status")},
-    "cursor": {"bin": "cursor-agent", "title": "Cursor", "install": "curl https://cursor.com/install -fsS | bash", "keys": ("CURSOR_API_KEY",), "ask": ("status",)},
+    "codex": {"bin": "codex", "title": "Codex", "install": agent_lookup.install("codex"), "keys": ("OPENAI_API_KEY", "CODEX_API_KEY"), "ask": ("login", "status")},
+    "cursor": {"bin": "cursor-agent", "title": "Cursor", "install": agent_lookup.install("cursor"), "keys": ("CURSOR_API_KEY",), "ask": ("status",)},
     "antigravity": {"bin": "agy", "title": "Antigravity", "install": agent_lookup.install("antigravity"), "keys": (), "ask": ()},
+    "grok": {"bin": "grok", "title": "Grok", "install": agent_lookup.install("grok"), "keys": (), "ask": ()},
 }
-TABS = ("codex", "cursor", "antigravity")
+TABS = ("codex", "cursor", "antigravity", "grok")
+OWN_FOLDER = ("antigravity", "grok")
+TITLES = {"claude": "Claude Code", **{kind: p["title"] for kind, p in PROGRAMS.items()}}
 CLAUDE_KEYS = ("ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN")
 TAB_SERVER = "formlit_tab"
 _ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
@@ -71,8 +75,8 @@ def report(fresh: bool = False) -> dict:
 def tab_command(kind: str, path: str) -> list[str]:
     if kind != "codex":
         return [path]
-    return [path, "-c", f'mcp_servers.{TAB_SERVER}.url="{config.engine_url()}/mcp"',
-            "-c", f'mcp_servers.{TAB_SERVER}.env_http_headers={{"{claude_code.INAPP_HEADER}"="{claude_code.INAPP_VAR}"}}']
+    return [path, "-c", f"mcp_servers.{TAB_SERVER}.url='{config.engine_url()}/mcp'",
+            "-c", f"mcp_servers.{TAB_SERVER}.env_http_headers={{'{claude_code.INAPP_HEADER}'='{claude_code.INAPP_VAR}'}}"]
 
 
 def cursor_config(folder: str) -> None:
@@ -97,8 +101,14 @@ def tab_folder(kind: str) -> Path:
     return folder
 
 
-def _tab_file(folder: Path) -> Path:
-    return folder / ".agents" / "mcp_config.json"
+def _tab_file(folder: Path, kind: str = "antigravity") -> Path:
+    return folder / ".mcp.json" if kind == "grok" else folder / ".agents" / "mcp_config.json"
+
+
+def _tab_entry(kind: str, token: str) -> dict:
+    if kind == "grok":
+        return {"type": "http", "url": config.engine_url() + "/mcp", "headers": {claude_code.INAPP_HEADER: token}}
+    return {"serverUrl": config.engine_url() + "/mcp", "headers": {claude_code.INAPP_HEADER: token}}
 
 
 def _tab_servers(path: Path) -> dict:
@@ -116,15 +126,15 @@ def _tab_replace(path: Path, data: dict) -> None:
     os.replace(part, path)
 
 
-def write_tab_entry(folder: Path, token: str) -> None:
-    path = _tab_file(folder)
+def write_tab_entry(folder: Path, token: str, kind: str = "antigravity") -> None:
+    path = _tab_file(folder, kind)
     data = _tab_servers(path)
-    data.setdefault("mcpServers", {})[TAB_SERVER] = {"serverUrl": config.engine_url() + "/mcp", "headers": {claude_code.INAPP_HEADER: token}}
+    data.setdefault("mcpServers", {})[TAB_SERVER] = _tab_entry(kind, token)
     _tab_replace(path, data)
 
 
-def remove_tab_entry(folder: Path, token: str) -> None:
-    path = _tab_file(folder)
+def remove_tab_entry(folder: Path, token: str, kind: str = "antigravity") -> None:
+    path = _tab_file(folder, kind)
     try:
         data = _tab_servers(path)
         entry = data.get("mcpServers", {}).get(TAB_SERVER)
@@ -137,13 +147,13 @@ def remove_tab_entry(folder: Path, token: str) -> None:
 
 
 @command("terminal.agents", "Agent Programs", {"fresh": {"type": "boolean", "description": "look again instead of using the answer from the last minute"}}, mutates=False,
-         description="Which agent programs formlit's dock can start (claude, codex, cursor, antigravity): installed or not, the path, the version, signed in or not (null when formlit cannot tell) and the install line to paste. The window only.")
+         description="Which agent programs formlit's dock can start (claude, codex, cursor, antigravity, grok): installed or not, the path, the version, signed in or not (null when formlit cannot tell) and the install line to paste. The window only.")
 def agents_(fresh: bool | None = None) -> dict:
     return report(bool(fresh))
 
 
-@command("terminal.openAgent", "Open an Agent Program", {"kind": {"type": "string", "enum": ["codex", "cursor", "antigravity"]}, "cols": {"type": "integer"}, "rows": {"type": "integer"}}, mutates=False,
-         description="Starts Codex, Cursor's agent or Antigravity in a terminal tab of formlit's dock, connected to formlit's MCP tools without the outside-agent prompt through a token of its own that ends when the tab closes. The window only.")
+@command("terminal.openAgent", "Open an Agent Program", {"kind": {"type": "string", "enum": list(TABS)}, "cols": {"type": "integer"}, "rows": {"type": "integer"}}, mutates=False,
+         description="Starts Codex, Cursor's agent, Antigravity or Grok in a terminal tab of formlit's dock, connected to formlit's MCP tools without the outside-agent prompt through a token of its own that ends when the tab closes. The window only.")
 def open_agent(kind: str, cols: int | None = None, rows: int | None = None) -> dict:
     if kind not in TABS:
         raise CommandError(f"No agent program called {kind}", 400)
@@ -152,7 +162,7 @@ def open_agent(kind: str, cols: int | None = None, rows: int | None = None) -> d
     if found.state != "runs":
         raise CommandError(claude_code.said(found), 400)
     path = found.path
-    own = tab_folder(kind) if kind == "antigravity" else None
+    own = tab_folder(kind) if kind in OWN_FOLDER else None
     folder = str(own or claude_code.workdir())
     argv = agent_lookup.start_argv(tab_command(kind, path))
     if kind == "cursor":
@@ -160,14 +170,43 @@ def open_agent(kind: str, cols: int | None = None, rows: int | None = None) -> d
     token = claude_code.issue_env()
     try:
         if own:
-            write_tab_entry(own, token)
+            write_tab_entry(own, token, kind)
         session = terminal.open_session(folder, cols or 100, rows or 30, p["title"], argv, claude_code.child_env(path) | {claude_code.INAPP_VAR: token}, kind)
     except BaseException:
         claude_code.revoke(token)
         if own:
-            remove_tab_entry(own, token)
+            remove_tab_entry(own, token, kind)
         raise
     session.on_close.append(lambda: claude_code.revoke(token))
     if own:
-        session.on_close.append(lambda: remove_tab_entry(own, token))
+        session.on_close.append(lambda: remove_tab_entry(own, token, kind))
     return session.describe()
+
+
+def _forget_when_done(session: terminal.Session) -> None:
+    def wait() -> None:
+        while session.alive and session.id in terminal.SESSIONS:
+            time.sleep(1.0)
+        agent_lookup.forget()
+        _cache["value"] = None
+        claude_code._cache["value"] = None
+    threading.Thread(target=wait, name=f"install-{session.id}", daemon=True).start()
+
+
+@command("terminal.installAgent", "Install an Agent Program", {"kind": {"type": "string", "enum": list(TITLES)}, "cols": {"type": "integer"}, "rows": {"type": "integer"}}, mutates=False,
+         description="Runs the maker's install command for Claude Code, Codex, Cursor, Antigravity or Grok on this computer in a new terminal tab of formlit's dock (PowerShell on Windows, the login shell elsewhere), the command shown first. The window only.")
+def install_agent(kind: str, cols: int | None = None, rows: int | None = None) -> dict:
+    if kind not in TITLES:
+        raise CommandError(f"No agent program called {kind}", 400)
+    env = terminal.base_env()
+    argv = agent_lookup.install_argv(kind, env)
+    if not argv:
+        raise CommandError(f"formlit has no install command for {TITLES[kind]} on this computer", 400)
+    title = f"Install {TITLES[kind]}"
+    running = next((s for s in terminal.SESSIONS.values() if s.kind == "shell" and s.alive and s.title == title), None)
+    if running is not None:
+        return running.describe()
+    line = agent_lookup.install(kind)
+    session = terminal.open_session(str(Path.home()), cols or 100, rows or 30, title, argv, env, "shell", f"$ {line}\r\n")
+    _forget_when_done(session)
+    return session.describe() | {"install": line}

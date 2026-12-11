@@ -1,5 +1,7 @@
 import type { Ctx } from '../app';
 import { Dialog } from './dialogs';
+import { entryKnown, setEntry } from './desktop-entry';
+import { readScale, setScale, UI_SCALE_EVENT, UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_PRESETS } from './ui-scale';
 import { el, escapeHtml, q, setHtml, setText, setTitle, setValue } from './dom';
 import { readChoice, setAccent, setIntensity, setTheme, themeSwatchesHtml, THEMES } from './themes';
 import { events } from '../io/events';
@@ -12,17 +14,20 @@ class Preferences extends Dialog {
   private readonly accent = el<HTMLInputElement>('<input class="fl-color" type="color">');
   private readonly intensity = el<HTMLInputElement>('<input class="cv-slider" type="range" min="0" max="1.5" step="0.05">');
   private readonly themeName = el('<span class="fl-muted"></span>');
+  private readonly scale = el<HTMLSelectElement>(`<select class="cv-select">${UI_SCALE_PRESETS.map((p) => `<option value="${p}">${Math.round(p * 100)}%</option>`).join('')}<option value="custom">Custom</option></select>`);
+  private readonly scaleCustom = el<HTMLInputElement>(`<input class="cv-input fl-scale-custom" type="number" min="${UI_SCALE_MIN * 100}" max="${UI_SCALE_MAX * 100}" step="5" aria-label="Custom interface size in percent">`);
   private readonly engine = el('<div class="fl-prefs-engine"></div>');
   private readonly agents = el('<pre class="fl-code"></pre>');
   private readonly access = el<HTMLSelectElement>('<select class="cv-select"><option value="ask">Ask me</option><option value="allowed">Allowed</option><option value="blocked">Blocked</option></select>');
   private readonly sealNote = el('<p class="cv-note fl-seal-note"></p>');
   private readonly seen = el('<div class="fl-meta-row"><span class="fl-meta-key">Seen</span><span class="fl-meta-val fl-agents-seen">none yet</span></div>');
-  private readonly claude: Record<'claudeFolder' | 'claudeBin' | 'codexBin' | 'cursorBin' | 'antigravityBin' | 'claudeFirstMessage', HTMLInputElement> = {
+  private readonly claude: Record<'claudeFolder' | 'claudeBin' | 'codexBin' | 'cursorBin' | 'antigravityBin' | 'grokBin' | 'claudeFirstMessage', HTMLInputElement> = {
     claudeFolder: el<HTMLInputElement>('<input class="cv-input" type="text" spellcheck="false" placeholder="Agent folder in your formlit folder">'),
     claudeBin: el<HTMLInputElement>('<input class="cv-input" type="text" spellcheck="false" placeholder="found automatically">'),
     codexBin: el<HTMLInputElement>('<input class="cv-input" type="text" spellcheck="false" placeholder="found automatically">'),
     cursorBin: el<HTMLInputElement>('<input class="cv-input" type="text" spellcheck="false" placeholder="found automatically">'),
     antigravityBin: el<HTMLInputElement>('<input class="cv-input" type="text" spellcheck="false" placeholder="found automatically">'),
+    grokBin: el<HTMLInputElement>('<input class="cv-input" type="text" spellcheck="false" placeholder="found automatically">'),
     claudeFirstMessage: el<HTMLInputElement>('<input class="cv-input" type="text" placeholder="nothing; Claude Code waits for you">'),
   };
   private readonly claudeState = el('<p class="cv-note fl-claude-state">Checking for Claude Code...</p>');
@@ -43,10 +48,24 @@ class Preferences extends Dialog {
     this.field('Theme', themeRow);
     this.field('Accent', this.accent);
     this.field('Accent strength', this.intensity);
+    const scaleRow = el('<div class="fl-prefs-scale"></div>');
+    scaleRow.append(this.scale, this.scaleCustom, el('<span class="fl-muted">%</span>'));
+    this.field('Interface size', scaleRow);
+    this.scale.addEventListener('change', () => { if (this.scale.value !== 'custom') void setScale(Number(this.scale.value)); else this.scaleCustom.focus(); });
+    this.scaleCustom.addEventListener('change', () => { const n = Number(this.scaleCustom.value); if (Number.isFinite(n) && n > 0) void setScale(n / 100); });
+    document.addEventListener(UI_SCALE_EVENT, () => this.syncScale());
     const lang = el<HTMLSelectElement>(`<select class="cv-select" translate="no">${LANGUAGES.map(([c, n]) => `<option value="${c}">${escapeHtml(n)}</option>`).join('')}</select>`);
     lang.value = language();
     lang.addEventListener('change', () => setLanguage(lang.value));
     this.field('Language', lang);
+    const entry = entryKnown();
+    if (entry?.appimage) {
+      const row = el('<label class="fl-check"><input type="checkbox"> Add to the applications menu (AppImage)</label>');
+      const box = q<HTMLInputElement>(row, 'input');
+      box.checked = entry.enabled;
+      box.addEventListener('change', () => void setEntry(box.checked).then((s) => { box.checked = s?.enabled ?? box.checked; }));
+      this.body.appendChild(row);
+    }
     this.body.appendChild(el('<div class="fl-sub">Metadata</div>'));
     this.body.append(this.autoXmp, this.intoFiles);
     for (const [box, key] of [[this.autoXmp, 'autoWriteXmp'], [this.intoFiles, 'xmpIntoFiles']] as Array<[HTMLElement, string]>) {
@@ -74,6 +93,7 @@ class Preferences extends Dialog {
     this.field('Codex program', this.claude.codexBin);
     this.field('Cursor program', this.claude.cursorBin);
     this.field('Antigravity program', this.claude.antigravityBin);
+    this.field('Grok program', this.claude.grokBin);
     this.field('Start with message', this.claude.claudeFirstMessage);
     for (const [key, input] of Object.entries(this.claude)) {
       input.addEventListener('change', () => void this.ctx.api.cmd('prefs.set', { values: { [key]: input.value.trim() } }).then(() => this.claudeStatus(), (err) => this.ctx.fail(err)));
@@ -107,6 +127,14 @@ class Preferences extends Dialog {
     setText(this.themeName, THEMES[c.theme]?.label ?? c.theme);
     this.accent.value = c.accentColor;
     this.intensity.value = String(c.intensity ?? 1);
+    this.syncScale();
+  }
+
+  private syncScale(): void {
+    const s = readScale();
+    const preset = (UI_SCALE_PRESETS as readonly number[]).includes(s);
+    setValue(this.scale, preset ? String(s) : 'custom');
+    if (document.activeElement !== this.scaleCustom) setValue(this.scaleCustom, String(Math.round(s * 100)));
   }
 
   private async claudeStatus(): Promise<void> {

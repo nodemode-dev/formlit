@@ -29,7 +29,7 @@ LAUNCH = str(ROOT / ("formlit.bat" if os.name == "nt" else "formlit"))
 APP = "formlit"
 MANIFEST = ROOT / "agents" / "manifest.json"
 SKILLS = ROOT / ".claude" / "skills"
-DOCK = {"present": True, "positions": ["bottom", "right"], "tabs": ["chat", "terminal", "claude-code", "codex", "cursor", "antigravity"]}
+DOCK = {"present": True, "positions": ["bottom", "right"], "tabs": ["chat", "terminal", "claude-code", "codex", "cursor", "antigravity", "grok"]}
 DOCK_MODULE = ROOT / "frontend" / "src" / "dock"
 LOOKUP = ROOT / "backend" / "app" / "engine" / "agent_lookup.py"
 LOOKUP_HASHES = {
@@ -37,6 +37,7 @@ LOOKUP_HASHES = {
     "1.0.1": "62667f9b68b7d101e1896ce617240424e33b7e498c560bc79d45f0ab26c77d51",
     "1.0.2": "7ebfd511450e81f925bfcec59efc320d8d694408f3d01c63981f85f58a800013",
     "1.1.0": "313fcd40541199c920314516026a0b225aeb4915e9a5dc26bf51d1ba05f1da8e",
+    "1.2.0": "83cce4f6826747d70ade7f0340e69602187ca27b8e386e0f913ac06b5bfd911b",
 }
 GROUPS = [
     ("Look", ["get_catalog", "find_photos", "get_photo", "get_preview", "analyze_photo", "get_develop", "get_develop_controls", "list_presets", "list_people", "list_export_presets"]),

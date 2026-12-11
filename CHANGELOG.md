@@ -2,8 +2,23 @@
 
 All notable changes to formlit. Versions are `v*.*.*`; each release lists what it added, what it fixed and what is not verified yet.
 
-## Unreleased
+## v0.58.0 · 2026-12-11
 
+- Added: Grok (xAI's `grok` program, Grok Build) is the fifth agent program in the terminal panel, beside Claude Code, Codex, Cursor and Antigravity. Its tab is connected to formlit's tools through a `.mcp.json` of its own that keeps any other entries and loses formlit's when the tab closes. Preferences has a Grok program field, protected like the other program paths.
+- Added: a program that is not on your computer has an Install button in the terminal panel's More agents list (and Claude Code in its note). One click runs the maker's own installer in a new tab, with the command shown first; when it is done the program opens. The command palette has Install Claude Code, Install Codex, Install Cursor, Install Antigravity and Install Grok.
+- Changed: the terminal panel is shared module 2.3.1. When it opens with no tab and Chat was not the last tab, it starts on Claude Code when it is installed.
+- Fixed: on Windows, Claude Code, Chat and Codex start when their program goes through the command interpreter: instructions go in a private file, paths with spaces are passed by their short names, a first message the interpreter would change is typed into the tab when it is ready, and Codex's settings are written so the interpreter leaves them alone. `formlit.bat claude` passes its connection settings in a private file.
+- Fixed: Chat sends your message to Claude Code on standard input, never on the command line, so quotes, percent signs and long messages arrive as written.
+- Fixed: on Windows the Terminal tab starts your shell when COMSPEC has quotes around it or names a missing file, falling back to cmd.exe or PowerShell.
+- Fixed: the Windows installer ends a running formlit engine before it replaces or removes its files, so an update or uninstall no longer stops with a file in use.
+- Fixed: Linux AppImage no longer crashes at start on Wayland desktops; it uses the system's Wayland libraries when present; FORMLIT_BUNDLED_WAYLAND=1 keeps the AppImage's own copies; deb, rpm and Flatpak are not affected.
+- Added: the Linux AppImage adds itself to your applications menu, with its icon, the first time it starts, and says so once with a Remove button. Preferences, Appearance, has Add to the applications menu (AppImage) to turn it off or on at any time. deb and rpm installs already have their entry.
+- Added: Interface size in Preferences, Appearance: 75, 90, 100, 110, 125 or 150%, or a custom size from 50 to 200%. View, Interface Size has Zoom In, Zoom Out and Actual Size. In the desktop app it is the window's own zoom, so text stays sharp, and it is in place before the window first shows. Ctrl or Cmd with + and - keep zooming the photo in Library, so the interface size has no keyboard shortcut.
+- Added: 26 themes: FORM-DARK and nine more of the Form family's (Paper, Mist, Sage and Blossom, which are light, and Graphite, Dusk, Fjord, Aurora and Cocoa) join the sixteen formlit had. AMOLED Black is now true black on every background.
+- Changed: new installs start on FORM-DARK with formlit's blue accent (#5cb8ff). If you already chose a theme or an accent, nothing changes for you; the new themes are in Preferences, Appearance.
+- Fixed: text on the accent colour turns black or white, whichever reads better, so a light accent keeps buttons, highlighted menu rows and labels readable.
+- Fixed: a prompt of several lines sent to a Claude Code tab that is already open arrives as one message.
+- Not verified: Windows and macOS runs, a real Wayland desktop, a real AppImage, real installs of the five agent programs, and signed builds; the interface size at 75% and 150%, the themes and Preferences were checked in a browser on Linux.
 - Changed: outside agents follow the Form MCP standard. Reading tools run without a question; every other call asks in the window with its full arguments (deny, once, or always for that one tool until formlit restarts), and with no window open the call is refused. `run_command` and `extension_command` never offer always.
 - Changed: the engine's MCP server needs the agent key the engine writes to its data folder at each start; `./formlit mcp` and `./formlit cli` send it. The engine's other addresses answer only the formlit window, which gets its key from the desktop app or from the claim code `./formlit boot` prints in a terminal.
 - Changed: files outside formlit's Exports and library folders, `~/Formlit/Agent` and the folders listed in `agentFolders` are asked about on every call, and relative paths are refused. `FORMLIT_MCP_ALLOW_DELETE=1` makes deleting and switching catalogs askable on every call instead of letting them through.

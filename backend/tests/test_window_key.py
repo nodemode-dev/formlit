@@ -161,7 +161,7 @@ def test_a_hand_edit_of_agent_access_is_caught(client, stand_in_keyring):
     assert prefs.load()["seal"] == "ok"
 
 
-@pytest.mark.parametrize("key,kind", [("codexBin", "codex"), ("cursorBin", "cursor"), ("antigravityBin", "antigravity")])
+@pytest.mark.parametrize("key,kind", [("codexBin", "codex"), ("cursorBin", "cursor"), ("antigravityBin", "antigravity"), ("grokBin", "grok")])
 def test_the_other_programs_paths_are_sealed_and_given_to_the_finder_first(client, stand_in_keyring, tmp_path, key, kind):
     from app.core import config, prefs, seal
     from app.engine import claude_code

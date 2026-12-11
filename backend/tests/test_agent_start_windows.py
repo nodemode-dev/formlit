@@ -78,8 +78,12 @@ def test_a_program_path_that_needs_quotes_is_not_given_to_the_command_interprete
     folder.mkdir()
     path = folder / "agent.cmd"
     path.write_text("@echo off\r\n", encoding="utf-8")
-    with pytest.raises(agent_lookup.CommandLineRefused):
-        agent_lookup.start_argv([str(path), "--", "hello there"], {}, "win32")
+    short = agent_lookup.short_name(str(path))
+    if short == str(path):
+        with pytest.raises(agent_lookup.CommandLineRefused):
+            agent_lookup.start_argv([str(path), "--", "hello there"], {}, "win32")
+    else:
+        assert agent_lookup.start_argv([str(path), "--", "hello there"], {}, "win32") == ["cmd.exe", "/c", short, "--", "hello there"]
 
 
 def test_other_programs_start_directly_on_windows(tmp_path):
@@ -119,8 +123,12 @@ def test_a_spaced_program_path_with_an_empty_or_spaced_word_after_it_is_refused(
     folder.mkdir()
     path = folder / "agent.bat"
     path.write_text("@echo off\r\n", encoding="utf-8")
+    short = agent_lookup.short_name(str(path))
     for word in ("", "two words"):
-        with pytest.raises(agent_lookup.CommandLineRefused, match="standard input or a file"):
-            agent_lookup.start_argv([str(path), word], {"COMSPEC": "cmd.exe"}, "win32")
+        if short == str(path):
+            with pytest.raises(agent_lookup.CommandLineRefused, match="standard input or a file"):
+                agent_lookup.start_argv([str(path), word], {"COMSPEC": "cmd.exe"}, "win32")
+        else:
+            assert agent_lookup.start_argv([str(path), word], {"COMSPEC": "cmd.exe"}, "win32") == ["cmd.exe", "/c", short, word]
     with pytest.raises(agent_lookup.CommandLineRefused):
         agent_lookup.cmd_safe([str(tmp_path / "a&b" / "agent.bat"), "--version"])
