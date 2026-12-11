@@ -36,6 +36,7 @@ class Session:
         self.cols = 100
         self.rows = 30
         self.on_close: list = []
+        self.banner = ""
 
     def describe(self) -> dict:
         return {"id": self.id, "title": self.title, "cwd": self.cwd, "alive": self.alive, "kind": self.kind}
@@ -134,6 +135,7 @@ def open_session(cwd: str | None = None, cols: int = 100, rows: int = 30, title:
     session = Session(sid, title or f"Terminal {len(SESSIONS) + 1}", where, argv or login_shell(), env or base_env(), kind)
     session.cols, session.rows = max(10, cols), max(4, rows)
     if banner:
+        session.banner = banner
         session.keep(banner)
     _spawn(session)
     SESSIONS[sid] = session
@@ -153,6 +155,9 @@ def restart(sid: str) -> Session:
         session.chunks.clear()
         session.size = 0
     _send(session, "\x1bc")
+    if session.banner:
+        session.keep(session.banner)
+        _send(session, session.banner)
     _spawn(session)
     events.publish("terminal.restarted", terminal=session.describe())
     return session

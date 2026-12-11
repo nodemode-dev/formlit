@@ -1382,6 +1382,13 @@ Preferences, Appearance, has Interface size: a list with 75, 90, 100, 110, 125 a
 
 Checked in headless Chromium against a running engine, at 75% (1440 x 900) and 150% (1920 x 1200, so the layout is 1280 x 800): Preferences, the View menu and its submenu, no clipping or overlap in the new controls. In a browser tab, CSS zoom leaves media queries on the unzoomed width, so at 150% the title bar shows the module names as on a wide screen and the FormLit name is squeezed out; the desktop app's page zoom does not have this.
 
+### src/styles/tokens.css · :root[data-oled] --surface-raised taken back
+- refers-to: src/styles/tokens.css :: :root[data-oled]
+- kind: fix
+- logged: v0.58.0 · 2026-12-11
+
+The themes change above set `--surface-raised` to the node colour under `data-oled`, so AMOLED Black and FORM-DARK drew it black. It is not a panel surface: it is the hover, selected and active fill (buttons, tabs, the selected grid cell, the active module) and the track of every slider, so on those two themes hovering and selecting showed nothing and the Accent strength track disappeared (seen at 100% in Preferences). The line is gone; every background and panel of AMOLED Black stays `#000000` through the theme's own variables, and the raised fill is again a faint grey mixed from the text colour.
+
 ## Files with no entries {#no-entries}
 
 No logged content at v0.1.0 for the remaining files in the map, including `app.ts`, `main.ts`, `second.ts`, `second-modes.ts`, `io/*`, `state/*`, the rest of `modules/library`, `modules/develop`, `modules/output` and `modules/shared`, the rest of `ui/`, and the remaining `lit-*.css` sheets.

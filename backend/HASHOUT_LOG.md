@@ -2435,6 +2435,13 @@ The Linux AppImage carries libwayland-client, -cursor, -egl and -server from the
 
 An AppImage now adds itself to the applications menu the first time it starts, with its icons, and keeps the entry pointing at the AppImage when the file moves; deb and rpm install their own entry, so it does nothing there. `DESKTOP` names it `ai.nodemode.formlit` (the bundle identifier), FormLit, the catalogue summary and the categories `Graphics;Photography;RasterGraphics;`. `desktop_entry::sync` runs in `setup`, on Linux only, which is after the Wayland restart in `main()`. The window asks `desktop_entry_status` and, on `added`, shows one notice with Remove; `desktop_entry_set(on)` turns it off (the entry and icons go, and a file in the config folder keeps the choice) or on again. On macOS and Windows both commands answer `{ "outcome": "none", "appimage": false, "enabled": false, "path": "" }`. Both are app commands in `build.rs` and allowed in the default capability, which covers the engine-served window.
 
+### app/engine/claude_code.py · open_ · app/engine/terminal.py · Session.banner, restart · small fixes
+- refers-to: app/engine/claude_code.py :: open_ (the running tab); app/engine/terminal.py :: Session.banner, open_session, restart
+- kind: fix
+- logged: v0.58.0 · 2026-12-11
+
+A prompt sent to an already running Claude Code tab (Ask in the dock with a tab open) was typed as it is with Enter after it, so a prompt of several lines was sent at its first line break and the rest typed as further messages. It is now a bracketed paste followed by Enter, as `type_when_ready` types a first message. Restarting an Install tab cleared the `$ <line>` it shows above the installer's output; the banner is kept on the session and written again after the screen is cleared.
+
 ## Files with no entries {#no-entries}
 
 No logged content at v0.1.0 for: `app/__init__.py`, `app/main.py`, `app/engine/events.py`, `app/engine/tasks.py`, `app/engine/query.py`, `app/engine/records.py`, `app/develop/settings.py`, `app/develop/geometry.py`, `app/develop/planes.py`, `app/develop/retouch.py`, `app/develop/colorops.py`, `app/develop/colour.py`, `app/develop/curves.py`, `app/develop/auto.py`, `app/develop/camera_look.py`, `app/develop/lensprofile.py`, `app/develop/fringe.py`, `app/develop/output.py`, `app/ai/models.py`, `app/ai/nets.py`, `app/ai/parts.py`, `app/ai/cull.py`, `app/ai/upright.py`, `app/ai/dng.py`, `app/output/icc.py`, `app/output/web.py`, `app/services/importer.py`, `app/services/metadata.py`, `app/services/xmp_presets.py`, `app/services/xmpwrite.py`, `app/services/xmpembed.py`, `app/services/rename.py`, `app/services/lensdb.py`, `app/services/watch.py`, `app/services/catalog_io.py`, and the remaining routers.
