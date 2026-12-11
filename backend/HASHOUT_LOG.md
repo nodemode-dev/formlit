@@ -2400,6 +2400,13 @@ What it does now, the formpdf way: the words are tried as before; when the start
 
 Read through for this release: the shell tab's command is the shell alone, with no word the app makes, and its folder goes to the pseudo terminal as its working folder (`PtyProcess.spawn(cwd=...)`, pywinpty on Windows), never through cmd.exe or a `cd` line, so a space, `&` or brackets in the path are not read by an interpreter. What changed: `COMSPEC` was used as it was, so a `COMSPEC` with quotes around it or naming a file that is gone left the tab dead. Now it is used when it names a file (quotes stripped), and otherwise `cmd.exe` from PATH, then PowerShell (`pwsh.exe`, `powershell.exe`).
 
+### app/engine/cmd_chat.py · _argv, _launch, _run · the message on standard input
+- refers-to: app/engine/cmd_chat.py :: _argv, _launch, _run
+- kind: fix
+- logged: v0.58.0 · 2026-12-11
+
+Chat passed the person's message (with the window's context) as the last word after `--`. On Windows a message holding quotes, `&`, `%` or brackets was refused when `claude` went through cmd.exe, and any message was limited by the command line's length. `claude -p` with no prompt word reads the prompt from standard input, so the message now goes there: the process starts with `stdin=PIPE`, the text is written and the pipe closed at once; the command line holds only formlit's own words. A process that ends before reading it shows its error as before.
+
 ## Files with no entries {#no-entries}
 
 No logged content at v0.1.0 for: `app/__init__.py`, `app/main.py`, `app/engine/events.py`, `app/engine/tasks.py`, `app/engine/query.py`, `app/engine/records.py`, `app/develop/settings.py`, `app/develop/geometry.py`, `app/develop/planes.py`, `app/develop/retouch.py`, `app/develop/colorops.py`, `app/develop/colour.py`, `app/develop/curves.py`, `app/develop/auto.py`, `app/develop/camera_look.py`, `app/develop/lensprofile.py`, `app/develop/fringe.py`, `app/develop/output.py`, `app/ai/models.py`, `app/ai/nets.py`, `app/ai/parts.py`, `app/ai/cull.py`, `app/ai/upright.py`, `app/ai/dng.py`, `app/output/icc.py`, `app/output/web.py`, `app/services/importer.py`, `app/services/metadata.py`, `app/services/xmp_presets.py`, `app/services/xmpwrite.py`, `app/services/xmpembed.py`, `app/services/rename.py`, `app/services/lensdb.py`, `app/services/watch.py`, `app/services/catalog_io.py`, and the remaining routers.
