@@ -57,5 +57,7 @@
  "55": "Installer Codex",
  "56": "Installer Cursor",
  "57": "Installer Antigravity",
- "58": "Installer Grok"
+ "58": "Installer Grok",
+ "59": "FormLit ble lagt til i programmenyen. Du kan fjerne det nå eller slå dette av når som helst i Innstillinger.",
+ "60": "Legg til i programmenyen (AppImage)"
 }

@@ -1,5 +1,6 @@
 import type { Ctx } from '../app';
 import { Dialog } from './dialogs';
+import { entryKnown, setEntry } from './desktop-entry';
 import { el, escapeHtml, q, setHtml, setText, setTitle, setValue } from './dom';
 import { readChoice, setAccent, setIntensity, setTheme, themeSwatchesHtml, THEMES } from './themes';
 import { events } from '../io/events';
@@ -48,6 +49,14 @@ class Preferences extends Dialog {
     lang.value = language();
     lang.addEventListener('change', () => setLanguage(lang.value));
     this.field('Language', lang);
+    const entry = entryKnown();
+    if (entry?.appimage) {
+      const row = el('<label class="fl-check"><input type="checkbox"> Add to the applications menu (AppImage)</label>');
+      const box = q<HTMLInputElement>(row, 'input');
+      box.checked = entry.enabled;
+      box.addEventListener('change', () => void setEntry(box.checked).then((s) => { box.checked = s?.enabled ?? box.checked; }));
+      this.body.appendChild(row);
+    }
     this.body.appendChild(el('<div class="fl-sub">Metadata</div>'));
     this.body.append(this.autoXmp, this.intoFiles);
     for (const [box, key] of [[this.autoXmp, 'autoWriteXmp'], [this.intoFiles, 'xmpIntoFiles']] as Array<[HTMLElement, string]>) {

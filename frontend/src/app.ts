@@ -23,6 +23,7 @@ import { registerProofing } from './modules/shared/proofing';
 import { registerTether } from './modules/shared/tether';
 import { registerPluginManager } from './modules/shared/plugin-manager';
 import { registerTerminal } from './modules/shared/terminal';
+import { announceEntry } from './ui/desktop-entry';
 import { extensionMenuItems, registerExtensions } from './modules/shared/extensions';
 import { openPreferences } from './ui/preferences';
 import { library, type Source } from './state/library';
@@ -116,7 +117,7 @@ export class App implements Ctx {
     document.addEventListener('pointerup', sync, true);
     document.addEventListener('keyup', sync, true);
     const tree = new Promise<void>((done) => { const off = catalog.listen(() => { off(); done(); }); window.setTimeout(done, 2500); });
-    void Promise.all([document.fonts.ready, tree]).then(() => revealApp());
+    void Promise.all([document.fonts.ready, tree]).then(() => { revealApp(); void announceEntry(); });
   }
 
   toModule(id: string): void {

@@ -1348,6 +1348,13 @@ The adapter's further kinds are `FormlitAgent` (`antigravity` and `grok`). `tabs
 
 The adapter's `install(kind, {cols, rows})` calls `terminal.installAgent` and returns the tab's record, so dock module 2.3.1 shows an Install button for any of the five programs that is not on the computer, runs it with one click in a new tab, and opens the program when the tab ends with it installed. The command palette has "Install Claude Code", "Install Codex", "Install Cursor", "Install Antigravity" and "Install Grok" (`agent.install.<kind>`), which run the same `Dock.install`; the five labels are translated in all 25 tables. The dock's own "Install {program}" button text stays English like the rest of the panel's sentences.
 
+### src/ui/desktop-entry.ts · src/ui/toast.ts · src/ui/preferences.ts · src/app.ts · the applications menu notice
+- refers-to: src/ui/desktop-entry.ts :: announceEntry, entryKnown, setEntry; src/ui/toast.ts :: toast (action); src/styles/panels.css :: .cv-toast.has-action, .cv-toast-act; src/ui/preferences.ts :: the AppImage switch; src/app.ts :: start; src/i18n/keys17.json, locales17/* (59, 60)
+- kind: feat
+- logged: v0.58.0 · 2026-12-11
+
+After the window is revealed, `announceEntry` asks the shell for `desktop_entry_status` (only inside the desktop app) and, when the outcome is `added`, shows one notice through the existing toast: "FormLit was added to your applications menu. You can remove it now or turn this off at any time in Preferences." with a Remove button that calls `desktop_entry_set(false)`. `toast` takes an optional action: the text goes in a span beside a `cv-btn`, the notice stays 12 s, and pressing the button removes only that notice; plain toasts are unchanged. Preferences, Appearance, shows "Add to the applications menu (AppImage)" only when the shell says the app runs as an AppImage; the box shows the shell's answer after each change. Both sentences are translated in all 25 tables. No new overlay and no new stacking level: the notice lives in the toast root.
+
 ## Files with no entries {#no-entries}
 
 No logged content at v0.1.0 for the remaining files in the map, including `app.ts`, `main.ts`, `second.ts`, `second-modes.ts`, `io/*`, `state/*`, the rest of `modules/library`, `modules/develop`, `modules/output` and `modules/shared`, the rest of `ui/`, and the remaining `lit-*.css` sheets.
