@@ -1,6 +1,6 @@
 # Agents and MCP
 
-formlit speaks the Model Context Protocol so Claude, Codex, Cursor and Antigravity can work on your photos with tools, and it ships skills for agents that work on formlit's own code.
+formlit speaks the Model Context Protocol so Claude, Codex, Cursor, Antigravity and Grok can work on your photos with tools, and it ships skills for agents that work on formlit's own code.
 
 ## Use formlit from Claude
 

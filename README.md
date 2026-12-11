@@ -16,7 +16,7 @@
   <img alt="Python" src="https://img.shields.io/badge/Python-3.12-3776ab?style=flat-square&logo=python&logoColor=white">
   <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f7bf5?style=flat-square">
   <img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a3a?style=flat-square">
-  <img alt="Status: released" src="https://img.shields.io/badge/status-released-d69e2e?style=flat-square">
+  <img alt="Status: Live - v0.58.0" src="https://img.shields.io/badge/status-Live%20--%20v0.58.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -49,7 +49,7 @@
     <td width="25%" valign="top"><h3>Non-destructive</h3>One catalog with undo for every change, and edits kept in settings and sidecars, never in your originals.</td>
     <td width="25%" valign="top"><h3>Raw to print</h3>Library, Develop, Map, Book, Slideshow, Print and Web modules take a shoot from import to delivery.</td>
     <td width="25%" valign="top"><h3>Local AI</h3>Masks, denoise, culling and search by description run on your machine with ONNX Runtime and pinned models.</td>
-    <td width="25%" valign="top"><h3>Agent-ready</h3>The same 292 commands from the window, the terminal and an MCP server for Claude Code, Codex, Cursor and Antigravity.</td>
+    <td width="25%" valign="top"><h3>Agent-ready</h3>The same 292 commands from the window, the terminal and an MCP server for Claude Code, Codex, Cursor, Antigravity and Grok.</td>
   </tr>
 </table>
 
@@ -87,13 +87,13 @@
 
 ## Built for agents
 
-The window, the terminal and the MCP server call the same registry of 292 engine commands, and the MCP server exposes 82 curated tools over it.
+The window, the terminal and the MCP server call the same registry of 292 engine commands, and the MCP server exposes 82 curated tools over it. Claude Code starts in the terminal dock already connected, Codex, Cursor, Antigravity and Grok start beside it, and a program that is not on your computer has an Install button that runs its maker's installer in a tab, the command shown.
 
 ```sh
 ./formlit cli list                                  # every engine command
 ./formlit cli library.import 'paths=["/path/to/photos"]' mode=add   # import a folder
 ./formlit cli photo.rate ids=[1,2] rating=5         # rate photos
-./formlit mcp                                       # MCP server on stdio for Claude Code, Codex, Cursor and Antigravity
+./formlit mcp                                       # MCP server on stdio for Claude Code, Codex, Cursor, Antigravity and Grok
 ```
 
 The command line counts as an outside agent: with Agent access on Ask me (the default, in Preferences, AI agents), formlit's window asks you to Allow the first command you run with `./formlit cli <id>` or the first tool call, and Blocked refuses it. Only the window can change formlit's settings or that choice.
@@ -140,7 +140,7 @@ cd formlit
 On Windows use `formlit.bat install` and `formlit.bat boot`. The engine listens on http://127.0.0.1:8390 (API under `/api`, MCP at `/mcp`); `FORMLIT_DATA_DIR` moves the data root (default `~/Formlit`).
 
 > [!IMPORTANT]
-> **Status:** released. FormLit is built and bundled for macOS, Windows and Linux and has been tested on all three. Where it trails its reference is listed in [`docs/PARITY.md`](docs/PARITY.md).
+> **Status:** live. FormLit is built and released for macOS, Windows and Linux. Where it trails its reference is listed in [`docs/PARITY.md`](docs/PARITY.md).
 
 **Contributing:** branch from `main`, keep changes to source here, and leave packaging and releases to FormCompiler. See [`.docs/BRANCHING.md`](.docs/BRANCHING.md) and [`AGENTS.md`](AGENTS.md).
 
