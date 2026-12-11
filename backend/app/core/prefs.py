@@ -14,6 +14,7 @@ DEFAULTS: dict = {
     "codexBin": "",
     "cursorBin": "",
     "antigravityBin": "",
+    "grokBin": "",
     "claudeFirstMessage": "",
     "agentFolders": [],
 }

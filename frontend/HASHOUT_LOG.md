@@ -1334,6 +1334,13 @@ Right-click and other point-anchored menus (FormVis 2.8.4, guide 1.2.0 rule 5 an
 
 `src/dock/` is the family's dock module 2.3.1, every file copied as it is, none edited here. 2.3.0 adds Grok as a further agent kind, Install buttons for a program that is not on the computer (shown only when the adapter gives `install`), and Claude Code as the tab the dock opens on when no tab is open and Chat was not the last one shown; 2.3.1 gives the two Install buttons the adapter's base button class too. The recorded dock tab list in `setup/agents.py` `DOCK` and `agents/manifest.json` names `grok`, and the module test expects 2.3.1. formlit's language tables carry no translation of the panel's own sentences, so the changed and new ones (`programMissing`, `notInstalled`, `install`, `installing`, `installed`, the two guide sentences) show in English in every language, as the panel's other sentences do.
 
+### src/dock-adapter.ts · src/modules/shared/terminal.ts · src/ui/preferences.ts · Grok
+- refers-to: src/dock-adapter.ts :: FormlitAgent, OWN_AGENTS, record, formlitDock (tabs, agentStatus); src/modules/shared/terminal.ts :: mounted, registerTerminal; src/ui/preferences.ts :: claude, the Grok program field; src/i18n/keys17.json, locales17/*
+- kind: feat
+- logged: v0.58.0 · 2026-12-11
+
+The adapter's further kinds are `FormlitAgent` (`antigravity` and `grok`). `tabs().builtin` lists `grok`, `record` keeps a `grok` tab's kind, and `agentStatus` reports Grok with the finder's own sentence as its note when it is not found or does not start, as for Antigravity. Preferences has a Grok program field under Antigravity's, saved as `grokBin`; "Grok program" is translated in all 25 tables (keys17, index 53).
+
 ## Files with no entries {#no-entries}
 
 No logged content at v0.1.0 for the remaining files in the map, including `app.ts`, `main.ts`, `second.ts`, `second-modes.ts`, `io/*`, `state/*`, the rest of `modules/library`, `modules/develop`, `modules/output` and `modules/shared`, the rest of `ui/`, and the remaining `lit-*.css` sheets.

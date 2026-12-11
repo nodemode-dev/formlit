@@ -1,13 +1,13 @@
 import type { Ctx } from '../../app';
 import { Dock } from '../../dock/dock';
-import { formlitDock } from '../../dock-adapter';
+import { formlitDock, type FormlitAgent } from '../../dock-adapter';
 
-let mounted: Dock<'antigravity'> | null = null;
+let mounted: Dock<FormlitAgent> | null = null;
 
 export const dockOpen = (): boolean => mounted?.isOpen() === true;
 
 export function registerTerminal(ctx: Ctx): void {
-  const dock: Dock<'antigravity'> = new Dock(formlitDock(ctx, () => dock));
+  const dock: Dock<FormlitAgent> = new Dock(formlitDock(ctx, () => dock));
   mounted = dock;
   dock.mount(ctx.shell.app, ctx.shell.status);
   ctx.commands.add(

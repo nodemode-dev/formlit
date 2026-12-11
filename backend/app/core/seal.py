@@ -7,8 +7,8 @@ SERVICE = "formlit"
 ACCOUNT = "settings-seal"
 FIELD = "seal"
 REPORTS = ("seal", "sealBroken")
-PATHS = ("claudeBin", "codexBin", "cursorBin", "antigravityBin")
-LATER = ("codexBin", "cursorBin", "antigravityBin")
+PATHS = ("claudeBin", "codexBin", "cursorBin", "antigravityBin", "grokBin")
+LATER = ("codexBin", "cursorBin", "antigravityBin", "grokBin")
 SEALED = ("outsideAgents",) + PATHS
 _CACHE: dict = {"tried": False, "available": False, "key": None}
 

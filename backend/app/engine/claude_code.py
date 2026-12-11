@@ -16,7 +16,7 @@ INAPP_VAR = "FORMLIT_INAPP_TOKEN"
 INSTALL_LINE = "irm https://claude.ai/install.ps1 | iex" if os.name == "nt" else "curl -fsSL https://claude.ai/install.sh | bash"
 
 KEEP_ENV = agent_lookup.KEEP_ENV
-OVERRIDES = {"claude": ("FORMLIT_CLAUDE_BIN",), "codex": ("FORMLIT_CODEX_BIN",), "cursor": ("FORMLIT_CURSOR_BIN",), "antigravity": ("FORMLIT_ANTIGRAVITY_BIN",)}
+OVERRIDES = {"claude": ("FORMLIT_CLAUDE_BIN",), "codex": ("FORMLIT_CODEX_BIN",), "cursor": ("FORMLIT_CURSOR_BIN",), "antigravity": ("FORMLIT_ANTIGRAVITY_BIN",), "grok": ("FORMLIT_GROK_BIN",)}
 SHELL_WAIT = 10.0
 CHECK_WAIT = 15.0
 NOTE = ("You are Claude Code running in the terminal dock inside formlit, the photo library and raw developer open on this computer. "
