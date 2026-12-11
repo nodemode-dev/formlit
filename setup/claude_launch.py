@@ -6,6 +6,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -33,7 +34,13 @@ def main(argv: list[str]) -> int:
     if "--print-config" in argv:
         print(config())
         return 0
-    return subprocess.call(finder.start_argv([claude, "--mcp-config", config(), "--allowedTools", "mcp__formlit", *argv]), env=finder.child_env(claude))
+    fd, held = tempfile.mkstemp(prefix="formlit-mcp-", suffix=".json")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(config())
+        return subprocess.call(finder.start_argv([claude, "--mcp-config", held, "--allowedTools", "mcp__formlit", *argv]), env=finder.child_env(claude))
+    finally:
+        os.unlink(held)
 
 
 if __name__ == "__main__":

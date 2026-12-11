@@ -73,8 +73,8 @@ def report(fresh: bool = False) -> dict:
 def tab_command(kind: str, path: str) -> list[str]:
     if kind != "codex":
         return [path]
-    return [path, "-c", f'mcp_servers.{TAB_SERVER}.url="{config.engine_url()}/mcp"',
-            "-c", f'mcp_servers.{TAB_SERVER}.env_http_headers={{"{claude_code.INAPP_HEADER}"="{claude_code.INAPP_VAR}"}}']
+    return [path, "-c", f"mcp_servers.{TAB_SERVER}.url='{config.engine_url()}/mcp'",
+            "-c", f"mcp_servers.{TAB_SERVER}.env_http_headers={{'{claude_code.INAPP_HEADER}'='{claude_code.INAPP_VAR}'}}"]
 
 
 def cursor_config(folder: str) -> None:
