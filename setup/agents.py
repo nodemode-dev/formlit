@@ -29,7 +29,7 @@ LAUNCH = str(ROOT / ("formlit.bat" if os.name == "nt" else "formlit"))
 APP = "formlit"
 MANIFEST = ROOT / "agents" / "manifest.json"
 SKILLS = ROOT / ".claude" / "skills"
-DOCK = {"present": True, "positions": ["bottom", "right"], "tabs": ["chat", "terminal", "claude-code", "codex", "cursor", "antigravity"]}
+DOCK = {"present": True, "positions": ["bottom", "right"], "tabs": ["chat", "terminal", "claude-code", "codex", "cursor", "antigravity", "grok"]}
 DOCK_MODULE = ROOT / "frontend" / "src" / "dock"
 LOOKUP = ROOT / "backend" / "app" / "engine" / "agent_lookup.py"
 LOOKUP_HASHES = {
