@@ -85,6 +85,7 @@
   root.style.setProperty('--accent-color-dim', accent + '33');
   root.style.setProperty('--accent-color-hover', 'color-mix(in srgb, ' + accent + ' 82%, #ffffff)');
   root.style.setProperty('--accent-intensity', String(intensity));
+  try { var z = Number(localStorage.getItem('formai.uiScale')); if (!window.__TAURI_INTERNALS__ && z && z !== 1) root.style.setProperty('zoom', String(Math.round(Math.min(2, Math.max(0.5, z)) * 100) / 100)); } catch (e) { /* blocked storage: actual size */ }
   /* the critical inline style paints html with the profile background */
   root.style.background = p[0];
   if (LIGHT[theme]) {

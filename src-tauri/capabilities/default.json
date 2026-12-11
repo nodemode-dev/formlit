@@ -4,5 +4,5 @@
   "description": "The app talks HTTP to its engine; the shell owns the windows, the sidecar and updates.",
   "windows": ["splash", "main", "second"],
   "remote": { "urls": ["http://127.0.0.1:*"] },
-  "permissions": ["core:default", "core:webview:allow-create-webview-window", "core:window:allow-set-focus", "allow-app-ready", "allow-desktop-entry-status", "allow-desktop-entry-set"]
+  "permissions": ["core:default", "core:webview:allow-create-webview-window", "core:window:allow-set-focus", "allow-app-ready", "allow-desktop-entry-status", "allow-desktop-entry-set", "allow-ui-scale-get", "allow-ui-scale-set", "core:webview:allow-set-webview-zoom"]
 }

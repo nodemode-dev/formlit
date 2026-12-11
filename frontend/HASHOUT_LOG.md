@@ -1366,6 +1366,13 @@ New users start on FORM-DARK with the FormLit accent `#5cb8ff` (the catalogue hu
 
 Text drawn on the accent: `--text-on-accent` (the app's existing name; `--accent-ink` here already means accent-coloured text on a dark surface) is now set by `accentInk()` in `applyTheme` and by the same contrast sum in the boot script before first paint, black or white whichever reads better against the accent. The primary buttons and flyout items already used it; the dock marker label, the Add as tab label and the video timeline clip had a fixed white and use it now. The nine new theme names are translated in all 25 tables (Aurora already was).
 
+### src/ui/ui-scale.ts · src/main.ts · index.html · ../src-tauri/src/ui_scale.rs · the interface scale
+- refers-to: src/ui/ui-scale.ts (the family's file, unchanged); src/main.ts :: bootScale, syncScale; index.html :: the boot script (zoom); ../src-tauri/src/ui_scale.rs (the family's file, unchanged); ../src-tauri/src/main.rs :: invoke_handler, on_page_load; ../src-tauri/build.rs :: APP_COMMANDS; ../src-tauri/capabilities/default.json
+- kind: feat
+- logged: v0.58.0 · 2026-12-11
+
+The interface scale is the family's: in the desktop app it is the web view's own page zoom (text stays sharp and each monitor's system scaling still applies), kept by the shell in `ui-scale.json` in its config folder and applied by `on_page_load` to every web view (the splash, the main window, the second window) as each page loads, so the window never paints at the wrong size first. `ui_scale_get` and `ui_scale_set` are app commands allowed in the default capability with `core:webview:allow-set-webview-zoom`. In a browser tab it is CSS `zoom` on the root, kept in `formai.uiScale`; the head's boot script applies it before the body paints and `bootScale()` agrees when the bundle runs. `syncScale()` reads the shell's value into the local copy before the app starts.
+
 ## Files with no entries {#no-entries}
 
 No logged content at v0.1.0 for the remaining files in the map, including `app.ts`, `main.ts`, `second.ts`, `second-modes.ts`, `io/*`, `state/*`, the rest of `modules/library`, `modules/develop`, `modules/output` and `modules/shared`, the rest of `ui/`, and the remaining `lit-*.css` sheets.
