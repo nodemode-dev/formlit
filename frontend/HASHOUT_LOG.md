@@ -1355,6 +1355,17 @@ The adapter's `install(kind, {cols, rows})` calls `terminal.installAgent` and re
 
 After the window is revealed, `announceEntry` asks the shell for `desktop_entry_status` (only inside the desktop app) and, when the outcome is `added`, shows one notice through the existing toast: "FormLit was added to your applications menu. You can remove it now or turn this off at any time in Preferences." with a Remove button that calls `desktop_entry_set(false)`. `toast` takes an optional action: the text goes in a span beside a `cv-btn`, the notice stays 12 s, and pressing the button removes only that notice; plain toasts are unchanged. Preferences, Appearance, shows "Add to the applications menu (AppImage)" only when the shell says the app runs as an AppImage; the box shows the shell's answer after each change. Both sentences are translated in all 25 tables. No new overlay and no new stacking level: the notice lives in the toast root.
 
+### src/ui/themes.ts · index.html · styles/tokens.css · panels.css · shell.css · 26 themes, FORM-DARK and the FormLit accent
+- refers-to: src/ui/themes.ts :: THEMES, DEFAULT_THEME, DEFAULT_ACCENT, SAVED_DEFAULT_THEME, SAVED_DEFAULT_ACCENT, accentInk, readChoice, applyTheme; index.html :: the boot script (DEFAULT_THEME, DEFAULT_ACCENT, LIGHT, OLED, PROFILES, the saved fallback, --text-on-accent); src/styles/tokens.css :: :root[data-oled] --surface-raised; src/styles/panels.css :: .cv-dock-marker::after, .cv-group.is-tab-target > .cv-group-head::after; src/styles/shell.css :: .cv-vtl-clip; src/i18n/keys17.json, locales17/* (61 to 68)
+- kind: feat
+- logged: v0.58.0 · 2026-12-11
+
+formlit's 16 themes were FormDeck's 16, so it had no extras of its own; with the family's FORM-DARK (a copy of FormPortal's AMOLED theme) and its nine new themes (Paper, Mist, Sage and Blossom, all light, then Graphite, Dusk, Fjord, Aurora and Cocoa) it offers exactly the family's 26, six of them light. AMOLED Black is true black now: every background, the tertiary one included, is `#000000`, and under `data-oled` (AMOLED Black and FORM-DARK) the raised surface is the node colour instead of a mix toward the text colour.
+
+New users start on FORM-DARK with the FormLit accent `#5cb8ff` (the catalogue hue). A saved choice is read exactly as before and no storage generation moved: a saved choice missing its theme or accent falls back to Studio Dark and orange, the defaults it was saved under (`SAVED_DEFAULT_THEME`, `SAVED_DEFAULT_ACCENT`), in `readChoice` and in the boot script alike, so nobody's look changes on update.
+
+Text drawn on the accent: `--text-on-accent` (the app's existing name; `--accent-ink` here already means accent-coloured text on a dark surface) is now set by `accentInk()` in `applyTheme` and by the same contrast sum in the boot script before first paint, black or white whichever reads better against the accent. The primary buttons and flyout items already used it; the dock marker label, the Add as tab label and the video timeline clip had a fixed white and use it now. The nine new theme names are translated in all 25 tables (Aurora already was).
+
 ## Files with no entries {#no-entries}
 
 No logged content at v0.1.0 for the remaining files in the map, including `app.ts`, `main.ts`, `second.ts`, `second-modes.ts`, `io/*`, `state/*`, the rest of `modules/library`, `modules/develop`, `modules/output` and `modules/shared`, the rest of `ui/`, and the remaining `lit-*.css` sheets.
