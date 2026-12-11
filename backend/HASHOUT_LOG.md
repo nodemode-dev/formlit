@@ -2421,6 +2421,13 @@ Chat passed the person's message (with the window's context) as the last word af
 
 The Windows installer replaced or removed `formlit-engine.exe` (the `externalBin` sidecar) while a running engine held it open, which showed an error partway through an update or an uninstall. Both hooks now end every `formlit-engine.exe` and its children first (`"$SYSDIR\taskkill.exe" /F /T /IM formlit-engine.exe` through `nsExec::Exec`, exit code popped and ignored since there may be none running) and wait 800 ms for the file to be let go. Only the NSIS installer reads the hooks; the macOS and Linux bundles and their build settings are unchanged.
 
+### src-tauri/src/system_wayland.rs · main.rs · main
+- refers-to: src-tauri/src/system_wayland.rs :: use_system_wayland; src-tauri/src/main.rs :: main
+- kind: fix
+- logged: v0.58.0 · 2026-12-11
+
+The Linux AppImage carries libwayland-client, -cursor, -egl and -server from the machine it was built on. The system's Mesa EGL driver loads libwayland-client too, on X11 as well, and on a newer system it needs the newer copy: with the bundled one found first, WebKitGTK stops at start with "Could not create default EGL display: EGL_BAD_PARAMETER". `system_wayland.rs` is the family's file (FormVis 2.10.1) with the variable and the message named for formlit: inside an AppImage, when the system has its own copies, the shell starts itself once more with them in `LD_PRELOAD` (the loader reads it only at start; the web view's processes inherit it). `FORMLIT_BUNDLED_WAYLAND=1` keeps the AppImage's own copies. It is called first in `main()`, before `reveal::mark_launch`, on Linux only; deb, rpm and Flatpak installs are not inside an AppImage and are not affected.
+
 ## Files with no entries {#no-entries}
 
 No logged content at v0.1.0 for: `app/__init__.py`, `app/main.py`, `app/engine/events.py`, `app/engine/tasks.py`, `app/engine/query.py`, `app/engine/records.py`, `app/develop/settings.py`, `app/develop/geometry.py`, `app/develop/planes.py`, `app/develop/retouch.py`, `app/develop/colorops.py`, `app/develop/colour.py`, `app/develop/curves.py`, `app/develop/auto.py`, `app/develop/camera_look.py`, `app/develop/lensprofile.py`, `app/develop/fringe.py`, `app/develop/output.py`, `app/ai/models.py`, `app/ai/nets.py`, `app/ai/parts.py`, `app/ai/cull.py`, `app/ai/upright.py`, `app/ai/dng.py`, `app/output/icc.py`, `app/output/web.py`, `app/services/importer.py`, `app/services/metadata.py`, `app/services/xmp_presets.py`, `app/services/xmpwrite.py`, `app/services/xmpembed.py`, `app/services/rename.py`, `app/services/lensdb.py`, `app/services/watch.py`, `app/services/catalog_io.py`, and the remaining routers.

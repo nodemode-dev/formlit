@@ -2,6 +2,8 @@
 
 mod engine_start;
 mod reveal;
+#[cfg(target_os = "linux")]
+mod system_wayland;
 #[cfg(windows)]
 mod win_job;
 
@@ -238,6 +240,8 @@ fn engine_failed(handle: &tauri::AppHandle, failure: engine_start::Failure, tail
 }
 
 fn main() {
+    #[cfg(target_os = "linux")]
+    system_wayland::use_system_wayland();
     reveal::mark_launch();
     let app = tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![reveal::app_ready])
