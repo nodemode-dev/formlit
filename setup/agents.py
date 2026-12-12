@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""./formlit agents: formlit for Claude Code, Codex, Cursor and Antigravity.
+"""./formlit agents: formlit for Claude Code, Codex, Cursor, Antigravity and Grok.
 
   sync [--check]            regenerate the driving skill's tool, preset and template references from the engine, write
                             agents/manifest.json (what formlit offers agents) and mirror the skill from .claude/skills to
                             .agents/skills; --check exits 1 when any of them has drifted
-  install [--dry-run] [claude|codex|cursor|antigravity ...]
+  install [--dry-run] [claude|codex|cursor|antigravity|grok ...]
                             register the MCP server (./formlit mcp at this folder's absolute path) and the driving skill
-                            for this user account (all four by default); files are backed up before they change.
-                            Antigravity gets the MCP server only, in ~/.gemini/config/mcp_config.json; a server named
+                            for this user account (all five by default); files are backed up before they change.
+                            Antigravity gets the MCP server only, in ~/.gemini/config/mcp_config.json, and Grok Build
+                            the MCP server only, as [mcp_servers.formlit] in ~/.grok/config.toml ($GROK_HOME/config.toml
+                            when GROK_HOME is set), every other table of that file kept as written; a server named
                             formlit that formlit did not write is left alone.
                             This is the developer path; everyone else adds the formlit plugin from the Form marketplace.
 """
@@ -18,6 +20,7 @@ import re
 import shutil
 import sys
 import time
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -333,6 +336,66 @@ def install_antigravity(home: Path, dry: bool, said: list) -> None:
             os.replace(part, cfg)
 
 
+def _toml_path(header: str) -> list[str]:
+    return [p.strip().strip("\"'") for p in header.split(".")]
+
+
+def _grok_spans(lines: list[str]) -> list[tuple[int, int]]:
+    heads = [(i, m.group(1)) for i, line in enumerate(lines) if (m := re.match(r"[ \t]*\[\[?([^\[\]\r\n]+)\]\]?[ \t]*(?:#.*)?\r?\n?$", line))]
+    spans = []
+    for k, (i, header) in enumerate(heads):
+        if _toml_path(header)[:2] == ["mcp_servers", APP]:
+            spans.append((i, heads[k + 1][0] if k + 1 < len(heads) else len(lines)))
+    return spans
+
+
+def install_grok(home: Path, dry: bool, said: list) -> None:
+    said.append("Grok Build:")
+    cfg = (Path(os.environ["GROK_HOME"]) if os.environ.get("GROK_HOME") else home / ".grok") / "config.toml"
+    try:
+        text = cfg.read_text(encoding="utf-8") if cfg.exists() else ""
+        data = tomllib.loads(text)
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
+        data = None
+    if data is None or not isinstance(data.get("mcp_servers", {}), dict):
+        said.append(f"  {cfg} is not a settings file formlit can read; left alone")
+        return
+    entry = {"command": LAUNCH, "args": ["mcp"], "enabled": True}
+    have = data.get("mcp_servers", {}).get(APP)
+    if have == entry:
+        said.append(f"  MCP server formlit already in {cfg}")
+        return
+    if have is not None and not _ours(have):
+        said.append(f"  {cfg} has a server named formlit that formlit did not write; left alone")
+        return
+    block = f'[mcp_servers.formlit]\ncommand = {json.dumps(LAUNCH)}\nargs = ["mcp"]\nenabled = true\n'
+    lines = text.splitlines(keepends=True)
+    spans = _grok_spans(lines)
+    if spans:
+        kept = [line for i, line in enumerate(lines) if not any(a <= i < b for a, b in spans)]
+        at = spans[0][0]
+        tail = "".join(kept[at:])
+        new = "".join(kept[:at]) + block + ("\n" + tail if tail.strip() else "")
+    else:
+        new = (text.rstrip("\n") + "\n\n" if text.strip() else "") + block
+    want = dict(data)
+    want["mcp_servers"] = {**data.get("mcp_servers", {}), APP: entry}
+    try:
+        same = tomllib.loads(new) == want
+    except tomllib.TOMLDecodeError:
+        same = False
+    if not same:
+        said.append(f"  {cfg} keeps formlit's server in a form formlit cannot replace on its own; left alone")
+        return
+    said.append(f"  MCP server formlit -> {cfg}")
+    if not dry:
+        _backup(cfg, dry)
+        cfg.parent.mkdir(parents=True, exist_ok=True)
+        part = cfg.with_name(cfg.name + f".part-{os.getpid()}")
+        part.write_text(new, encoding="utf-8")
+        os.replace(part, cfg)
+
+
 def main(argv: list[str]) -> int:
     cmd = argv[0] if argv else "install"
     rest = argv[1:]
@@ -340,14 +403,14 @@ def main(argv: list[str]) -> int:
         return sync("--check" in rest)
     if cmd == "install":
         dry = "--dry-run" in rest
-        which = [a for a in rest if not a.startswith("--")] or ["claude", "codex", "cursor", "antigravity"]
-        bad = [w for w in which if w not in ("claude", "codex", "cursor", "antigravity")]
+        which = [a for a in rest if not a.startswith("--")] or ["claude", "codex", "cursor", "antigravity", "grok"]
+        bad = [w for w in which if w not in ("claude", "codex", "cursor", "antigravity", "grok")]
         if bad:
-            print(f"agents: unknown client {', '.join(bad)} (claude, codex, cursor or antigravity)", file=sys.stderr)
+            print(f"agents: unknown client {', '.join(bad)} (claude, codex, cursor, antigravity or grok)", file=sys.stderr)
             return 2
         home, said = Path(os.environ.get("HOME", str(Path.home()))), []
         for w in which:
-            {"claude": install_claude, "codex": install_codex, "cursor": install_cursor, "antigravity": install_antigravity}[w](home, dry, said)
+            {"claude": install_claude, "codex": install_codex, "cursor": install_cursor, "antigravity": install_antigravity, "grok": install_grok}[w](home, dry, said)
         print(("Would do (dry run):\n" if dry else "") + "\n".join(said))
         if not dry:
             print("\nRestart the clients, then ask one to cull or develop your photos. The engine starts on the first call, and formlit asks in its window whether to allow outside agents (change it later in Preferences, AI agents).")
