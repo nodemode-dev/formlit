@@ -7,6 +7,7 @@ import type { SecondMode, SecondMsg } from '../../second-modes';
 import { askForm } from '../../ui/askform';
 import { Dialog } from '../../ui/dialogs';
 import { el, escapeHtml } from '../../ui/dom';
+import { example } from '../../ui/places';
 import { openPreferences } from '../../ui/preferences';
 import { toast } from '../../ui/toast';
 import { SECOND_CHANNEL } from '../../second';
@@ -91,6 +92,7 @@ export function registerCatalogCommands(ctx: Ctx): void {
   let autoOn = false;
   broadcastActive();
   void ctx.api.cmd<AutoImport>('autoImport.get').then((s) => { autoOn = !!s.enabled; }, () => undefined);
+  void ctx.api.cmd<{ notice?: string }>('catalog.recent').then((r) => { if (r.notice) toast(r.notice, 'error'); }, () => undefined);
   events.on('autoImport', (e) => {
     if (e.error) toast(`Auto Import: ${String(e.error)}`, 'error');
     else if (e.count) toast(`Auto imported ${String(e.count)} ${Number(e.count) === 1 ? 'photo' : 'photos'}`);
@@ -129,11 +131,13 @@ export function registerCatalogCommands(ctx: Ctx): void {
       id: 'library.openCatalog', label: 'Open Catalog...',
       run: async () => {
         let recent: string[] = [];
+        let offline: Array<{ path: string; drive: string }> = [];
         let current = '';
-        try { const r = await ctx.api.cmd<{ current: string; recent: string[] }>('catalog.recent'); recent = r.recent.filter((p) => p !== r.current); current = r.current; } catch (err) { ctx.fail(err); return; }
+        try { const r = await ctx.api.cmd<{ current: string; recent: string[]; offline?: Array<{ path: string; drive: string }> }>('catalog.recent'); recent = r.recent.filter((p) => p !== r.current); offline = r.offline ?? []; current = r.current; } catch (err) { ctx.fail(err); return; }
+        const short = (p: string) => p.split(/[\\/]/).slice(-2).join('/');
         const v = await askForm('Open Catalog', `formlit restarts its window on the catalog you open. Now open: ${current}`, [
-          { path: 'recent', label: 'Recent', kind: 'select', options: [['', recent.length ? 'Choose...' : 'No other recent catalogs'], ...recent.map((p) => [p, p.split(/[\\/]/).slice(-2).join('/')] as [string, string])] },
-          { path: 'path', label: 'Or a path', kind: 'text', placeholder: '/Users/you/Pictures/Studio/Studio.fldb' },
+          { path: 'recent', label: 'Recent', kind: 'select', options: [['', recent.length || offline.length ? 'Choose...' : 'No other recent catalogs'], ...recent.map((p) => [p, short(p)] as [string, string]), ...offline.map((o) => [o.path, `${short(o.path)} (${o.drive} not connected)`] as [string, string])] },
+          { path: 'path', label: 'Or a catalog', kind: 'folder', placeholder: example('catalog'), pick: { title: 'Open Catalog', lead: 'Choose the folder that holds the catalog (the .fldb file). Drives you plugged in are listed on the left.' } },
         ], { recent: '', path: '' }, 'Open');
         const path = String(v?.path || v?.recent || '');
         if (!path) return;
@@ -143,8 +147,8 @@ export function registerCatalogCommands(ctx: Ctx): void {
     {
       id: 'library.newCatalog', label: 'New Catalog...',
       run: async () => {
-        const v = await askForm('New Catalog', 'Creates an empty catalog in its own folder and switches to it. Your photos stay where they are; import them into the new catalog.', [
-          { path: 'folder', label: 'Folder', kind: 'text', placeholder: '/Users/you/Pictures' },
+        const v = await askForm('New Catalog', 'Creates an empty catalog in its own folder and switches to it, on this computer or on an external drive. Your photos stay where they are; import them into the new catalog.', [
+          { path: 'folder', label: 'Folder', kind: 'folder', placeholder: example('folder'), pick: { title: 'New Catalog', lead: 'Choose where the catalog\'s folder goes. Drives you plugged in are listed on the left.', write: true } },
           { path: 'name', label: 'Name', kind: 'text' },
         ], { folder: '', name: 'formlit Catalog' }, 'Create');
         if (!v?.folder) return;
@@ -156,7 +160,7 @@ export function registerCatalogCommands(ctx: Ctx): void {
       run: async () => {
         const ids = library.targets();
         const v = await askForm('Export as Catalog', `Writes a new catalog with ${ids.length} ${ids.length === 1 ? 'photo' : 'photos'}, their settings, keywords, collections, history and masks. Virtual copies bring their masters.`, [
-          { path: 'folder', label: 'Folder', kind: 'text', placeholder: '/Users/you/Desktop' },
+          { path: 'folder', label: 'Folder', kind: 'folder', placeholder: example('folder'), pick: { title: 'Export as Catalog', lead: 'Choose where the new catalog\'s folder goes.', write: true } },
           { path: 'name', label: 'Name', kind: 'text' },
           { path: 'negatives', label: 'Export negative files', kind: 'check' },
           { path: 'smart', label: 'Build / include intelligent previews', kind: 'check' },
@@ -174,9 +178,9 @@ export function registerCatalogCommands(ctx: Ctx): void {
       id: 'library.importCatalog', label: 'Import from Another Catalog...',
       run: async () => {
         const v = await askForm('Import from Another Catalog', 'Adds the photos of another formlit catalog, with their settings, keywords, collections, history and masks. Photos already here can take the other catalog\'s settings.', [
-          { path: 'path', label: 'Catalog', kind: 'text', placeholder: '/Users/you/Desktop/Exported Catalog/Exported Catalog.fldb' },
+          { path: 'path', label: 'Catalog', kind: 'folder', placeholder: example('catalog'), pick: { title: 'Import from Another Catalog', lead: 'Choose the folder that holds the other catalog (the .fldb file).' } },
           { path: 'mode', label: 'File handling', kind: 'select', options: [['add', 'Add photos to the catalog without moving'], ['copy', 'Copy photos to a new location and import']] },
-          { path: 'destination', label: 'Copy to', kind: 'text', placeholder: '/Users/you/Pictures', show: (g) => g('mode') === 'copy' },
+          { path: 'destination', label: 'Copy to', kind: 'folder', placeholder: example('folder'), show: (g) => g('mode') === 'copy', pick: { title: 'Copy Photos To', lead: 'Choose where the photos are copied.', write: true } },
           { path: 'replace', label: 'Replace metadata and develop settings of photos already here', kind: 'check' },
         ], { path: '', mode: 'add', destination: '', replace: true }, 'Import');
         if (!v?.path) return;
