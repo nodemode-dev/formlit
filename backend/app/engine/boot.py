@@ -38,8 +38,17 @@ def load_commands() -> None:
 
 def _warm() -> None:
     try:
+        import logging
+
+        import numba
+
         from app.develop import kernel
         kernel.warm()
+        try:
+            layer = numba.threading_layer()
+        except ValueError:
+            layer = "none yet"
+        logging.getLogger("formlit").info("develop kernels ready, numba threading layer %s, %s threads", layer, numba.get_num_threads())
         events.publish("engine", state="kernel-ready")
     except Exception as exc:
         events.publish("engine", state="kernel-failed", error=str(exc))
