@@ -6,7 +6,7 @@ import shutil
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import PlainTextResponse
 
-from app.core import config, signed_urls, window_key
+from app.core import config, prefs, signed_urls, window_key
 
 router = APIRouter(prefix="/api", tags=["system"])
 
@@ -42,6 +42,8 @@ def capabilities() -> dict:
         "workers": config.workers(),
         "dataDir": str(config.data_dir()),
         "catalog": str(config.catalog_path()),
+        "modelsDir": str(config.models_dir()),
+        "modelsChosen": str(prefs.load().get("modelsFolder") or ""),
         "home": os.path.expanduser("~"),
     }
 

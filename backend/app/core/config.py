@@ -76,9 +76,27 @@ def profiles_dir() -> Path:
     return _ensure(data_dir() / "Profiles")
 
 
+def default_models_dir() -> Path:
+    return data_dir() / "Models"
+
+
 def models_dir() -> Path:
+    """FORMLIT_MODELS_DIR, else the Models folder chosen in Preferences (often on an external drive), else the one in
+    the data folder. A chosen folder on a drive that is not connected gives way to the data folder's, so the models
+    installed there keep working."""
     raw = os.environ.get("FORMLIT_MODELS_DIR", "").strip()
-    return _ensure(Path(raw).expanduser() if raw else data_dir() / "Models")
+    if raw:
+        return _ensure(Path(raw).expanduser())
+    from app.core import prefs
+    chosen = str(prefs.load().get("modelsFolder") or "").strip()
+    if chosen:
+        from app.services import drives
+        try:
+            if drives.info(chosen)["online"]:
+                return _ensure(Path(chosen).expanduser())
+        except OSError:
+            pass
+    return _ensure(default_models_dir())
 
 
 def exports_dir() -> Path:
