@@ -11,12 +11,12 @@
 </p>
 
 <p align="center">
-  <img alt="version 0.59.0" src="https://img.shields.io/badge/version-0.59.0-eef0f4?style=flat-square">
+  <img alt="version 0.60.0" src="https://img.shields.io/badge/version-0.60.0-eef0f4?style=flat-square">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-7-3178c6?style=flat-square&logo=typescript&logoColor=white">
   <img alt="Python" src="https://img.shields.io/badge/Python-3.12-3776ab?style=flat-square&logo=python&logoColor=white">
   <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f7bf5?style=flat-square">
   <img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a3a?style=flat-square">
-  <img alt="Status: Live - v0.59.0" src="https://img.shields.io/badge/status-Live%20--%20v0.59.0-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.60.0" src="https://img.shields.io/badge/status-Live%20--%20v0.60.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -106,7 +106,8 @@ formlit loads Form extensions (Form Extension Contract, API 1): web pages in a s
 
 ## Under the hood
 
-- **Engine:** Python 3.12 and FastAPI, with a SQLite catalog in WAL mode and a numba develop kernel.
+- **Engine:** Python 3.12 and FastAPI, with a SQLite catalog (WAL mode, a rollback journal on exFAT, FAT and network drives) and a numba develop kernel.
+- **External drives:** catalogs, imports, exports and the AI models on any drive on macOS, Windows and Linux, with drive names, read-only checks and Reconnect Drive.
 - **Interface:** vanilla TypeScript and Vite, no UI framework, with the Form family's Studio Dark design.
 - **Desktop:** a Tauri 2 shell around the engine as a sidecar; it picks a free port when 8390 is taken.
 - **Local models:** ONNX Runtime, downloaded on first use and pinned to a SHA-256.

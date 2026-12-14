@@ -2,6 +2,23 @@
 
 All notable changes to formlit. Versions are `v*.*.*`; each release lists what it added, what it fixed and what is not verified yet.
 
+## v0.60.0 · 2026-12-14
+
+- Fixed: formlit works with catalogs, photos, imports, exports and the AI models on external drives on macOS, Windows and Linux. A drive that refuses now says why in a sentence you can act on, instead of an error code: an NTFS drive is read-only on a Mac (use APFS or exFAT), macOS has not given FormLit access (where to turn it on in System Settings), an SD card is locked, a drive is full, a name has characters exFAT does not allow, or the drive is not connected.
+- Added: every folder field (New Catalog, Open Catalog, Export as Catalog, Import from Another Catalog, Import To and Second Copy To) has Browse..., and the examples show your own system's paths (`/Volumes/...`, `D:\...`, `/media/...`).
+- Added: the folder picker lists every plugged-in drive by its name, marks read-only, network, exFAT and FAT drives, has New Folder, and checks a folder can be written before you choose it to save into.
+- Fixed: a catalog on an exFAT, FAT or network drive uses SQLite's rollback journal instead of the write-ahead log, which those drives do not support reliably and which showed as disk I/O errors.
+- Fixed: Open Catalog on a folder on an exFAT drive picked the hidden `._` file macOS writes there and failed; those files are skipped. A catalog that cannot be opened no longer closes the one that is open, and a New Catalog that fails leaves nothing half-made behind.
+- Fixed: if the last catalog's drive is not connected when formlit starts, it opens its own catalog and tells you, instead of failing to start. Recent catalogs on a drive that is not connected are listed as such in Open Catalog.
+- Added: Reconnect Drive. When a drive comes back under another name (macOS's "T7 1"), another Windows letter or another Linux mount point, the Folders panel shows "Found as [name]" and Reconnect Drive in the drive's context menu points its folders at it in one step you can undo.
+- Added: Preferences, AI Models, Folder: keep the AI models on an external drive. Choosing a folder moves the installed models there; Use Default moves them back.
+- Fixed: Windows lists its drives without probing empty card reader slots, so no "There is no disk in the drive" box can hold up the engine, and typing `E:` opens the top of drive E. Linux lists only real mount points, so `/media/[you]` itself is no longer offered as a drive. Windows drives show their own label instead of Local Disk.
+- Fixed: Import from Another Catalog opens a catalog whose path has `#` or `?` in it, and Windows paths.
+- Changed: macOS's prompts for external, network, Desktop, Documents and Downloads folders now say why FormLit asks.
+- Changed: a source install (`./formlit install`) on an exFAT or FAT drive on macOS or Linux, or on a read-only drive, stops at once and says to keep the formlit folder on the main drive, where npm can make the links it needs; catalogs and photos can still live on the external drive.
+- Checked here, on Linux: the engine's test suite; catalogs created, opened, switched and refused through the commands; the drive and file system reading on this machine and on a made-up macOS mount table (APFS, exFAT, NTFS read-only, SMB, a missing drive); Reconnect Drive with a renamed drive, and its undo; the AI models moved to another folder and back; the window's type check and build.
+- Not verified: macOS and Windows runs (the macOS access prompts, NTFS on a real Mac, Windows drive labels and the no-disk box), a real exFAT drive, the window smoke tests, and the desktop builds.
+
 ## v0.59.0 · 2026-12-11
 
 - Added: `./formlit agents install` registers formlit with Grok Build too, as `[mcp_servers.formlit]` in `~/.grok/config.toml` (`$GROK_HOME/config.toml` when GROK_HOME is set), so Grok started outside formlit's dock and outside this folder sees formlit's tools. Only formlit's table is replaced; every other table, key and comment in the file stays as written, and the file is backed up first. A server named formlit that formlit did not write, or a file formlit cannot read, is left alone and said. `./formlit agents install grok` does only that.
