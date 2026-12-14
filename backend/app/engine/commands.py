@@ -143,6 +143,17 @@ def dispatch(cid: str, params: dict | None = None) -> Any:
         raise
     except (ValueError, KeyError, TypeError, FileNotFoundError) as exc:
         raise CommandError(f"{spec.label}: {exc}") from exc
+    except OSError as exc:
+        from app.services import drives
+        raise CommandError(f"{spec.label}: {drives.explain(exc)}") from exc
+    except Exception as exc:
+        if type(exc).__name__ == "OperationalError" and "readonly" in str(exc):
+            import errno
+            from app.engine import catalog as catalog_mod
+            from app.services import drives
+            where = catalog_mod.get().path
+            raise CommandError(f"{spec.label}: {drives.explain(OSError(errno.EROFS, 'Read-only file system', str(where)), where)}") from exc
+        raise
 
 
 def catalogue() -> list[dict]:

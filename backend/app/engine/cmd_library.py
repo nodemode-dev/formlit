@@ -1465,9 +1465,20 @@ def redo() -> dict:
 
 
 def _switch_catalog(path: Path, publish: bool = True) -> dict:
+    import sqlite3
     from app.core import prefs
     from app.develop import render as render_mod
+    from app.services import drives
+    try:
+        fresh = catalog_mod.Catalog(path)
+    except OSError as exc:
+        raise CommandError(drives.explain(exc, path)) from exc
+    except sqlite3.Error as exc:
+        place = drives.check(path.parent)
+        reason = place["problem"] or f"{exc}. It may not be a formlit catalog, or the file is damaged"
+        raise CommandError(f"formlit could not open the catalog {path}: {reason}") from exc
     os.environ["FORMLIT_CATALOG"] = str(path)
+    catalog_mod.notice = ""
     with previews._sources_lock:
         previews._sources.clear()
     with render_mod._stages_lock:
@@ -1475,7 +1486,7 @@ def _switch_catalog(path: Path, publish: bool = True) -> dict:
     with SESSION.lock:
         SESSION.selection.clear()
         SESSION.active = None
-    c = catalog_mod.reopen(path)
+    c = catalog_mod.adopt(fresh)
     from app.services import watch
     watch.restart()
     prefs.update({"catalog": str(path), "recentCatalogs": [str(path)] + [p for p in (prefs.load().get("recentCatalogs") or []) if p != str(path)][:7]})
@@ -1487,13 +1498,16 @@ def _switch_catalog(path: Path, publish: bool = True) -> dict:
 
 @command("catalog.open", "Open Catalog", {"path": {"type": "string"}})
 def catalog_open(path: str) -> dict:
-    p = Path(path).expanduser()
+    from app.services import drives
+    p = Path(path.strip().strip('"')).expanduser()
+    if not drives.info(p)["online"]:
+        raise CommandError(drives.explain(FileNotFoundError(2, "not connected", str(p)), p), 404)
     if p.is_dir():
-        found = sorted(p.glob("*.fldb"))
+        found = sorted(f for f in p.glob("*.fldb") if not drives.hidden_name(f.name))
         if not found:
             raise CommandError(f"No formlit catalog (.fldb) in {p}")
         p = found[0]
-    if p.suffix != ".fldb" or not p.is_file():
+    if p.suffix != ".fldb" or not p.is_file() or drives.hidden_name(p.name):
         raise CommandError(f"Not a formlit catalog: {p}. Catalogs end in .fldb", 404)
     return _switch_catalog(p.resolve())
 
@@ -1540,12 +1554,34 @@ def catalog_import_from(path: str, mode: str = "add", destination: str = "", rep
 
 @command("catalog.create", "New Catalog", {"folder": {"type": "string"}, "name": {"type": "string"}})
 def catalog_create(folder: str, name: str = "formlit") -> dict:
-    base = Path(folder).expanduser() / rename.safe(name or "formlit")
+    from app.services import drives
+    place = drives.check(folder.strip().strip('"'))
+    if place["problem"]:
+        raise CommandError(place["problem"])
+    base = Path(place["path"]) / rename.safe(name or "formlit")
     target = base / f"{rename.safe(name or 'formlit')}.fldb"
     if target.exists():
         raise CommandError(f"A catalog already exists at {target}; open it instead")
-    base.mkdir(parents=True, exist_ok=True)
-    return _switch_catalog(target.resolve())
+    made = not base.exists()
+    try:
+        base.mkdir(parents=True, exist_ok=True)
+        return _switch_catalog(target.resolve())
+    except (OSError, CommandError) as exc:
+        if cat().path == target.resolve():
+            raise
+        for leftover in (target, *(target.with_name(target.name + s) for s in ("-wal", "-shm", "-journal"))):
+            try:
+                leftover.unlink()
+            except OSError:
+                pass
+        if made:
+            try:
+                base.rmdir()
+            except OSError:
+                pass
+        if isinstance(exc, CommandError):
+            raise
+        raise CommandError(drives.explain(exc, base)) from exc
 
 
 @command("library.buildSmartPreviews", "Build Intelligent Previews", {"ids": {"type": "array"}, "wait": {"type": "boolean"}})
@@ -1690,7 +1726,10 @@ def tether_develop(preset: str = "") -> dict:
 @command("catalog.recent", "Recent Catalogs", mutates=False)
 def catalog_recent() -> dict:
     from app.core import prefs
-    return {"current": str(cat().path), "recent": [p for p in (prefs.load().get("recentCatalogs") or []) if Path(p).is_file()]}
+    from app.services import drives
+    known = [p for p in (prefs.load().get("recentCatalogs") or []) if isinstance(p, str)]
+    offline = [{"path": p, "drive": drives.info(p)["name"]} for p in known if not Path(p).is_file() and not drives.info(p)["online"]]
+    return {"current": str(cat().path), "recent": [p for p in known if Path(p).is_file()], "offline": offline, "notice": catalog_mod.notice}
 
 
 @command("edit.history", "Undo History", mutates=False)
