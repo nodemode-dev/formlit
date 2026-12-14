@@ -1313,6 +1313,24 @@ def volume_reconnect(mount: str, to: str) -> dict:
     return {"folders": len(here), "missing": [str(was) for _, was, now in tops if not now.is_dir()], "found": found, "to": str(new)}
 
 
+@command("files.newFolder", "New Folder", {"parent": {"type": "string"}, "name": {"type": "string"}}, mutates=False)
+def files_new_folder(parent: str, name: str = "New Folder") -> dict:
+    """A folder on disk for the folder picker, so a person can make a place for a catalog or an export on an external
+    drive without leaving formlit. The catalog does not change."""
+    from app.services import drives
+    place = drives.check(parent)
+    if place["problem"]:
+        raise CommandError(place["problem"])
+    if not place["folder"]:
+        raise CommandError(f"There is no folder at {parent}")
+    target = rename.unique(Path(place["path"]) / rename.safe(name.strip() or "New Folder"))
+    try:
+        target.mkdir()
+    except OSError as exc:
+        raise CommandError(drives.explain(exc, target)) from exc
+    return {"path": str(target)}
+
+
 @command("folder.move", "Move Folder", {"id": {"type": "integer"}, "into": {"type": "integer"}})
 def folder_move(id: int, into: int) -> dict:
     c = cat()
