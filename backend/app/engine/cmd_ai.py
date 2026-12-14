@@ -64,6 +64,58 @@ def ai_models() -> dict:
     return {"models": models.catalogue(), "providers": prov}
 
 
+@command("ai.modelsFolder", "AI Models Folder", {"path": {"type": "string", "description": "the folder for the AI models, for example on an external drive; empty for the one in formlit's data folder"},
+                                                 "move": {"type": "boolean", "description": "move the installed models there (default true)"}}, mutates=False)
+def ai_models_folder(path: str = "", move: bool = True) -> dict:
+    """Puts the AI models in another folder, usually on a larger external drive, and moves the installed ones there
+    in a background task. A model that cannot be moved (Windows keeps a model in use open) is copied instead."""
+    import shutil
+    from app.core import prefs
+    from app.services import drives
+    with _download_lock:
+        busy = [m for m, tid in _download_tasks.items() if (tasks.get(tid) or {}).get("state") == "running"]
+    if busy:
+        raise CommandError("A model is still installing; change the models folder when it has finished")
+    old = config.models_dir()
+    if path.strip():
+        place = drives.check(path.strip().strip('"'))
+        if place["problem"]:
+            raise CommandError(place["problem"])
+        target = Path(place["path"])
+    else:
+        target = config.default_models_dir()
+    target.mkdir(parents=True, exist_ok=True)
+    stored = "" if target.resolve() == config.default_models_dir().resolve() else str(target)
+    if target.resolve() == old.resolve():
+        prefs.update({"modelsFolder": stored})
+        return {"from": str(old), "to": str(target), "moved": 0}
+    if target.resolve().is_relative_to(old.resolve()) or old.resolve().is_relative_to(target.resolve()):
+        raise CommandError("Choose a folder that is neither inside the current models folder nor around it")
+
+    def job(progress):
+        items = sorted(old.iterdir(), key=lambda p: p.name) if move and old.is_dir() else []
+        moved, copied, kept = [], [], []
+        models._sessions.clear()
+        for i, item in enumerate(items):
+            dest = target / item.name
+            if dest.exists():
+                kept.append(item.name)
+            else:
+                try:
+                    shutil.move(str(item), str(dest))
+                    moved.append(item.name)
+                except OSError:
+                    if item.is_dir():
+                        shutil.copytree(item, dest, dirs_exist_ok=True)
+                    else:
+                        shutil.copy2(item, dest)
+                    copied.append(item.name)
+            progress(i + 1, len(items), f"Moving {item.name}")
+        prefs.update({"modelsFolder": stored})
+        return {"from": str(old), "to": str(target), "moved": len(moved), "copied": copied, "alreadyThere": kept}
+    return {"task": tasks.start("modelsFolder", "Moving AI models", job), "from": str(old), "to": str(target)}
+
+
 @command("ai.download", "Install AI Model", {"model": {"type": "string", "enum": list(models.MODELS)}, "wait": {"type": "boolean"}})
 def ai_download(model: str, wait: bool = False) -> dict:
     if model not in models.MODELS:

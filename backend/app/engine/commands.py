@@ -26,8 +26,8 @@ class Spec:
 REGISTRY: dict[str, Spec] = {}
 FROM_WINDOW: contextvars.ContextVar[bool] = contextvars.ContextVar("formlit_from_window", default=False)
 WINDOW_GROUPS = {"terminal", "claudecode", "chat"}
-WINDOW_IDS = {"agents.respond", "editIn.addApp", "photo.editIn"}
-WINDOW_PREFS = {"outsideAgents", "claudeBin", "codexBin", "cursorBin", "antigravityBin", "grokBin", "claudeFirstMessage", "claudeFolder", "editors", "agentFolders"}
+WINDOW_IDS = {"agents.respond", "editIn.addApp", "photo.editIn", "ai.modelsFolder", "files.newFolder"}
+WINDOW_PREFS = {"outsideAgents", "claudeBin", "codexBin", "cursorBin", "antigravityBin", "grokBin", "claudeFirstMessage", "claudeFolder", "editors", "agentFolders", "modelsFolder"}
 WINDOW_REFUSED = "Only the formlit window can do this"
 
 
@@ -143,6 +143,17 @@ def dispatch(cid: str, params: dict | None = None) -> Any:
         raise
     except (ValueError, KeyError, TypeError, FileNotFoundError) as exc:
         raise CommandError(f"{spec.label}: {exc}") from exc
+    except OSError as exc:
+        from app.services import drives
+        raise CommandError(f"{spec.label}: {drives.explain(exc)}") from exc
+    except Exception as exc:
+        if type(exc).__name__ == "OperationalError" and "readonly" in str(exc):
+            import errno
+            from app.engine import catalog as catalog_mod
+            from app.services import drives
+            where = catalog_mod.get().path
+            raise CommandError(f"{spec.label}: {drives.explain(OSError(errno.EROFS, 'Read-only file system', str(where)), where)}") from exc
+        raise
 
 
 def catalogue() -> list[dict]:

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>NSRemovableVolumesUsageDescription</key>
+  <string>FormLit reads your photos and keeps catalogs, imports, exports and AI models on the external drives you choose.</string>
+  <key>NSNetworkVolumesUsageDescription</key>
+  <string>FormLit reads your photos and keeps catalogs, imports and exports on the network drives you choose.</string>
+  <key>NSDesktopFolderUsageDescription</key>
+  <string>FormLit reads and saves the photos and catalogs you keep on your Desktop.</string>
+  <key>NSDocumentsFolderUsageDescription</key>
+  <string>FormLit reads and saves the photos and catalogs you keep in Documents.</string>
+  <key>NSDownloadsFolderUsageDescription</key>
+  <string>FormLit imports the photos you download.</string>
+</dict>
+</plist>

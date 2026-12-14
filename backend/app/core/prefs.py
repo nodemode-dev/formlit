@@ -17,6 +17,7 @@ DEFAULTS: dict = {
     "grokBin": "",
     "claudeFirstMessage": "",
     "agentFolders": [],
+    "modelsFolder": "",
 }
 CHOICES: dict[str, tuple] = {"outsideAgents": ("ask", "allowed", "blocked")}
 _lock = threading.Lock()

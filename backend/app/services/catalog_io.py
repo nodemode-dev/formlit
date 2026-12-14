@@ -57,7 +57,11 @@ def export_catalog(ids: list[int], folder: str, name: str, negatives: bool = Fal
                    progress: Callable | None = None) -> dict:
     cur = catalog_mod.get()
     safe = rename.safe(name or "Exported Catalog")
-    base = Path(folder).expanduser() / safe
+    from app.services import drives
+    place = drives.check(folder.strip().strip('"'))
+    if place["problem"]:
+        raise ValueError(place["problem"])
+    base = Path(place["path"]) / safe
     target = base / f"{safe}.fldb"
     if target.exists():
         raise ValueError(f"A catalog already exists at {target}")
@@ -178,17 +182,22 @@ def _decoded(table: str, data: dict) -> dict:
 
 def import_catalog(path: str, mode: str = "add", destination: str = "", replace: bool = True, progress: Callable | None = None) -> dict:
     cur = catalog_mod.get()
-    p = Path(path).expanduser()
+    p = Path(path.strip().strip('"')).expanduser()
     if p.is_dir():
-        found = sorted(p.glob("*.fldb"))
+        found = sorted(f for f in p.glob("*.fldb") if not f.name.startswith("."))
         p = found[0] if found else p
-    if p.suffix != ".fldb" or not p.is_file():
+    if p.suffix != ".fldb" or not p.is_file() or p.name.startswith("."):
         raise ValueError(f"Not a formlit catalog: {p}")
     if p.resolve() == cur.path.resolve():
         raise ValueError("That is the open catalog")
     if mode == "copy" and not destination:
         raise ValueError("Choose a folder to copy the photos into")
-    src = sqlite3.connect(f"file:{p}?mode=ro", uri=True)
+    if mode == "copy":
+        from app.services import drives
+        place = drives.check(destination)
+        if place["problem"]:
+            raise ValueError(place["problem"])
+    src = sqlite3.connect(p.resolve().as_uri() + "?mode=ro", uri=True)
     src.row_factory = sqlite3.Row
     src_base = p.parent
     photo_cols = [r[1] for r in src.execute("PRAGMA table_info(photos)").fetchall() if r[1] != "id"]

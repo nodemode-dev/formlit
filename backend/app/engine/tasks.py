@@ -50,9 +50,13 @@ def start(kind: str, label: str, fn: Callable[[Progress], Any]) -> int:
             events.publish("task", id=tid, kind=kind, state=state, label=label, result=result)
         except Exception as exc:
             traceback.print_exc()
+            said = str(exc)
+            if isinstance(exc, OSError) and not isinstance(exc, FileNotFoundError):
+                from app.services import drives
+                said = drives.explain(exc)
             with _lock:
-                TASKS[tid].update(state="failed", error=str(exc))
-            events.publish("task", id=tid, kind=kind, state="failed", label=label, error=str(exc))
+                TASKS[tid].update(state="failed", error=said)
+            events.publish("task", id=tid, kind=kind, state="failed", label=label, error=said)
 
     _runner.submit(run)
     return tid

@@ -1279,6 +1279,58 @@ def folder_relocate(id: int, path: str) -> dict:
     return {"id": int(id), "path": str(new), "found": _recheck(new)}
 
 
+@command("volume.reconnect", "Reconnect Drive", {"mount": {"type": "string", "description": "where the drive was, as library.tree's volumes give it"},
+                                                  "to": {"type": "string", "description": "where it is now: one of the volume's movedTo, or any folder that holds the same folders"}})
+def volume_reconnect(mount: str, to: str) -> dict:
+    """Points every top folder of a drive that came back under another name or letter at the same place on the new
+    one, in one undoable step: the catalog's paths change, nothing on disk moves."""
+    c = cat()
+    old, new = Path(mount), Path(to.strip().strip('"')).expanduser()
+    if not new.is_dir():
+        from app.services import drives
+        raise CommandError(drives.explain(FileNotFoundError(2, "No such folder", str(new)), new), 404)
+    tops = []
+    for r in c.rows("SELECT id, path FROM folders WHERE parent_id IS NULL"):
+        if _mount(r["path"]) != mount:
+            continue
+        try:
+            tops.append((int(r["id"]), Path(r["path"]), new / Path(r["path"]).relative_to(old)))
+        except ValueError:
+            continue
+    if not tops:
+        raise CommandError(f"No folders of this catalog are on {mount}")
+    here = [t for t in tops if t[2].is_dir()]
+    if not here:
+        raise CommandError(f"None of the folders that were on {mount} are in {new}. Choose the top of the drive they are on now.")
+    for _, _, target in here:
+        other = c.row("SELECT id FROM folders WHERE path=?", (str(target),))
+        if other:
+            raise CommandError(f"{target} is already a folder in this catalog")
+    with c.change("Reconnect Drive") as ch:
+        for fid, was, now in here:
+            _repath(ch, fid, was, now)
+    found = sum(_recheck(now) for _, _, now in here)
+    return {"folders": len(here), "missing": [str(was) for _, was, now in tops if not now.is_dir()], "found": found, "to": str(new)}
+
+
+@command("files.newFolder", "New Folder", {"parent": {"type": "string"}, "name": {"type": "string"}}, mutates=False)
+def files_new_folder(parent: str, name: str = "New Folder") -> dict:
+    """A folder on disk for the folder picker, so a person can make a place for a catalog or an export on an external
+    drive without leaving formlit. The catalog does not change."""
+    from app.services import drives
+    place = drives.check(parent)
+    if place["problem"]:
+        raise CommandError(place["problem"])
+    if not place["folder"]:
+        raise CommandError(f"There is no folder at {parent}")
+    target = rename.unique(Path(place["path"]) / rename.safe(name.strip() or "New Folder"))
+    try:
+        target.mkdir()
+    except OSError as exc:
+        raise CommandError(drives.explain(exc, target)) from exc
+    return {"path": str(target)}
+
+
 @command("folder.move", "Move Folder", {"id": {"type": "integer"}, "into": {"type": "integer"}})
 def folder_move(id: int, into: int) -> dict:
     c = cat()
@@ -1379,7 +1431,8 @@ def _volume(mount: str) -> dict:
     if mount in ("/", ""):
         name = "Macintosh HD" if platform.system() == "Darwin" else "File System"
     elif os.name == "nt":
-        name = f"Local Disk ({mount.rstrip(chr(92))})"
+        from app.services import drives
+        name = drives.info(mount)["name"] if os.path.exists(mount) else f"Drive {mount.rstrip(chr(92))}"
     else:
         name = Path(mount).name or mount
     try:
@@ -1429,6 +1482,11 @@ def tree() -> dict:
         if f["parent"] is None:
             f["volume"] = _mount(f["path"])
             volumes.setdefault(f["volume"], _volume(f["volume"]))
+    from app.services import drives
+    for v in volumes.values():
+        if not v["online"]:
+            tops = [f["path"] for f in folders if f["parent"] is None and f.get("volume") == v["mount"]]
+            v["movedTo"] = [{"mount": m, "name": _volume(m)["name"]} for m in drives.moved_to(v["mount"], tops)]
     cols = []
     for r in c.rows("SELECT c.*, (SELECT COUNT(*) FROM collection_photos cp WHERE cp.collection_id=c.id) AS n FROM collections c ORDER BY c.kind='set' DESC, c.name COLLATE NOCASE"):
         item = {"id": int(r["id"]), "name": r["name"], "kind": r["kind"], "parent": r["parent_id"], "count": int(r["n"]), "target": bool(r["target"]),
@@ -1465,9 +1523,20 @@ def redo() -> dict:
 
 
 def _switch_catalog(path: Path, publish: bool = True) -> dict:
+    import sqlite3
     from app.core import prefs
     from app.develop import render as render_mod
+    from app.services import drives
+    try:
+        fresh = catalog_mod.Catalog(path)
+    except OSError as exc:
+        raise CommandError(drives.explain(exc, path)) from exc
+    except sqlite3.Error as exc:
+        place = drives.check(path.parent)
+        reason = place["problem"] or f"{exc}. It may not be a formlit catalog, or the file is damaged"
+        raise CommandError(f"formlit could not open the catalog {path}: {reason}") from exc
     os.environ["FORMLIT_CATALOG"] = str(path)
+    catalog_mod.notice = ""
     with previews._sources_lock:
         previews._sources.clear()
     with render_mod._stages_lock:
@@ -1475,7 +1544,7 @@ def _switch_catalog(path: Path, publish: bool = True) -> dict:
     with SESSION.lock:
         SESSION.selection.clear()
         SESSION.active = None
-    c = catalog_mod.reopen(path)
+    c = catalog_mod.adopt(fresh)
     from app.services import watch
     watch.restart()
     prefs.update({"catalog": str(path), "recentCatalogs": [str(path)] + [p for p in (prefs.load().get("recentCatalogs") or []) if p != str(path)][:7]})
@@ -1487,13 +1556,16 @@ def _switch_catalog(path: Path, publish: bool = True) -> dict:
 
 @command("catalog.open", "Open Catalog", {"path": {"type": "string"}})
 def catalog_open(path: str) -> dict:
-    p = Path(path).expanduser()
+    from app.services import drives
+    p = Path(path.strip().strip('"')).expanduser()
+    if not drives.info(p)["online"]:
+        raise CommandError(drives.explain(FileNotFoundError(2, "not connected", str(p)), p), 404)
     if p.is_dir():
-        found = sorted(p.glob("*.fldb"))
+        found = sorted(f for f in p.glob("*.fldb") if not drives.hidden_name(f.name))
         if not found:
             raise CommandError(f"No formlit catalog (.fldb) in {p}")
         p = found[0]
-    if p.suffix != ".fldb" or not p.is_file():
+    if p.suffix != ".fldb" or not p.is_file() or drives.hidden_name(p.name):
         raise CommandError(f"Not a formlit catalog: {p}. Catalogs end in .fldb", 404)
     return _switch_catalog(p.resolve())
 
@@ -1540,12 +1612,34 @@ def catalog_import_from(path: str, mode: str = "add", destination: str = "", rep
 
 @command("catalog.create", "New Catalog", {"folder": {"type": "string"}, "name": {"type": "string"}})
 def catalog_create(folder: str, name: str = "formlit") -> dict:
-    base = Path(folder).expanduser() / rename.safe(name or "formlit")
+    from app.services import drives
+    place = drives.check(folder.strip().strip('"'))
+    if place["problem"]:
+        raise CommandError(place["problem"])
+    base = Path(place["path"]) / rename.safe(name or "formlit")
     target = base / f"{rename.safe(name or 'formlit')}.fldb"
     if target.exists():
         raise CommandError(f"A catalog already exists at {target}; open it instead")
-    base.mkdir(parents=True, exist_ok=True)
-    return _switch_catalog(target.resolve())
+    made = not base.exists()
+    try:
+        base.mkdir(parents=True, exist_ok=True)
+        return _switch_catalog(target.resolve())
+    except (OSError, CommandError) as exc:
+        if cat().path == target.resolve():
+            raise
+        for leftover in (target, *(target.with_name(target.name + s) for s in ("-wal", "-shm", "-journal"))):
+            try:
+                leftover.unlink()
+            except OSError:
+                pass
+        if made:
+            try:
+                base.rmdir()
+            except OSError:
+                pass
+        if isinstance(exc, CommandError):
+            raise
+        raise CommandError(drives.explain(exc, base)) from exc
 
 
 @command("library.buildSmartPreviews", "Build Intelligent Previews", {"ids": {"type": "array"}, "wait": {"type": "boolean"}})
@@ -1690,7 +1784,10 @@ def tether_develop(preset: str = "") -> dict:
 @command("catalog.recent", "Recent Catalogs", mutates=False)
 def catalog_recent() -> dict:
     from app.core import prefs
-    return {"current": str(cat().path), "recent": [p for p in (prefs.load().get("recentCatalogs") or []) if Path(p).is_file()]}
+    from app.services import drives
+    known = [p for p in (prefs.load().get("recentCatalogs") or []) if isinstance(p, str)]
+    offline = [{"path": p, "drive": drives.info(p)["name"]} for p in known if not Path(p).is_file() and not drives.info(p)["online"]]
+    return {"current": str(cat().path), "recent": [p for p in known if Path(p).is_file()], "offline": offline, "notice": catalog_mod.notice}
 
 
 @command("edit.history", "Undo History", mutates=False)

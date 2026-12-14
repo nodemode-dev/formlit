@@ -3,11 +3,12 @@ import { Dialog } from './dialogs';
 import { entryKnown, setEntry } from './desktop-entry';
 import { readScale, setScale, UI_SCALE_EVENT, UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_PRESETS } from './ui-scale';
 import { el, escapeHtml, q, setHtml, setText, setTitle, setValue } from './dom';
+import { pickFolder } from './folder-picker';
 import { readChoice, setAccent, setIntensity, setTheme, themeSwatchesHtml, THEMES } from './themes';
 import { events } from '../io/events';
 import { LANGUAGES, language, setLanguage } from '../i18n';
 
-interface Caps { version: string; platform: string; desktop: boolean; raw: boolean; heic: boolean; onnx: boolean; pdf: boolean; ffmpeg: boolean; workers: number; dataDir: string; catalog: string }
+interface Caps { version: string; platform: string; desktop: boolean; raw: boolean; heic: boolean; onnx: boolean; pdf: boolean; ffmpeg: boolean; workers: number; dataDir: string; catalog: string; modelsDir?: string; modelsChosen?: string }
 
 class Preferences extends Dialog {
   private readonly swatches = el('<div class="nm-theme-grid"></div>');
@@ -32,6 +33,8 @@ class Preferences extends Dialog {
   };
   private readonly claudeState = el('<p class="cv-note fl-claude-state">Checking for Claude Code...</p>');
   private readonly models = el('<div class="fl-models"></div>');
+  private readonly modelsFolder = el('<div class="fl-meta-row fl-models-folder"><span class="fl-meta-key">Folder</span><span class="fl-meta-val fl-models-path"></span><button class="cv-btn fl-btn-sm" type="button" data-models="pick">Browse...</button><button class="cv-btn cv-btn-ghost fl-btn-sm" type="button" data-models="default">Use Default</button></div>');
+  private readonly modelsNote = el('<p class="cv-note fl-fp-status" role="status" aria-live="polite"></p>');
   private readonly autoXmp = el('<label class="fl-check"><input type="checkbox"> Automatically write changes into XMP</label>');
   private readonly intoFiles = el('<label class="fl-check"><input type="checkbox"> Write metadata into JPEG, TIFF and DNG files instead of sidecars</label>');
   private readonly identity: Record<'creator' | 'email' | 'url', HTMLInputElement> = {
@@ -103,8 +106,12 @@ class Preferences extends Dialog {
     this.body.appendChild(el('<div class="fl-sub">Engine</div>'));
     this.body.appendChild(this.engine);
     this.body.appendChild(el('<div class="fl-sub">AI Models</div>'));
-    this.body.appendChild(el('<p class="cv-note">Masks, Remove, Super Resolution, depth and faces run on this computer. Each model downloads once, is checked against its published SHA-256, and stays in your formlit folder.</p>'));
-    this.body.appendChild(this.models);
+    this.body.appendChild(el('<p class="cv-note">Masks, Remove, Super Resolution, depth and faces run on this computer. Each model downloads once, is checked against its published SHA-256, and stays in the folder below, which can be on an external drive. Choosing another folder moves the installed models there.</p>'));
+    this.body.append(this.modelsFolder, this.modelsNote, this.models);
+    this.modelsFolder.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-models]');
+      if (b) void this.moveModels(b.dataset.models === 'default');
+    });
     this.models.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-model]');
       if (!b) return;
@@ -135,6 +142,25 @@ class Preferences extends Dialog {
     const preset = (UI_SCALE_PRESETS as readonly number[]).includes(s);
     setValue(this.scale, preset ? String(s) : 'custom');
     if (document.activeElement !== this.scaleCustom) setValue(this.scaleCustom, String(Math.round(s * 100)));
+  }
+
+  private async moveModels(toDefault: boolean): Promise<void> {
+    const now = q(this.modelsFolder, '.fl-models-path').textContent ?? '';
+    const path = toDefault ? '' : await pickFolder('AI Models Folder', 'Choose where the AI models are kept, for example on an external drive. The installed models move there.', now, 'Choose', true);
+    if (path === null) return;
+    try {
+      const r = await this.ctx.api.cmd<{ task?: number; to: string }>('ai.modelsFolder', { path });
+      if (r.task === undefined) { void this.show(); return; }
+      setText(this.modelsNote, `Moving the AI models to ${r.to}...`);
+      const off = events.on('task', (e) => {
+        if (Number(e.id) !== r.task || (e.state !== 'done' && e.state !== 'failed' && e.state !== 'cancelled')) return;
+        off();
+        setText(this.modelsNote, e.state === 'failed' ? String(e.error ?? 'The models could not be moved') : `The AI models are in ${r.to}.`);
+        void this.show();
+      });
+    } catch (err) {
+      setText(this.modelsNote, err instanceof Error ? err.message : String(err));
+    }
   }
 
   private async claudeStatus(): Promise<void> {
@@ -175,6 +201,9 @@ class Preferences extends Dialog {
         ['Version', caps.version], ['Catalog', caps.catalog], ['Data folder', caps.dataDir], ['Raw decoding', yes(caps.raw)], ['HEIC', yes(caps.heic)],
         ['AI models runtime', yes(caps.onnx)], ['PDF output', yes(caps.pdf)], ['Video (ffmpeg)', yes(caps.ffmpeg)], ['Render workers', String(caps.workers)],
       ].map(([k, v]) => `<div class="fl-meta-row"><span class="fl-meta-key">${k}</span><span class="fl-meta-val">${escapeHtml(String(v))}</span></div>`).join('');
+      const shown = q(this.modelsFolder, '.fl-models-path');
+      setText(shown, caps.modelsDir ?? '');
+      setTitle(shown, caps.modelsChosen && caps.modelsChosen !== caps.modelsDir ? `Chosen: ${caps.modelsChosen} (its drive is not connected, so the default folder is in use)` : caps.modelsDir ?? '');
       const ms = await this.ctx.api.cmd<{ models: Array<{ id: string; name: string; license: string; sizeMB: number; ready: boolean; downloading: boolean; for?: string; recommended?: boolean }> }>('ai.models');
       const role = (m: { for?: string; recommended?: boolean }): string => (m.for ? `<span class="fl-muted fl-model-role">${m.recommended ? 'Recommended' : 'Small and fast'}</span>` : '');
       this.models.innerHTML = ms.models.map((m) => `<div class="fl-meta-row fl-model-row"><span class="fl-meta-key">${escapeHtml(m.name)}${role(m)}</span><span class="fl-meta-val">${m.sizeMB} MB · ${escapeHtml(m.license)} ${m.ready ? '<em class="fl-ok">Installed</em>' : `<button class="cv-btn fl-btn-sm" type="button" data-model="${m.id}"${m.downloading ? ' disabled' : ''}>${m.downloading ? 'Installing...' : 'Install'}</button>`}</span></div>`).join('');

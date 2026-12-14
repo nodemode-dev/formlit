@@ -14,7 +14,7 @@ import { SessionPanel } from './session-panel';
 import { openSmartCollection } from './smart';
 
 function home(path: string): string {
-  return path.replace(/^\/(Users|home)\/[^/]+/, '~');
+  return path.replace(/^\/(Users|home)\/[^/]+/, '~').replace(/^[A-Za-z]:\\Users\\[^\\]+/, '~');
 }
 
 function sourceKey(s: Source): string { return `${s.kind}:${s.id ?? s.value ?? ''}`; }
@@ -46,8 +46,9 @@ export function folderNodes(rows: FolderRow[], volumes: VolumeRow[] = []): TreeN
   for (const v of volumes) {
     const mine = roots.filter((r) => r.volume === v.mount);
     if (!mine.length) continue;
+    const back = v.movedTo?.[0];
     out.push({ key: `volume:${v.mount}`, label: v.name, icon: v.online ? 'drive' : 'warning', depth: 0, hasKids: true, head: true, dim: !v.online,
-      note: v.online ? `${bytes(v.free)} / ${bytes(v.total)}` : 'Offline', count: null });
+      note: v.online ? `${bytes(v.free)} / ${bytes(v.total)}` : back ? `Found as ${back.name}` : 'Not connected', count: null });
     walk(mine, 1, true);
   }
   walk(roots.filter((r) => !volumes.some((v) => v.mount === r.volume)), 0, true);
@@ -83,13 +84,20 @@ export class SourcePanels {
   private readonly collections: Tree;
   private readonly menu: PopupMenu;
   private ctxNode: TreeNode | null = null;
+  private ctxVolume: VolumeRow | null = null;
 
   constructor(private readonly ctx: Ctx, host: HTMLElement) {
     this.catalogTree = new Tree({ id: 'catalog', rows: 3, onPick: (n) => library.setSource(n.data as Source) });
     this.folders = new Tree({
       id: 'folders', empty: 'Import photos to see their folders here',
       onPick: (n) => { const r = n.data as FolderRow; library.setSource({ kind: 'folder', id: r.id, label: r.name, recursive: true }); },
-      onContext: (n, e) => { if (!n.head) this.context(n, e, ['lib.folderShow', 'lib.folderSync', 'lib.folderRename', 'lib.folderCreate', 'lib.folderMove', 'lib.folderRelocate', '-', 'lib.folderShowParent', 'lib.folderHideParent', '-', 'lib.folderRemove']); },
+      onContext: (n, e) => {
+        if (!n.head) this.context(n, e, ['lib.folderShow', 'lib.folderSync', 'lib.folderRename', 'lib.folderCreate', 'lib.folderMove', 'lib.folderRelocate', '-', 'lib.folderShowParent', 'lib.folderHideParent', '-', 'lib.folderRemove']);
+        else {
+          this.ctxVolume = (catalog.tree.volumes ?? []).find((v) => `volume:${v.mount}` === n.key) ?? null;
+          if (this.ctxVolume && !this.ctxVolume.online) this.context(n, e, ['lib.volumeReconnect']);
+        }
+      },
       canDrop: (n) => (n.data as FolderRow).online !== false,
       onDrop: (n, ids) => void this.movePhotos(n.data as FolderRow, ids),
     });
@@ -150,6 +158,17 @@ export class SourcePanels {
       { id: 'lib.folderRename', label: 'Rename...', run: async () => { const f = folder(); if (!f) return; const name = await promptName('Rename Folder', f.name, 'Rename'); if (name && name !== f.name) await ctx.api.cmd('folder.update', { id: f.id, name }).then(() => library.relabel('folder', f.id, name), fail); } },
       { id: 'lib.folderCreate', label: 'Create Folder inside...', run: async () => { const f = folder(); if (!f) return; const name = await promptName('New Folder', 'Untitled', 'Create'); if (name) await ctx.api.cmd('folder.create', { parent: f.id, name }).catch(fail); } },
       { id: 'lib.folderRelocate', label: 'Update Folder Location...', run: async () => { const f = folder(); if (!f) return; const to = await pickFolder('Update Folder Location', `Where is "${f.name}" now? Photos in it are found again by name.`, folderOf(f.path), 'Choose'); if (to) { const r = await ctx.api.cmd<{ found: number }>('folder.relocate', { id: f.id, path: to }).catch(fail); if (r) toast(`Found ${r.found} photo${r.found === 1 ? '' : 's'} in ${to}`); } } },
+      { id: 'lib.volumeReconnect', label: 'Reconnect Drive...', enabled: () => this.ctxVolume?.online === false, run: async () => {
+        const v = this.ctxVolume;
+        if (!v) return;
+        const found = v.movedTo ?? [];
+        const to = found.length === 1 && await confirmAction('Reconnect Drive', `The folders that were on ${v.name} are on ${found[0].name} now. Point the catalog at ${found[0].name}? Nothing on disk moves.`, 'Reconnect')
+          ? found[0].mount
+          : await pickFolder('Reconnect Drive', `Choose the top of the drive that ${v.name}'s folders are on now. The catalog's folders are pointed at it; nothing on disk moves.`, found[0]?.mount ?? '', 'Reconnect');
+        if (!to) return;
+        const r = await ctx.api.cmd<{ folders: number; found: number; missing: string[] }>('volume.reconnect', { mount: v.mount, to }).catch(fail);
+        if (r) toast(`Reconnected ${r.folders} folder${r.folders === 1 ? '' : 's'}, ${r.found} photo${r.found === 1 ? '' : 's'} found${r.missing.length ? ` · ${r.missing.length} still missing` : ''}`);
+      } },
       { id: 'lib.folderMove', label: 'Move Folder Into...', run: async () => { const f = folder(); if (!f) return; const into = await pickFolder('Move Folder', `Move "${f.name}" and everything in it on disk. Choose a folder that is already in the catalog.`, folderOf(f.path), 'Move'); if (!into) return; const t = catalog.tree.folders.find((x) => x.path === into); if (!t) { toast('Choose a folder that is in the catalog (import or create it first)'); return; } await ctx.api.cmd('folder.move', { id: f.id, into: t.id }).catch(fail); } },
       { id: 'lib.folderRemove', label: 'Remove from Catalog...', run: async () => { const f = folder(); if (!f) return; if (await confirmAction('Remove Folder', `Remove "${f.name}" and its photos from the catalog? Files on disk stay where they are.`, 'Remove', true)) await ctx.api.cmd('folder.remove', { id: f.id }).catch(fail); } },
       { id: 'lib.colTarget', label: 'Set as Target Collection', run: () => { const c = col(); if (c) void ctx.api.cmd('collection.setTarget', { id: c.target ? null : c.id }).catch(fail); }, checked: () => !!col()?.target, enabled: () => col()?.kind === 'collection' },

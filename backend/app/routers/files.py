@@ -11,7 +11,7 @@ from fastapi import APIRouter, File, UploadFile
 from fastapi.responses import JSONResponse, Response
 
 from app.core import config
-from app.services import cameras, decode
+from app.services import cameras, decode, drives
 from app.services.rename import safe, unique
 
 router = APIRouter(prefix="/api/files", tags=["files"])
@@ -60,19 +60,27 @@ def _roots() -> list[dict]:
             out.append({"name": name, "path": str(p), "kind": name.lower()})
     system = platform.system()
     if system == "Windows":
-        for letter in string.ascii_uppercase:
-            drive = Path(f"{letter}:\\")
-            if drive.exists():
-                out.append(_drive(letter))
+        for letter in drives.windows_letters() or [c for c in string.ascii_uppercase if Path(f"{c}:\\").exists()]:
+            out.append({**_drive(letter), **_details(f"{letter}:\\")})
     else:
-        for base in ("/Volumes", "/media", f"/media/{os.environ.get('USER', '')}", "/mnt", f"/run/media/{os.environ.get('USER', '')}"):
-            b = Path(base)
-            if b.is_dir():
-                for child in sorted(b.iterdir()):
-                    if child.is_dir() and not child.name.startswith("."):
-                        out.append(_volume(child))
+        for child in _mounted_volumes():
+            out.append({**_volume(child), **_details(str(child))})
         out.append({"name": "Computer", "path": "/", "kind": "root"})
     return out + [{**c, "removable": False, "card": True} for c in cameras.roots()]
+
+
+def _mounted_volumes() -> list[Path]:
+    return [Path(p) for p in drives.plugged()]
+
+
+def _details(path: str) -> dict:
+    """What the picker and the import dialog show beside a drive: its label, its file system, and whether it can be
+    written to or is a network share. Kept apart from _drive and _volume, whose answers stay as they were."""
+    try:
+        v = drives.info(path)
+    except OSError:
+        return {}
+    return {"label": v["name"], "filesystem": v["filesystem"], "readOnly": v["readOnly"], "network": v["network"]}
 
 
 @router.get("/roots")
@@ -87,14 +95,20 @@ def listing(path: str, hidden: bool = False) -> Any:
             return cameras.listing(path)
         except cameras.CameraError as exc:
             return JSONResponse({"ok": False, "error": str(exc)}, status_code=404)
-    p = Path(path).expanduser()
-    if not p.is_dir():
-        return JSONResponse({"ok": False, "error": f"Not a folder: {path}"}, status_code=404)
+    p = Path(_whole_drive(path)).expanduser()
+    try:
+        folder = p.is_dir()
+    except OSError as exc:
+        return JSONResponse({"ok": False, "error": drives.explain(exc, p)}, status_code=403)
+    if not folder:
+        v = drives.info(p)
+        why = drives.explain(FileNotFoundError(2, "No such folder", str(p)), p) if not v["online"] else f"Not a folder: {path}"
+        return JSONResponse({"ok": False, "error": why}, status_code=404)
     dirs, files = [], []
     try:
         entries = sorted(p.iterdir(), key=lambda e: e.name.lower())
     except OSError as exc:
-        return JSONResponse({"ok": False, "error": str(exc)}, status_code=403)
+        return JSONResponse({"ok": False, "error": drives.explain(exc, p)}, status_code=403)
     for e in entries:
         if not hidden and e.name.startswith("."):
             continue
@@ -107,7 +121,23 @@ def listing(path: str, hidden: bool = False) -> Any:
         except OSError:
             continue
     parent = str(p.parent) if p.parent != p else None
-    return {"path": str(p), "parent": parent, "dirs": dirs, "files": files}
+    crumbs = [{"name": q.name or (drives.info("/")["name"] if str(q) == "/" else q.anchor.rstrip("\\/") or q.anchor), "path": str(q)} for q in reversed([p, *p.parents])]
+    return {"path": str(p), "parent": parent, "dirs": dirs, "files": files, "crumbs": crumbs}
+
+
+def _whole_drive(path: str) -> str:
+    """On Windows "E:" means the folder E: was last in, not the drive; a person who types it means E:\\."""
+    raw = (path or "").strip()
+    if os.name == "nt" and len(raw) == 2 and raw[1] == ":" and raw[0].isalpha():
+        return raw + "\\"
+    return raw
+
+
+@router.get("/check")
+def check(path: str, write: bool = True) -> dict:
+    """Whether a folder can take a catalog, an export, imported copies or the AI models: the drive it is on, its file
+    system, and a sentence when formlit cannot write there."""
+    return drives.check(_whole_drive(path), write)
 
 
 @router.get("/thumb")
