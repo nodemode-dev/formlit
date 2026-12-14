@@ -2,12 +2,14 @@ import type { Ctx } from '../../app';
 import { catalog } from '../../state/catalog';
 import { confirmAction, Dialog, promptName } from '../../ui/dialogs';
 import { el, escapeHtml, patchList, q, setClass, setHidden, setText, setValue } from '../../ui/dom';
+import { pickFolder } from '../../ui/folder-picker';
 import { icon } from '../../ui/icons';
+import { driveNote } from '../../ui/places';
 import { toast } from '../../ui/toast';
 import { patternOptions } from '../shared/templates';
 import { loadMetaPresets, type MetaPresets } from './metadata-presets';
 
-interface Root { name: string; path: string; kind: string; removable?: boolean; card?: boolean }
+interface Root { name: string; path: string; kind: string; removable?: boolean; card?: boolean; label?: string; filesystem?: string; readOnly?: boolean; network?: boolean }
 
 function removableRoots(roots: Root[]): string[] {
   return roots.filter((r) => r.removable ?? r.kind === 'volume').map((r) => r.path);
@@ -75,10 +77,10 @@ class ImportDialog extends Dialog {
 <label class="fl-opt"><span>Copyright</span><input class="cv-input" type="text" data-pref="copyright" spellcheck="false"></label>
 <label class="fl-opt"><span>Keywords</span><input class="cv-input" type="text" data-keywords placeholder="comma separated" spellcheck="false"></label>
 <div class="fl-imp-dest"><div class="fl-sub">Destination</div>
-<label class="fl-opt"><span>To</span><input class="cv-input" type="text" data-pref="destination" spellcheck="false"></label>
+<div class="fl-opt"><span>To</span><div class="fl-opt-pick"><input class="cv-input" type="text" data-pref="destination" spellcheck="false" aria-label="Destination"><button class="cv-btn" type="button" data-browse="destination">Browse...</button></div></div>
 <label class="fl-opt"><span>Organize</span><select class="cv-select" data-preset-for="organize">${ORGANIZE.map(([v, l]) => `<option value="${escapeHtml(v)}">${l}</option>`).join('')}<option value="__custom">Custom</option></select></label>
 <label class="fl-opt"><span>Folders</span><input class="cv-input" type="text" data-pref="organize" spellcheck="false" placeholder="into one folder"></label>
-<label class="fl-opt"><span>Second Copy To</span><input class="cv-input" type="text" data-pref="backup" placeholder="No second copy" spellcheck="false"></label></div>
+<div class="fl-opt"><span>Second Copy To</span><div class="fl-opt-pick"><input class="cv-input" type="text" data-pref="backup" placeholder="No second copy" spellcheck="false" aria-label="Second copy to"><button class="cv-btn" type="button" data-browse="backup">Browse...</button></div></div></div>
 </aside></div></div>`);
     this.body.appendChild(layout);
     this.crumbs = q(layout, '.fl-imp-crumbs');
@@ -125,6 +127,19 @@ class ImportDialog extends Dialog {
       if (b.dataset.all === '1') for (const f of this.files) if (!(f.duplicate && this.prefs.skipDup)) this.checked.add(f.path);
       this.renderFiles();
       this.sync();
+    });
+    this.dest.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-browse]');
+      if (!b) return;
+      const key = b.dataset.browse as 'destination' | 'backup';
+      const title = key === 'destination' ? 'Import To' : 'Second Copy To';
+      void pickFolder(title, 'Choose the folder the photos are copied into, on this computer or on an external drive.', this.prefs[key], 'Choose', true).then((v) => {
+        if (v === null) return;
+        this.prefs[key] = v;
+        this.save();
+        this.syncFields();
+        this.sync();
+      });
     });
     this.roots.addEventListener('click', (e) => { const r = (e.target as HTMLElement).closest<HTMLElement>('[data-path]'); if (r) void this.browse(r.dataset.path as string); });
     this.dirs.addEventListener('click', (e) => { const r = (e.target as HTMLElement).closest<HTMLElement>('[data-path]'); if (r) void this.browse(r.dataset.path as string); });
@@ -204,7 +219,10 @@ class ImportDialog extends Dialog {
     this.volumes = removableRoots(roots.roots);
     patchList(this.roots, roots.roots, {
       key: (r) => r.path,
-      create: (r) => el(`<button class="fl-imp-row" type="button" data-path="${escapeHtml(r.path)}">${icon(r.kind === 'camera' ? 'tether' : r.kind === 'volume' || r.kind === 'drive' ? 'download' : 'folder', 14)}<span>${escapeHtml(r.name)}</span></button>`),
+      create: (r) => {
+        const note = driveNote(r);
+        return el(`<button class="fl-imp-row" type="button" data-path="${escapeHtml(r.path)}" title="${escapeHtml(r.path)}">${icon(r.kind === 'camera' ? 'tether' : r.kind === 'volume' || r.kind === 'drive' ? 'drive' : 'folder', 14)}<span>${escapeHtml(r.label || r.name)}</span>${note ? `<span class="fl-muted fl-fp-note">${escapeHtml(note)}</span>` : ''}</button>`);
+      },
       update: () => undefined,
     });
     const presets = await this.ctx.api.cmd<{ presets: Array<{ id: string; name: string; group: string }> }>('preset.list').catch(() => ({ presets: [] }));
