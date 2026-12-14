@@ -199,7 +199,12 @@ class Catalog:
         self.lock = threading.RLock()
         self.db = sqlite3.connect(str(path), check_same_thread=False, isolation_level=None)
         self.db.row_factory = sqlite3.Row
-        self.db.execute("PRAGMA journal_mode=WAL")
+        from app.services import drives
+        self.journal = drives.journal_mode(path)
+        try:
+            self.journal = str(self.db.execute(f"PRAGMA journal_mode={self.journal.upper()}").fetchone()[0]).lower()
+        except sqlite3.OperationalError:
+            self.journal = str(self.db.execute("PRAGMA journal_mode=DELETE").fetchone()[0]).lower()
         self.db.execute("PRAGMA synchronous=NORMAL")
         self.db.execute("PRAGMA foreign_keys=OFF")
         self.db.executescript(SCHEMA)
@@ -409,6 +414,7 @@ class Catalog:
 
 _catalog: Catalog | None = None
 _catalog_lock = threading.Lock()
+notice = ""
 
 
 def get() -> Catalog:
@@ -420,9 +426,15 @@ def get() -> Catalog:
 
 
 def reopen(path: Path) -> Catalog:
+    return adopt(Catalog(path))
+
+
+def adopt(fresh: Catalog) -> Catalog:
+    """Makes an already opened catalog the current one and closes the old. The new one is opened first, so a catalog
+    that cannot be opened (a drive that is read-only or gone) leaves the open one working."""
     global _catalog
     with _catalog_lock:
-        if _catalog is not None:
-            _catalog.close()
-        _catalog = Catalog(path)
-        return _catalog
+        old, _catalog = _catalog, fresh
+    if old is not None and old is not fresh:
+        old.close()
+    return fresh
