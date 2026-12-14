@@ -48,3 +48,13 @@ On Windows use `formlit.bat` with the same commands.
 ## The data folder
 
 `~/Formlit` by default (`FORMLIT_DATA_DIR`). It holds `Catalog/formlit.fldb` (SQLite) with its `Previews/` and `Masks/` beside it, `Presets/`, `Profiles/` (imported .cube and Adobe .xmp looks and .dcp camera profiles, each with a small JSON file for its name), `Plugins/` (publish plug-ins), `Models/` (local AI models, each pinned to its SHA-256) and `Exports/`. File > New Catalog and Open Catalog switch catalogs; each keeps its previews and masks in its own folder.
+
+## External drives
+
+Catalogs, imported copies, exports and the AI models can all live on an external or network drive, on macOS (`/Volumes/[drive]`), Windows (`D:\`, a share) and Linux (`/media/[you]/[drive]`, `/run/media/[you]/[drive]`, `/mnt`). Every folder field has Browse..., the picker lists the plugged-in drives with their names and marks read-only, network, exFAT and FAT ones, and New Folder makes a folder there. Preferences, AI Models, Folder moves the installed models to another folder.
+
+- macOS asks once for access to an external or network drive, in FormLit's name. If it was refused, open System Settings, Privacy and Security, Files and Folders, and turn on Removable Volumes (or Network Volumes) for FormLit; Full Disk Access also works. Run from source, the terminal app is the one asked.
+- An NTFS (Windows-formatted) drive is read-only on a Mac. formlit says so; use APFS or exFAT for a drive that moves between Mac and Windows.
+- A catalog on exFAT, FAT or a network drive uses SQLite's rollback journal instead of the write-ahead log, which those drives do not support reliably. Keep one catalog open by one computer at a time.
+- When a drive comes back under another name or letter (macOS's "T7 1", a new Windows letter), its folders show "Found as [name]" in the Folders panel; Reconnect Drive in the drive's context menu points them at it. If the last catalog's drive is not connected at start, formlit opens its own catalog and says so; connect the drive and use Open Catalog.
+- A source install (`./formlit install`) stops on an exFAT or FAT drive on macOS and Linux, where npm cannot make the symbolic links it needs: keep the formlit folder on the main drive and point catalogs and imports at the external one.
