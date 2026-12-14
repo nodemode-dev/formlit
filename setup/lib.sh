@@ -37,6 +37,26 @@ fl_python() {
   done
   return 1
 }
+# fl_drive_check: stops with a sentence when this copy of formlit sits on a drive a source install cannot work on.
+# exFAT and FAT drives hold no symbolic links, which npm makes in node_modules/.bin on macOS and Linux, and a drive
+# mounted read-only (NTFS on a Mac) takes no install at all. Catalogs, photos and AI models can still live there.
+fl_drive_check() {
+  local py fs ro name
+  py="$(fl_python 2>/dev/null)" || return 0
+  read -r ro fs name <<FL_DRIVE
+$("$py" -c "import sys; sys.path.insert(0, sys.argv[1]); from app.services import drives; v = drives.info(sys.argv[2]); print(int(v['readOnly']), v['filesystem'] or '-', v['name'])" "$FORMLIT_ROOT/backend" "$FORMLIT_ROOT" 2>/dev/null)
+FL_DRIVE
+  [ -n "$fs" ] || return 0
+  if [ "$ro" = 1 ]; then
+    fl_die "this formlit folder is on $name, which is read-only here ($fs), so nothing can be installed into it. Copy the formlit folder to your main drive and install there; catalogs, photos and AI models can still live on $name if it can be written."
+  fi
+  case "$fs" in
+    exfat|msdos|vfat|fat|fat32)
+      if [ "$(fl_os)" != windows ]; then
+        fl_die "this formlit folder is on $name, an ${fs} drive. npm cannot install the window there on macOS or Linux, because ${fs} drives hold no symbolic links. Keep the formlit folder on your main drive (or an APFS, HFS+ or ext4 drive) and point catalogs, imports and the AI models folder at $name from inside formlit."
+      fi ;;
+  esac
+}
 fl_venv() {
   [ -f "$FORMLIT_ROOT/backend/venv/bin/activate" ] || fl_die "engine venv missing, run ./formlit install"
   # shellcheck disable=SC1091

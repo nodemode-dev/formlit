@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
 set -e
 cd "$(dirname "$0")"
+source ../setup/lib.sh
+fl_drive_check
 npm install
