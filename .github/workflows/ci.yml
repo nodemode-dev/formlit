@@ -73,6 +73,8 @@ jobs:
         run: pip install -r backend/requirements.txt -r backend/requirements-test.txt
       - name: Family layers and app tests
         working-directory: backend
+        env:
+          NUMBA_THREADING_LAYER: workqueue
         run: python -m pytest tests -q -p no:cacheprovider
       - name: Third-party notices cover what ships
         run: python setup/notices.py --check
@@ -112,6 +114,8 @@ jobs:
           pip install -r backend/requirements.txt pytest==9.1.1 playwright==1.63.0
           python -m playwright install --with-deps chromium
       - name: Window smoke (F7)
+        env:
+          NUMBA_THREADING_LAYER: workqueue
         run: python -m pytest frontend/tests/window -q -p no:cacheprovider
 
   scripts:

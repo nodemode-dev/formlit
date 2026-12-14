@@ -82,6 +82,14 @@ fn kill_backend(handle: &tauri::AppHandle) {
     }
 }
 
+/// The window's "Restart FormLit" after the engine stopped: ends what is left of the engine, then starts the app again,
+/// which starts a new engine and opens the catalog where it was.
+#[tauri::command]
+fn app_restart(app: tauri::AppHandle) {
+    kill_backend(&app);
+    app.restart();
+}
+
 fn close_splash(handle: &tauri::AppHandle) {
     if let Some(splash) = handle.get_webview_window("splash") {
         let _ = splash.close();
@@ -284,7 +292,7 @@ fn main() {
     #[cfg(target_os = "linux")]
     let builder = builder.manage(desktop_entry::DesktopEntry::default());
     let app = builder
-        .invoke_handler(tauri::generate_handler![reveal::app_ready, desktop_entry_status, desktop_entry_set, ui_scale::ui_scale_get, ui_scale::ui_scale_set])
+        .invoke_handler(tauri::generate_handler![reveal::app_ready, app_restart, desktop_entry_status, desktop_entry_set, ui_scale::ui_scale_get, ui_scale::ui_scale_set])
         .on_page_load(|webview, _| ui_scale::apply(webview))
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())

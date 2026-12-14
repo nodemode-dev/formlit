@@ -49,6 +49,10 @@ On Windows use `formlit.bat` with the same commands.
 
 `~/Formlit` by default (`FORMLIT_DATA_DIR`). It holds `Catalog/formlit.fldb` (SQLite) with its `Previews/` and `Masks/` beside it, `Presets/`, `Profiles/` (imported .cube and Adobe .xmp looks and .dcp camera profiles, each with a small JSON file for its name), `Plugins/` (publish plug-ins), `Models/` (local AI models, each pinned to its SHA-256) and `Exports/`. File > New Catalog and Open Catalog switch catalogs; each keeps its previews and masks in its own folder.
 
+## If the engine stops
+
+FormLit's window talks to its engine, which reads, edits and saves your photos. If the engine stops, a dialog says so; Restart FormLit starts a new one and opens the catalog where it was. Changes saved before the stop are safe in the catalog. To report it, send the two files in the `Logs` folder of the `Formlit` folder in your home folder: `formlit-engine.log` and, when the engine ended on an error, `formlit-engine-crash.log`.
+
 ## External drives
 
 Catalogs, imported copies, exports and the AI models can all live on an external or network drive, on macOS (`/Volumes/[drive]`), Windows (`D:\`, a share) and Linux (`/media/[you]/[drive]`, `/run/media/[you]/[drive]`, `/mnt`). Every folder field has Browse..., the picker lists the plugged-in drives with their names and marks read-only, network, exFAT and FAT ones, and New Folder makes a folder there. Preferences, AI Models, Folder moves the installed models to another folder.

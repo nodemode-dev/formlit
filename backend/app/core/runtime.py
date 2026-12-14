@@ -40,6 +40,30 @@ def start_logging(data: Path) -> Path:
     return path
 
 
+CRASH_NAME = "formlit-engine-crash.log"
+CRASH_BYTES = 1_048_576
+_crash_file: list = []
+
+
+def keep_crashes(folder: Path) -> Path | None:
+    """A native crash (an abort in a compiled library, a segmentation fault) ends the engine before Python can log
+    anything, so the engine log just stops. faulthandler writes every thread's Python stack to this file when that
+    happens, which says what the engine was doing."""
+    import faulthandler
+    import time
+
+    path = folder / CRASH_NAME
+    try:
+        mode = "w" if path.is_file() and path.stat().st_size > CRASH_BYTES else "a"
+        handle = open(path, mode, encoding="utf-8", buffering=1)
+        handle.write(f"\n== engine pid {os.getpid()} started {time.strftime('%Y-%m-%d %H:%M:%S')}; a stack below this line is a crash\n")
+        faulthandler.enable(file=handle, all_threads=True)
+    except (OSError, RuntimeError, ValueError):
+        return None
+    _crash_file.append(handle)
+    return path
+
+
 def stop_logging() -> None:
     for name in LOGGERS:
         logger = logging.getLogger(name)

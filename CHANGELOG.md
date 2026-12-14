@@ -2,6 +2,15 @@
 
 All notable changes to formlit. Versions are `v*.*.*`; each release lists what it added, what it fixed and what is not verified yet.
 
+## v0.60.1 · 2026-12-14
+
+- Fixed: on a Mac, cropping or straightening a photo, or turning on lens correction, could stop the engine, and from then on it stopped each time FormLit opened that photo in Develop. Two previews were drawn at the same moment, and the part that draws a crop's edges and lens corrections was not kept to one at a time, which numba on macOS cannot survive. It is now.
+- Added: when the engine stops, a dialog says so straight away, says the last change may not be saved, and offers Restart FormLit. Before, the only sign was "Engine offline · reconnecting" at the bottom of the window.
+- Added: a crash now leaves a record. `formlit-engine-crash.log` in the `Logs` folder (beside `formlit-engine.log`) keeps what the engine was doing when it ended on an error, and the engine log names the threading layer it runs on.
+- Under the hood: the engine tests and window smoke run on the same threading layer a Mac uses.
+- Checked here: the crash reproduced on 0.60.0 with the Mac's threading layer (overlapping renders of a photo with a rotated crop abort the engine) and gone with the fix; the crash log catching that abort; the engine tests and window smoke on that layer; the window build and the dialog under throttling; `cargo check` of the desktop shell.
+- Not verified: a Mac run, and Restart FormLit in a built app.
+
 ## v0.60.0 · 2026-12-14
 
 - Fixed: formlit works with catalogs, photos, imports, exports and the AI models on external drives on macOS, Windows and Linux. A drive that refuses now says why in a sentence you can act on, instead of an error code: an NTFS drive is read-only on a Mac (use APFS or exFAT), macOS has not given FormLit access (where to turn it on in System Settings), an SD card is locked, a drive is full, a name has characters exFAT does not allow, or the drive is not connected.

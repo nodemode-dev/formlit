@@ -92,6 +92,7 @@ def serve() -> int:
         print(f"formlit cannot use its data folder: {err}", file=sys.stderr)
         return 5
     startup.keep_errors(logs)
+    runtime.keep_crashes(logs)
     log = logging.getLogger("formlit")
     if startup.alone():
         beside = startup.app_beside(Path(sys.executable))
