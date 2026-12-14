@@ -5,6 +5,8 @@ import cv2
 import numpy as np
 from numba import njit, prange
 
+from app.develop import pool
+
 from app.develop.settings import section_enabled
 
 BLANK = (0.18, 0.18, 0.18)
@@ -630,7 +632,8 @@ class Frame:
         cy = np.array([0.5, 0.5, h - 0.5, h - 0.5])
         ox, oy = a[0, 0] * cx + a[0, 1] * cy + a[0, 2], a[1, 0] * cx + a[1, 1] * cy + a[1, 2]
         if not np.all((ox >= -EDGE) & (ox <= self.ow + EDGE) & (oy >= -EDGE) & (oy <= self.oh + EDGE)):
-            _blank_affine(out, np.ascontiguousarray(a[:2].reshape(-1)), self.ow, self.oh, BLANK[0], BLANK[1], BLANK[2])
+            with pool.LOCK:
+                _blank_affine(out, np.ascontiguousarray(a[:2].reshape(-1)), self.ow, self.oh, BLANK[0], BLANK[1], BLANK[2])
         return out
 
     def _sample_warp(self, img: np.ndarray, q: np.ndarray, w: int, h: int) -> np.ndarray:
@@ -650,12 +653,14 @@ class Frame:
         for r0 in range(0, h, band):
             n = min(h, r0 + band) - r0
             part = out[r0:r0 + n]
-            _maps(float(r0), n, a6, h9, geo, self._p, q6, tc, td, mx, my, inside, gain)
+            with pool.LOCK:
+                _maps(float(r0), n, a6, h9, geo, self._p, q6, tc, td, mx, my, inside, gain)
             if tmp is None:
                 cv2.remap(img, mx[0, :n], my[0, :n], cv2.INTER_LINEAR, dst=part, borderMode=cv2.BORDER_REPLICATE)
             else:
                 for c in range(3):
                     cv2.remap(img, mx[c, :n], my[c, :n], cv2.INTER_LINEAR, dst=tmp[:n], borderMode=cv2.BORDER_REPLICATE)
                     part[..., c] = tmp[:n, :, c]
-            _finish(part, inside[:n], gain[:n] if self._vig_on else gain, self._vig_on, BLANK[0], BLANK[1], BLANK[2])
+            with pool.LOCK:
+                _finish(part, inside[:n], gain[:n] if self._vig_on else gain, self._vig_on, BLANK[0], BLANK[1], BLANK[2])
         return out
