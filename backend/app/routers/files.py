@@ -69,40 +69,8 @@ def _roots() -> list[dict]:
     return out + [{**c, "removable": False, "card": True} for c in cameras.roots()]
 
 
-def _user() -> str:
-    try:
-        import getpass
-        return os.environ.get("USER") or getpass.getuser()
-    except (ImportError, KeyError, OSError):
-        return ""
-
-
 def _mounted_volumes() -> list[Path]:
-    """Every drive a person plugged in or mounted: /Volumes on macOS, and on Linux the mount points under /media,
-    /media/[user], /run/media/[user] and /mnt. A folder there that is not a mount point (/media/[user] itself, or an
-    empty /mnt/usb) is not a drive and is left out; on macOS every entry of /Volumes is one."""
-    found: list[Path] = []
-    user = _user()
-    bases = ["/Volumes"] if platform.system() == "Darwin" else ["/media", f"/media/{user}", f"/run/media/{user}", "/mnt"]
-    for base in bases:
-        b = Path(base)
-        try:
-            children = sorted(b.iterdir(), key=lambda c: c.name.lower()) if b.is_dir() else []
-        except OSError:
-            continue
-        for child in children:
-            if child.name.startswith(".") or child.name.startswith("com.apple."):
-                continue
-            try:
-                if not child.is_dir():
-                    continue
-            except OSError:
-                continue
-            if platform.system() != "Darwin" and not os.path.ismount(child):
-                continue
-            if child not in found:
-                found.append(child)
-    return found
+    return [Path(p) for p in drives.plugged()]
 
 
 def _details(path: str) -> dict:

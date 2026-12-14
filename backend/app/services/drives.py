@@ -305,6 +305,69 @@ def check(path: str | Path, write: bool = True) -> dict:
     return out
 
 
+def _user() -> str:
+    try:
+        import getpass
+        return os.environ.get("USER") or getpass.getuser()
+    except (ImportError, KeyError, OSError):
+        return ""
+
+
+def plugged() -> list[str]:
+    """Every drive a person plugged in or mounted. Windows: each drive letter's root. macOS: each entry of /Volumes.
+    Linux: the mount points under /media, /media/[user], /run/media/[user] and /mnt; a folder there that is not a
+    mount point (/media/[user] itself, an empty /mnt/usb) is not a drive."""
+    if os.name == "nt":
+        return [f"{letter}:\\" for letter in windows_letters()]
+    found: list[str] = []
+    user = _user()
+    bases = ["/Volumes"] if SYSTEM == "Darwin" else ["/media", f"/media/{user}", f"/run/media/{user}", "/mnt"]
+    for base in bases:
+        b = Path(base)
+        try:
+            children = sorted(b.iterdir(), key=lambda c: c.name.lower()) if b.is_dir() else []
+        except OSError:
+            continue
+        for child in children:
+            if child.name.startswith(".") or child.name.startswith("com.apple."):
+                continue
+            try:
+                if not child.is_dir():
+                    continue
+            except OSError:
+                continue
+            if SYSTEM != "Darwin" and not os.path.ismount(child):
+                continue
+            if str(child) not in found:
+                found.append(str(child))
+    return found
+
+
+def moved_to(mount: str, folders: list[str]) -> list[str]:
+    """Where an offline drive's folders are now: the plugged-in drives on which every one of them is found at the same
+    place. macOS names a second drive of the same name "T7 1", Windows hands out another letter, Linux mounts under
+    the person's name; the folders keep their places inside the drive."""
+    old = Path(mount)
+    rel = []
+    for f in folders:
+        try:
+            rel.append(Path(f).relative_to(old))
+        except ValueError:
+            return []
+    if not rel:
+        return []
+    out = []
+    for root in plugged():
+        if Path(root) == old:
+            continue
+        try:
+            if all((Path(root) / r).is_dir() for r in rel):
+                out.append(root)
+        except OSError:
+            continue
+    return out
+
+
 def hidden_name(name: str) -> bool:
     """Names a person never means: AppleDouble companions (._photo.CR3) that macOS writes on exFAT and FAT drives,
     and other dot files."""

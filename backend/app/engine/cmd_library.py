@@ -1279,6 +1279,40 @@ def folder_relocate(id: int, path: str) -> dict:
     return {"id": int(id), "path": str(new), "found": _recheck(new)}
 
 
+@command("volume.reconnect", "Reconnect Drive", {"mount": {"type": "string", "description": "where the drive was, as library.tree's volumes give it"},
+                                                  "to": {"type": "string", "description": "where it is now: one of the volume's movedTo, or any folder that holds the same folders"}})
+def volume_reconnect(mount: str, to: str) -> dict:
+    """Points every top folder of a drive that came back under another name or letter at the same place on the new
+    one, in one undoable step: the catalog's paths change, nothing on disk moves."""
+    c = cat()
+    old, new = Path(mount), Path(to.strip().strip('"')).expanduser()
+    if not new.is_dir():
+        from app.services import drives
+        raise CommandError(drives.explain(FileNotFoundError(2, "No such folder", str(new)), new), 404)
+    tops = []
+    for r in c.rows("SELECT id, path FROM folders WHERE parent_id IS NULL"):
+        if _mount(r["path"]) != mount:
+            continue
+        try:
+            tops.append((int(r["id"]), Path(r["path"]), new / Path(r["path"]).relative_to(old)))
+        except ValueError:
+            continue
+    if not tops:
+        raise CommandError(f"No folders of this catalog are on {mount}")
+    here = [t for t in tops if t[2].is_dir()]
+    if not here:
+        raise CommandError(f"None of the folders that were on {mount} are in {new}. Choose the top of the drive they are on now.")
+    for _, _, target in here:
+        other = c.row("SELECT id FROM folders WHERE path=?", (str(target),))
+        if other:
+            raise CommandError(f"{target} is already a folder in this catalog")
+    with c.change("Reconnect Drive") as ch:
+        for fid, was, now in here:
+            _repath(ch, fid, was, now)
+    found = sum(_recheck(now) for _, _, now in here)
+    return {"folders": len(here), "missing": [str(was) for _, was, now in tops if not now.is_dir()], "found": found, "to": str(new)}
+
+
 @command("folder.move", "Move Folder", {"id": {"type": "integer"}, "into": {"type": "integer"}})
 def folder_move(id: int, into: int) -> dict:
     c = cat()
@@ -1379,7 +1413,8 @@ def _volume(mount: str) -> dict:
     if mount in ("/", ""):
         name = "Macintosh HD" if platform.system() == "Darwin" else "File System"
     elif os.name == "nt":
-        name = f"Local Disk ({mount.rstrip(chr(92))})"
+        from app.services import drives
+        name = drives.info(mount)["name"] if os.path.exists(mount) else f"Drive {mount.rstrip(chr(92))}"
     else:
         name = Path(mount).name or mount
     try:
@@ -1429,6 +1464,11 @@ def tree() -> dict:
         if f["parent"] is None:
             f["volume"] = _mount(f["path"])
             volumes.setdefault(f["volume"], _volume(f["volume"]))
+    from app.services import drives
+    for v in volumes.values():
+        if not v["online"]:
+            tops = [f["path"] for f in folders if f["parent"] is None and f.get("volume") == v["mount"]]
+            v["movedTo"] = [{"mount": m, "name": _volume(m)["name"]} for m in drives.moved_to(v["mount"], tops)]
     cols = []
     for r in c.rows("SELECT c.*, (SELECT COUNT(*) FROM collection_photos cp WHERE cp.collection_id=c.id) AS n FROM collections c ORDER BY c.kind='set' DESC, c.name COLLATE NOCASE"):
         item = {"id": int(r["id"]), "name": r["name"], "kind": r["kind"], "parent": r["parent_id"], "count": int(r["n"]), "target": bool(r["target"]),
