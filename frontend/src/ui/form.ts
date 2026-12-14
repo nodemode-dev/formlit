@@ -1,6 +1,7 @@
 import { el, escapeHtml, q, setChecked, setHidden, setText, setValue } from './dom';
+import { folderOf, pickFolder } from './folder-picker';
 
-export type FieldKind = 'select' | 'number' | 'check' | 'color' | 'text' | 'password' | 'range' | 'textarea' | 'seg' | 'note';
+export type FieldKind = 'select' | 'number' | 'check' | 'color' | 'text' | 'password' | 'range' | 'textarea' | 'seg' | 'note' | 'folder';
 
 export interface FieldSpec {
   path: string;
@@ -14,6 +15,8 @@ export interface FieldSpec {
   placeholder?: string;
   show?: (get: (path: string) => unknown) => boolean;
   wide?: boolean;
+  /** For kind 'folder': the folder picker's title and lead; write checks the folder can be written before it is taken. */
+  pick?: { title: string; lead?: string; write?: boolean };
 }
 
 export function getPath(obj: unknown, path: string): unknown {
@@ -102,6 +105,28 @@ export class Form {
         t.addEventListener('change', () => this.set(spec.path, t.value, 'change'));
         input = t;
         break;
+      }
+      case 'folder': {
+        const wrap = el('<div class="fl-form-pick"></div>');
+        const i = el<HTMLInputElement>('<input class="cv-input" type="text" spellcheck="false">');
+        if (spec.placeholder) i.placeholder = spec.placeholder;
+        const b = el<HTMLButtonElement>('<button class="cv-btn" type="button">Browse...</button>');
+        i.addEventListener('input', () => this.set(spec.path, i.value, 'input'));
+        i.addEventListener('change', () => this.set(spec.path, i.value, 'change'));
+        b.addEventListener('click', () => {
+          const now = i.value.trim();
+          const start = now && !/\.fldb$/i.test(now) ? now : now ? folderOf(now) : '';
+          void pickFolder(spec.pick?.title ?? spec.label, spec.pick?.lead ?? '', start, 'Choose', !!spec.pick?.write).then((v) => {
+            if (v === null) return;
+            setValue(i, v);
+            this.set(spec.path, v, 'change');
+          });
+        });
+        wrap.append(i, b);
+        ctl.appendChild(wrap);
+        this.root.appendChild(row);
+        this.rows.push({ spec, row, input: i, optKey: '' });
+        return;
       }
       default: {
         const type = spec.kind === 'number' ? 'number' : spec.kind === 'color' ? 'color' : spec.kind === 'password' ? 'password' : 'text';
