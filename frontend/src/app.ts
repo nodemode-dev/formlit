@@ -5,6 +5,7 @@ import { applyTheme } from './ui/themes';
 import { revealApp, setClass, setDisabled, setTitle } from './ui/dom';
 import { anyDialogOpen } from './ui/dialogs';
 import { openAbout } from './ui/about-dialog';
+import { engineStatus } from './ui/engine-lost';
 import { toast } from './ui/toast';
 import { api, errorText, type Api } from './io/api';
 import { events } from './io/events';
@@ -167,7 +168,7 @@ export class App implements Ctx {
       if (typeof e.reference === 'number') { if (this.current !== 'develop') this.toModule('develop'); showReference(e.reference); }
       if (typeof e.message === 'string' && e.message) toast(e.message);
     });
-    events.onStatus = (on) => this.shell.setGpu(on ? '' : 'Engine offline · reconnecting');
+    events.onStatus = (on) => { this.shell.setGpu(on ? '' : 'Engine offline · reconnecting'); engineStatus(on); };
     events.start();
   }
 
