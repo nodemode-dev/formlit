@@ -18,7 +18,7 @@ PRODUCT = "formlit"
 FILES_BASE = "/api/extensions/files"
 MANAGE_URL = f"formai://extensions?product={PRODUCT}"
 STAYS_WITH_PERSON = {"photo.delete", "folder.remove", "catalog.open", "catalog.create", "agents.respond", "editIn.addApp", "photo.editIn"}
-WINDOW_GROUPS = {"terminal", "claudecode", "chat", "extensions"}
+WINDOW_GROUPS = {"terminal", "claudecode", "chat", "extensions", "providers", "assistant"}
 MAX_PHOTOS = 500
 MAX_SAVE = 200 * 1024 * 1024
 FLAGS = {1: "pick", -1: "reject"}

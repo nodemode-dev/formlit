@@ -18,6 +18,8 @@ DEFAULTS: dict = {
     "claudeFirstMessage": "",
     "agentFolders": [],
     "modelsFolder": "",
+    "providers": {},
+    "assistant": {"enabled": False},
 }
 CHOICES: dict[str, tuple] = {"outsideAgents": ("ask", "allowed", "blocked")}
 _lock = threading.Lock()
