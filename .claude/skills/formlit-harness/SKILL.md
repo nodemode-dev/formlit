@@ -16,6 +16,7 @@ formlit-harness/
   references/
     architecture.md                the system map: engine, commands, catalog, events, pipeline, outputs, window, MCP
     tool-map.md                    each MCP tool, the command behind it and the file that implements it
+    android-providers-menus.md     the Android app, language model providers, the agent dock and the menus and titlebar
   sub-skills/
     harness-director/              intake: which half (use or build), which specialists, the ledger, the gate
     catalog-keeper/                import, folders, collections, keywords, metadata, people, locations
@@ -45,6 +46,7 @@ Start with `sub-skills/harness-director/SUB-SKILL.md` for anything broad. Load a
 | Render code: `backend/app/develop/`, the numba kernel, region renders, camera look, masks evaluation, lens blur | `pipeline-builder` |
 | Window code: `frontend/src/`, a module, a panel, a dialog, the form helper, styles, icons, a flash or a layout jump | `ui-builder` |
 | Versions, commits, the desktop app, the sidecar, CI, the parity score, the hand-back zips | `release-keeper` |
+| The Android app (`android/`, `setup/build_android`, `cv2_lite.py`, `android_guard.py`), language model providers and the Assistant, the agent dock's OpenCode, Ollama, Grok Build and Termux entries, the titlebar and the macOS menu bar | `references/android-providers-menus.md`, then `engine-builder` or `ui-builder` |
 
 ## Laws for every specialist
 
