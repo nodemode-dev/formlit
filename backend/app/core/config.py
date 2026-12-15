@@ -38,6 +38,10 @@ def _ensure(path: Path) -> Path:
     return path
 
 
+def is_android() -> bool:
+    return os.environ.get("FORMLIT_PLATFORM", "") == "android"
+
+
 def resource_dir() -> Path:
     return Path(getattr(sys, "_MEIPASS", str(BACKEND_DIR)))
 

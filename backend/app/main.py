@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.gzip import DEFAULT_EXCLUDED_CONTENT_TYPES
 
 from app import ffmpeg_fetch
-from app.core import agent_key, config, window_key
+from app.core import agent_key, config, keys, window_key
 from app.core.local_guard import LocalGuard
 from app.core.window_key import WindowKeyGuard
 from app.engine import claude_code
@@ -25,6 +25,8 @@ ffmpeg_fetch.start()
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    if not config.is_android():
+        keys.start()
     agent_key.issue(config.data_dir())
     window_key.restore(config.data_dir())
     window_key.announce(os.environ.get("FORMLIT_WINDOW_URL") or config.engine_url())
