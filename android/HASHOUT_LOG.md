@@ -30,9 +30,11 @@ The desktop shell gives the window its key with an initialization script that se
 
 VIEW, SEND and SEND_MULTIPLE take only `content:` URIs; any other scheme is refused with the open-failed message and never read. Each item is copied into `files/formlit/Inbox` under a safe name, stopping at 4 GB (the partial copy is removed and the too-large message shown). Items whose MIME type is not image or video are refused. The window is handed the full paths through `window.__formlitOpen` once it has loaded and adds them to the catalog with `library.import` (`add`, so the inbox copy is the original the catalog points at).
 
-## 5. Files out (MainActivity.download, Files.fetch)
+## 5. Files out (MainActivity.saveFiles, Files.exported, Files.stage, Files.copyToTree, MainActivity.download, Files.fetch)
 
-A link the window offers with `download` is fetched from the engine's own origin only, with the window's cookies, into the app's cache, capped like files in, and handed to Android's save sheet (`ACTION_CREATE_DOCUMENT`); the cache copy is removed afterwards either way. Exports that write to a folder keep writing inside the app's storage.
+Every export leaves through the save sheet, never a browser download. When an export, book, slideshow, web, print, proof or catalog-export task finishes, the window hands the paths it wrote to `FormlitAndroid.saveFiles`. `Files.exported` keeps only existing files inside `filesDir` (canonical paths), so the window cannot make the shell copy anything else out. One file is staged in the cache and offered with `ACTION_CREATE_DOCUMENT` (the cache copy is removed afterwards); several go to a folder the person picks with `ACTION_OPEN_DOCUMENT_TREE`, each created there with `DocumentsContract.createDocument`. The originals stay in the app's storage.
+
+A link the window offers with `download` is fetched from the engine's own origin only, with the window's cookies, into the app's cache, capped like files in, and handed to Android's save sheet (`ACTION_CREATE_DOCUMENT`); the cache copy is removed afterwards either way.
 
 ## 6. FFmpeg in jniLibs (setup/android_binaries.py)
 

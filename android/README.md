@@ -1,6 +1,6 @@
 # formlit for Android
 
-formlit on Android tablets, Samsung DeX, Chromebooks and other large-screen Android devices, and on phones. It is the same window and the same engine as the desktop app, inside a Kotlin shell: the catalog, folders, collections, keywords, metadata, the Library grid and Loupe, Map, publishing and the Assistant work as on a computer. Developing photos does not: it needs OpenCV and numba, which have no Android build (see below).
+formlit on Android tablets, Samsung DeX, Chromebooks and other large-screen Android devices, and on phones. It is the same window and the same engine as the desktop app, inside a Kotlin shell: the catalog, folders, collections, keywords, metadata, the Library grid and Loupe, developing photos, exports, Map, publishing and the Assistant work as on a computer. OpenCV and numba have no Android build, so developing runs on formlit's own numpy and Pillow versions of the OpenCV steps it uses (`backend/app/core/cv2_lite.py`) and on the numpy reference of the develop finish: the result matches the desktop's, more slowly.
 
 ## How it works
 
@@ -17,7 +17,7 @@ formlit on Android tablets, Samsung DeX, Chromebooks and other large-screen Andr
 ## What Android adds
 
 - Open a photo or video from Files, Drive, a mail attachment or any app, or share one or several to formlit. Only `content:` addresses are taken, each copied into `files/formlit/Inbox` up to 4 GB, then added to the catalog.
-- A download the window offers goes through Android's own save sheet.
+- Every export, book, slideshow, web gallery, print file, proof and catalog export leaves through Android's own save sheet: one file to a place you pick, several to a folder you pick. A download the window offers goes the same way.
 - The window knows its form factor: before its first script runs, the app sets `window.__FORM_PLATFORM__ = {os: "android", form, keyboard}`, where form is `desktop` (at least 1024 dp wide with a mouse or touchpad), `tablet` (at least 600 dp) or `phone`, and fires `form-platform` when that changes. The whole menu row (File, Edit, Library, Photo, Metadata, Develop, View, Window, Extensions, Help) shows on every form factor, touch-sized on tablets and phones and scrolling sideways when it does not fit. On a phone the side panels and the module tabs give way to the grid; the modules are in the Window menu.
 - The dock lists the language model providers (Ollama by its address) and the agents Termux has.
 - Other Form apps signed with the same key find the engine through `EngineProvider` (authority `ai.nodemode.formlit.engine`), with its MCP path `/mcp`.
@@ -28,7 +28,7 @@ Claude Code, Codex, OpenCode and Grok Build run on the device inside [Termux](ht
 
 ## Not available on Android
 
-These need packages that have no Android build for Python 3.13, so the Android app does not carry them, and each says "Not available on Android" where it is used (Preferences, Engine lists them on the device): developing photos, previews from raw development, masks, retouching, merges and exports that resize or convert (OpenCV); the compiled develop pipeline (numba); camera raw files (rawpy); HEIC and HEIF photos (pillow-heif); JPEG XL, AVIF and compressed TIFF files (imagecodecs); PDF/X output (pikepdf); the AI models (ONNX Runtime, so the models are not carried either); the terminal and the agent tabs (agents run in Termux instead). formlit renders in its engine on the CPU and has no WebGPU or WebGL path to use instead, so nothing is drawn on the GPU on Android either. Tethered capture, Edit In another program and opening catalogs on external drives are desktop features.
+These need packages that have no Android build for Python 3.13, so the Android app does not carry them, and each says "Not available on Android" where it is used (Preferences, Engine lists them on the device): finding a healing source automatically, Auto Mask edge snapping of brush strokes, and the merges, HDR, panorama and focus stacking (the OpenCV functions the port does not cover); camera raw files (rawpy, whose LibRaw is LGPL or CDDL, so a WebAssembly build in the window is not allowed either); HEIC and HEIF photos (pillow-heif); JPEG XL, AVIF and compressed TIFF files (imagecodecs); PDF/X output (pikepdf); the AI models (ONNX Runtime, so the models are not carried either); the terminal and the agent tabs (agents run in Termux instead). formlit renders in its engine on the CPU and has no WebGPU or WebGL path to use instead, so nothing is drawn on the GPU on Android either; lens correction, masks and retouching run their per-pixel helpers as plain Python there and are the slowest steps. Tethered capture, Edit In another program and opening catalogs on external drives are desktop features.
 
 ## Build
 
