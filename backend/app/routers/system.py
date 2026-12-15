@@ -45,7 +45,7 @@ def capabilities() -> dict:
         "modelsDir": str(config.models_dir()),
         "modelsChosen": str(prefs.load().get("modelsFolder") or ""),
         "home": os.path.expanduser("~"),
-        "android": android_guard.missing() if config.is_android() else [],
+        "android": [*android_guard.slower(), *android_guard.missing()] if config.is_android() else [],
     }
 
 

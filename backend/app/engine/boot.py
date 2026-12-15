@@ -97,7 +97,9 @@ async def start() -> None:
     from app.services import watch, xmpwrite
     watch.restart()
     xmpwrite.start()
-    threading.Thread(target=_warm, name="formlit-kernel", daemon=True).start()
+    from app.core import config
+    if not config.is_android():
+        threading.Thread(target=_warm, name="formlit-kernel", daemon=True).start()
 
 
 async def stop() -> None:
