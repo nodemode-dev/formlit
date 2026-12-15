@@ -55,7 +55,7 @@
  "53": "Palauta",
  "54": "1 kuva lisätty toisesta sovelluksesta",
  "55": "{0} kuvaa lisätty toisesta sovelluksesta",
- "56": "Ei käytettävissä Androidissa: korjauslähteen automaattinen haku, automaattisen maskin reunoihin tarttuminen sivellinvedoissa ja yhdistämiset (HDR, panoraama, tarkennuspinoaminen). Tarvitaan OpenCV, jota ei ole Androidille.",
+ "56": "Ei käytettävissä Androidissa: korjauslähteen automaattinen haku, automaattisen maskin reunoihin tarttuminen sivellinvedoissa ja yhdistämiset (HDR, panoraama, tarkennuspinoaminen) sekä tekoälytyökalut, jotka tarvitsevat OpenCV:n omia rutiineja (kasvot, Poista). Tarvitaan OpenCV, jota ei ole Androidille.",
  "57": "Androidissa kehitysketju toimii numpylla käännetyn numba-koodin sijaan, joten renderöinti kestää kauemmin kuin tietokoneella.",
  "58": "Ei käytettävissä Androidissa: kameran raw-tiedostot. Tarvitaan rawpy, jota ei ole Androidille.",
  "59": "Ei käytettävissä Androidissa: HEIC- ja HEIF-kuvat. Tarvitaan pillow-heif, jota ei ole Androidille.",
@@ -67,5 +67,12 @@
  "65": "salattu tiedosto, avain Android Keystoressa",
  "66": "salattu tiedosto, jonka vain sinä voit lukea, avain käyttäjän asetuskansiossa",
  "67": "Ollama-palvelin vastaa osoitteessa {0}; valitse Ollama kohdassa Asetukset, Palveluntarjoajat käyttääksesi sen malleja.",
- "68": "Androidissa formlit kehittää kuvat omilla numpy- ja Pillow-versioillaan käyttämistään OpenCV-vaiheista, joten renderöinti kestää kauemmin kuin tietokoneella."
+ "68": "Androidissa formlit kehittää kuvat omilla numpy- ja Pillow-versioillaan käyttämistään OpenCV-vaiheista, joten renderöinti kestää kauemmin kuin tietokoneella.",
+ "69": "Androidissa formlit ajaa tekoälymallinsa ikkunassaan onnxruntime-webillä, näytönohjaimella kun WebView tarjoaa WebGPU:n ja muuten suorittimella.",
+ "70": "Ei käytettävissä ilman ikkunaa: Androidissa formlit ajaa tekoälymallinsa ikkunassaan, eikä mikään formlit-ikkuna vastannut. Avaa formlit tällä laitteella, pidä se edessä ja yritä uudelleen.",
+ "71": "Ikkuna ei saanut mallia valmiiksi {0} minuutissa.",
+ "72": "Ikkuna ei voinut ajaa kohdetta {0}: {1}",
+ "73": "syytä ei annettu",
+ "74": "Ikkuna ajaa float32-, int64-, int32-, uint8- ja bool-syötteitä, ei tyyppiä {0}.",
+ "75": "Ikkunan lähettämät tulokset eivät vastaa tyyppejään ja muotojaan."
 }

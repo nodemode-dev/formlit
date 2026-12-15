@@ -55,7 +55,7 @@
  "53": "Visszaállítás",
  "54": "1 fotó hozzáadva egy másik alkalmazásból",
  "55": "{0} fotó hozzáadva egy másik alkalmazásból",
- "56": "Androidon nem érhető el: javítási forrás automatikus keresése, az Automatikus maszk élekhez igazítása ecsetvonásoknál és az egyesítések (HDR, panoráma, fókuszhalmozás). Ehhez OpenCV kell, amely Androidra nem létezik.",
+ "56": "Androidon nem érhető el: javítási forrás automatikus keresése, az Automatikus maszk élekhez igazítása ecsetvonásoknál és az egyesítések (HDR, panoráma, fókuszhalmozás), valamint az OpenCV saját rutinjait igénylő MI-eszközök (arcok, Eltávolítás). Ehhez OpenCV kell, amely Androidra nem létezik.",
  "57": "Androidon az előhívási folyamat numpyval fut lefordított numba-kód helyett, így a renderelés tovább tart, mint számítógépen.",
  "58": "Androidon nem érhető el: fényképezőgépek raw fájljai. Ehhez rawpy kell, amely Androidra nem létezik.",
  "59": "Androidon nem érhető el: HEIC és HEIF fotók. Ehhez pillow-heif kell, amely Androidra nem létezik.",
@@ -67,5 +67,12 @@
  "65": "titkosított fájl, a kulcsa az Android Keystore-ban",
  "66": "csak Ön által olvasható titkosított fájl, a kulcsa a felhasználó konfigurációs mappájában",
  "67": "Egy Ollama-kiszolgáló válaszol itt: {0}; a modelljei használatához válassza az Ollamát a Beállítások, Szolgáltatók részben.",
- "68": "Androidon a formlit a használt OpenCV-lépések saját numpy- és Pillow-változataival hívja elő a fotókat, így a renderelés tovább tart, mint számítógépen."
+ "68": "Androidon a formlit a használt OpenCV-lépések saját numpy- és Pillow-változataival hívja elő a fotókat, így a renderelés tovább tart, mint számítógépen.",
+ "69": "Androidon a formlit az MI-modelljeit az ablakában futtatja onnxruntime-webbel, a GPU-n, ha a WebView kínál WebGPU-t, egyébként a CPU-n.",
+ "70": "Az ablak nélkül nem érhető el: Androidon a formlit az MI-modelljeit az ablakában futtatja, és egyetlen formlit-ablak sem válaszolt. Nyissa meg a formlitet ezen az eszközön, tartsa előtérben, és próbálja újra.",
+ "71": "Az ablak {0} percen belül nem fejezte be a modellt.",
+ "72": "Az ablak nem tudta futtatni ezt: {0}: {1}",
+ "73": "nincs megadott ok",
+ "74": "Az ablak float32, int64, int32, uint8 és bool bemeneteket futtat, {0} típusút nem.",
+ "75": "Az ablak által küldött kimenetek nem egyeznek a típusukkal és alakjukkal."
 }

@@ -55,7 +55,7 @@
  "53": "Wiederherstellen",
  "54": "1 Foto aus einer anderen App hinzugefügt",
  "55": "{0} Fotos aus einer anderen App hinzugefügt",
- "56": "Unter Android nicht verfügbar: automatische Suche einer Reparaturquelle, Kantenfang von Auto-Maske bei Pinselstrichen und die Zusammenführungen (HDR, Panorama, Fokus-Stacking). Dafür wird OpenCV benötigt, das es für Android nicht gibt.",
+ "56": "Unter Android nicht verfügbar: automatische Suche einer Reparaturquelle, Kantenfang von Auto-Maske bei Pinselstrichen und die Zusammenführungen (HDR, Panorama, Fokus-Stacking) sowie die KI-Werkzeuge, die OpenCVs eigene Routinen brauchen (Gesichter, Entfernen). Dafür wird OpenCV benötigt, das es für Android nicht gibt.",
  "57": "Unter Android läuft die Entwicklungs-Pipeline mit numpy statt mit kompiliertem numba-Code, daher dauert das Rendern länger als auf einem Computer.",
  "58": "Unter Android nicht verfügbar: Kamera-Raw-Dateien. Dafür wird rawpy benötigt, das es für Android nicht gibt.",
  "59": "Unter Android nicht verfügbar: HEIC- und HEIF-Fotos. Dafür wird pillow-heif benötigt, das es für Android nicht gibt.",
@@ -67,5 +67,12 @@
  "65": "verschlüsselte Datei, ihr Schlüssel im Android Keystore",
  "66": "verschlüsselte Datei, nur für Sie lesbar, ihr Schlüssel im Benutzer-Konfigurationsordner",
  "67": "Ein Ollama-Server antwortet unter {0}; wählen Sie Ollama unter Einstellungen, Anbieter, um seine Modelle zu verwenden.",
- "68": "Unter Android entwickelt formlit Fotos mit eigenen numpy- und Pillow-Fassungen der OpenCV-Schritte, die es verwendet, daher dauert das Rendern länger als auf einem Computer."
+ "68": "Unter Android entwickelt formlit Fotos mit eigenen numpy- und Pillow-Fassungen der OpenCV-Schritte, die es verwendet, daher dauert das Rendern länger als auf einem Computer.",
+ "69": "Unter Android führt formlit seine KI-Modelle in seinem Fenster mit onnxruntime-web aus, auf der GPU, wo das WebView WebGPU bietet, sonst auf der CPU.",
+ "70": "Ohne das Fenster nicht verfügbar: Unter Android führt formlit seine KI-Modelle in seinem Fenster aus, und kein formlit-Fenster hat geantwortet. Öffnen Sie formlit auf diesem Gerät, lassen Sie es im Vordergrund und versuchen Sie es erneut.",
+ "71": "Das Fenster hat das Modell nicht innerhalb von {0} Minuten fertiggestellt.",
+ "72": "Das Fenster konnte {0} nicht ausführen: {1}",
+ "73": "kein Grund angegeben",
+ "74": "Das Fenster verarbeitet Eingaben vom Typ float32, int64, int32, uint8 und bool, nicht {0}.",
+ "75": "Die vom Fenster gesendeten Ausgaben passen nicht zu ihren Typen und Formen."
 }

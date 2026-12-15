@@ -55,7 +55,7 @@
  "53": "Restaurar",
  "54": "Se ha añadido 1 foto desde otra aplicación",
  "55": "Se han añadido {0} fotos desde otra aplicación",
- "56": "No disponible en Android: buscar automáticamente un origen para reparar, el ajuste a bordes de Máscara automática en los trazos de pincel y las combinaciones (HDR, panorámica, apilado de enfoque). Necesita OpenCV, que no tiene versión para Android.",
+ "56": "No disponible en Android: buscar automáticamente un origen para reparar, el ajuste a bordes de Máscara automática en los trazos de pincel y las combinaciones (HDR, panorámica, apilado de enfoque) y las herramientas de IA que necesitan rutinas propias de OpenCV (caras, Quitar). Necesita OpenCV, que no tiene versión para Android.",
  "57": "En Android, el proceso de revelado funciona con numpy en lugar de código numba compilado, así que el renderizado tarda más que en un ordenador.",
  "58": "No disponible en Android: archivos raw de cámara. Necesita rawpy, que no tiene versión para Android.",
  "59": "No disponible en Android: fotos HEIC y HEIF. Necesita pillow-heif, que no tiene versión para Android.",
@@ -67,5 +67,12 @@
  "65": "archivo cifrado, con su clave en el almacén de claves de Android",
  "66": "archivo cifrado que solo tú puedes leer, con su clave en la carpeta de configuración del usuario",
  "67": "Hay un servidor de Ollama que responde en {0}; elige Ollama en Preferencias, Proveedores para usar sus modelos.",
- "68": "En Android, formlit revela las fotos con sus propias versiones en numpy y Pillow de los pasos de OpenCV que usa, así que el renderizado tarda más que en un ordenador."
+ "68": "En Android, formlit revela las fotos con sus propias versiones en numpy y Pillow de los pasos de OpenCV que usa, así que el renderizado tarda más que en un ordenador.",
+ "69": "En Android, formlit ejecuta sus modelos de IA en su ventana con onnxruntime-web, en la GPU cuando el WebView ofrece WebGPU y si no en la CPU.",
+ "70": "No disponible sin la ventana: en Android, formlit ejecuta sus modelos de IA en su ventana y ninguna ventana de formlit ha respondido. Abre formlit en este dispositivo, mantenlo en primer plano y vuelve a intentarlo.",
+ "71": "La ventana no ha terminado el modelo en {0} minutos.",
+ "72": "La ventana no ha podido ejecutar {0}: {1}",
+ "73": "sin motivo indicado",
+ "74": "La ventana ejecuta entradas float32, int64, int32, uint8 y bool, no {0}.",
+ "75": "Las salidas que ha enviado la ventana no coinciden con sus tipos y formas."
 }

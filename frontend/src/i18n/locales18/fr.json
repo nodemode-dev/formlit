@@ -55,7 +55,7 @@
  "53": "Restaurer",
  "54": "1 photo ajoutée depuis une autre application",
  "55": "{0} photos ajoutées depuis une autre application",
- "56": "Non disponible sur Android : la recherche automatique d'une source de correction, l'accroche aux contours du Masque auto pour les coups de pinceau et les fusions (HDR, panorama, empilement de mise au point). Il faut OpenCV, qui n'existe pas pour Android.",
+ "56": "Non disponible sur Android : la recherche automatique d'une source de correction, l'accroche aux contours du Masque auto pour les coups de pinceau et les fusions (HDR, panorama, empilement de mise au point) et les outils d'IA qui ont besoin des routines propres d'OpenCV (visages, Supprimer). Il faut OpenCV, qui n'existe pas pour Android.",
  "57": "Sur Android, la chaîne de développement tourne en numpy au lieu du code numba compilé, donc le rendu prend plus de temps que sur un ordinateur.",
  "58": "Non disponible sur Android : fichiers raw d'appareil photo. Il faut rawpy, qui n'existe pas pour Android.",
  "59": "Non disponible sur Android : photos HEIC et HEIF. Il faut pillow-heif, qui n'existe pas pour Android.",
@@ -67,5 +67,12 @@
  "65": "fichier chiffré, sa clé dans le Keystore Android",
  "66": "fichier chiffré lisible par vous seul, sa clé dans le dossier de configuration de l'utilisateur",
  "67": "Un serveur Ollama répond à {0} ; choisissez Ollama dans Préférences, Fournisseurs pour utiliser ses modèles.",
- "68": "Sur Android, formlit développe les photos avec ses propres versions numpy et Pillow des étapes OpenCV qu'il utilise, donc le rendu prend plus de temps que sur un ordinateur."
+ "68": "Sur Android, formlit développe les photos avec ses propres versions numpy et Pillow des étapes OpenCV qu'il utilise, donc le rendu prend plus de temps que sur un ordinateur.",
+ "69": "Sur Android, formlit exécute ses modèles d'IA dans sa fenêtre avec onnxruntime-web, sur le GPU quand la WebView propose WebGPU et sinon sur le CPU.",
+ "70": "Indisponible sans la fenêtre : sur Android, formlit exécute ses modèles d'IA dans sa fenêtre, et aucune fenêtre formlit n'a répondu. Ouvrez formlit sur cet appareil, gardez-le au premier plan et réessayez.",
+ "71": "La fenêtre n'a pas terminé le modèle en {0} minutes.",
+ "72": "La fenêtre n'a pas pu exécuter {0} : {1}",
+ "73": "aucune raison donnée",
+ "74": "La fenêtre exécute des entrées float32, int64, int32, uint8 et bool, pas {0}.",
+ "75": "Les sorties envoyées par la fenêtre ne correspondent pas à leurs types et formes."
 }

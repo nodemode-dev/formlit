@@ -55,7 +55,7 @@
  "53": "还原",
  "54": "已从其他应用添加 1 张照片",
  "55": "已从其他应用添加 {0} 张照片",
- "56": "Android 上不可用：自动查找修复来源、画笔描边时自动蒙版的边缘吸附，以及合并（HDR、全景、焦点堆栈）。这需要 OpenCV，而它没有 Android 版本。",
+ "56": "Android 上不可用：自动查找修复来源、画笔描边时自动蒙版的边缘吸附，合并（HDR、全景、焦点堆栈），以及需要 OpenCV 自身例程的 AI 工具（人脸、移除）。这需要 OpenCV，而它没有 Android 版本。",
  "57": "在 Android 上，冲印流程以 numpy 运行而非编译后的 numba 代码，因此渲染比在电脑上慢。",
  "58": "Android 上不可用：相机 raw 文件。这需要 rawpy，而它没有 Android 版本。",
  "59": "Android 上不可用：HEIC 和 HEIF 照片。这需要 pillow-heif，而它没有 Android 版本。",
@@ -67,5 +67,12 @@
  "65": "加密文件，其密钥在 Android Keystore 中",
  "66": "只有你能读取的加密文件，其密钥在用户配置文件夹中",
  "67": "{0} 上有 Ollama 服务器响应；请在“首选项，提供方”中选择 Ollama 以使用其模型。",
- "68": "在 Android 上，formlit 用自己以 numpy 和 Pillow 编写的 OpenCV 步骤冲印照片，因此渲染比在电脑上慢。"
+ "68": "在 Android 上，formlit 用自己以 numpy 和 Pillow 编写的 OpenCV 步骤冲印照片，因此渲染比在电脑上慢。",
+ "69": "在 Android 上，formlit 在其窗口中用 onnxruntime-web 运行 AI 模型：WebView 支持 WebGPU 时在 GPU 上，否则在 CPU 上。",
+ "70": "没有窗口时不可用：在 Android 上，formlit 在其窗口中运行 AI 模型，但没有 formlit 窗口响应。请在此设备上打开 formlit，保持在前台，然后重试。",
+ "71": "窗口未在 {0} 分钟内完成模型。",
+ "72": "窗口无法运行 {0}：{1}",
+ "73": "未给出原因",
+ "74": "窗口可运行 float32、int64、int32、uint8 和 bool 输入，不能运行 {0}。",
+ "75": "窗口发送的输出与其类型和形状不符。"
 }

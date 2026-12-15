@@ -55,7 +55,7 @@
  "53": "Khôi phục",
  "54": "Đã thêm 1 ảnh từ ứng dụng khác",
  "55": "Đã thêm {0} ảnh từ ứng dụng khác",
- "56": "Không có trên Android: tự động tìm nguồn để sửa, bám mép của Mặt nạ tự động khi vẽ bằng cọ, và các phép ghép ảnh (HDR, toàn cảnh, xếp chồng lấy nét). Cần OpenCV, vốn không có bản cho Android.",
+ "56": "Không có trên Android: tự động tìm nguồn để sửa, bám mép của Mặt nạ tự động khi vẽ bằng cọ, và các phép ghép ảnh (HDR, toàn cảnh, xếp chồng lấy nét) và các công cụ AI cần thủ tục riêng của OpenCV (khuôn mặt, Xóa). Cần OpenCV, vốn không có bản cho Android.",
  "57": "Trên Android, quy trình xử lý chạy bằng numpy thay vì mã numba đã biên dịch, nên kết xuất lâu hơn trên máy tính.",
  "58": "Không có trên Android: tệp raw của máy ảnh. Cần rawpy, vốn không có bản cho Android.",
  "59": "Không có trên Android: ảnh HEIC và HEIF. Cần pillow-heif, vốn không có bản cho Android.",
@@ -67,5 +67,12 @@
  "65": "tệp được mã hóa, khóa nằm trong Android Keystore",
  "66": "tệp được mã hóa chỉ bạn đọc được, khóa nằm trong thư mục cấu hình của người dùng",
  "67": "Có máy chủ Ollama trả lời tại {0}; chọn Ollama trong Tùy chọn, Nhà cung cấp để dùng các mô hình của nó.",
- "68": "Trên Android, formlit xử lý ảnh bằng các phiên bản numpy và Pillow riêng của những bước OpenCV mà nó dùng, nên kết xuất lâu hơn trên máy tính."
+ "68": "Trên Android, formlit xử lý ảnh bằng các phiên bản numpy và Pillow riêng của những bước OpenCV mà nó dùng, nên kết xuất lâu hơn trên máy tính.",
+ "69": "Trên Android, formlit chạy các mô hình AI trong cửa sổ của nó bằng onnxruntime-web, trên GPU khi WebView hỗ trợ WebGPU, nếu không thì trên CPU.",
+ "70": "Không dùng được khi không có cửa sổ: trên Android, formlit chạy các mô hình AI trong cửa sổ của nó, và không có cửa sổ formlit nào trả lời. Hãy mở formlit trên thiết bị này, giữ nó ở phía trước rồi thử lại.",
+ "71": "Cửa sổ không chạy xong mô hình trong {0} phút.",
+ "72": "Cửa sổ không thể chạy {0}: {1}",
+ "73": "không nêu lý do",
+ "74": "Cửa sổ chạy đầu vào float32, int64, int32, uint8 và bool, không chạy {0}.",
+ "75": "Các đầu ra cửa sổ gửi về không khớp với kiểu và hình dạng của chúng."
 }

@@ -55,7 +55,7 @@
  "53": "Obnovit",
  "54": "Přidána 1 fotka z jiné aplikace",
  "55": "Přidáno fotek z jiné aplikace: {0}",
- "56": "Na Androidu není k dispozici: automatické hledání zdroje pro opravu, přichytávání Automatické masky k okrajům u tahů štětcem a slučování (HDR, panoráma, skládání ostrosti). Vyžaduje OpenCV, který pro Android neexistuje.",
+ "56": "Na Androidu není k dispozici: automatické hledání zdroje pro opravu, přichytávání Automatické masky k okrajům u tahů štětcem a slučování (HDR, panoráma, skládání ostrosti) a nástroje AI, které potřebují vlastní rutiny OpenCV (tváře, Odstranit). Vyžaduje OpenCV, který pro Android neexistuje.",
  "57": "Na Androidu běží řetězec vyvolávání v numpy místo kompilovaného kódu numba, takže vykreslování trvá déle než na počítači.",
  "58": "Na Androidu není k dispozici: soubory raw z fotoaparátů. Vyžaduje rawpy, který pro Android neexistuje.",
  "59": "Na Androidu není k dispozici: fotky HEIC a HEIF. Vyžaduje pillow-heif, který pro Android neexistuje.",
@@ -67,5 +67,12 @@
  "65": "šifrovaný soubor, jeho klíč v úložišti klíčů Androidu",
  "66": "šifrovaný soubor, který můžete číst jen vy, jeho klíč ve složce s nastavením uživatele",
  "67": "Na adrese {0} odpovídá server Ollama; vyberte Ollama v Předvolby, Poskytovatelé a používejte jeho modely.",
- "68": "Na Androidu vyvolává formlit fotky vlastními verzemi použitých kroků OpenCV v numpy a Pillow, takže vykreslování trvá déle než na počítači."
+ "68": "Na Androidu vyvolává formlit fotky vlastními verzemi použitých kroků OpenCV v numpy a Pillow, takže vykreslování trvá déle než na počítači.",
+ "69": "Na Androidu spouští formlit své modely AI ve svém okně pomocí onnxruntime-web, na GPU, kde WebView nabízí WebGPU, jinak na CPU.",
+ "70": "Bez okna není k dispozici: na Androidu spouští formlit své modely AI ve svém okně a žádné okno formlit neodpovědělo. Otevřete formlit na tomto zařízení, nechte ho v popředí a zkuste to znovu.",
+ "71": "Okno nedokončilo model do {0} minut.",
+ "72": "Okno nemohlo spustit {0}: {1}",
+ "73": "bez uvedení důvodu",
+ "74": "Okno zpracovává vstupy float32, int64, int32, uint8 a bool, ne {0}.",
+ "75": "Výstupy odeslané oknem neodpovídají svým typům a tvarům."
 }

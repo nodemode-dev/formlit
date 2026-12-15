@@ -55,7 +55,7 @@
  "53": "Återställ",
  "54": "1 foto har lagts till från en annan app",
  "55": "{0} foton har lagts till från en annan app",
- "56": "Inte tillgängligt på Android: automatisk sökning efter en källa att laga med, kantfångst för Automask vid penseldrag och sammanslagningarna (HDR, panorama, fokusstapling). Det kräver OpenCV, som inte finns för Android.",
+ "56": "Inte tillgängligt på Android: automatisk sökning efter en källa att laga med, kantfångst för Automask vid penseldrag och sammanslagningarna (HDR, panorama, fokusstapling) och de AI-verktyg som behöver OpenCV:s egna rutiner (ansikten, Ta bort). Det kräver OpenCV, som inte finns för Android.",
  "57": "På Android körs framkallningskedjan som numpy i stället för kompilerad numba-kod, så rendering tar längre tid än på en dator.",
  "58": "Inte tillgängligt på Android: raw-filer från kameror. Det kräver rawpy, som inte finns för Android.",
  "59": "Inte tillgängligt på Android: HEIC- och HEIF-foton. Det kräver pillow-heif, som inte finns för Android.",
@@ -67,5 +67,12 @@
  "65": "krypterad fil, nyckeln i Android Keystore",
  "66": "krypterad fil som bara du kan läsa, nyckeln i användarens konfigurationsmapp",
  "67": "En Ollama-server svarar på {0}; välj Ollama under Inställningar, Leverantörer för att använda dess modeller.",
- "68": "På Android framkallar formlit foton med egna numpy- och Pillow-versioner av de OpenCV-steg det använder, så rendering tar längre tid än på en dator."
+ "68": "På Android framkallar formlit foton med egna numpy- och Pillow-versioner av de OpenCV-steg det använder, så rendering tar längre tid än på en dator.",
+ "69": "På Android kör formlit sina AI-modeller i sitt fönster med onnxruntime-web, på GPU:n där WebView erbjuder WebGPU och annars på CPU:n.",
+ "70": "Inte tillgängligt utan fönstret: på Android kör formlit sina AI-modeller i sitt fönster, och inget formlit-fönster svarade. Öppna formlit på den här enheten, håll det i förgrunden och försök igen.",
+ "71": "Fönstret blev inte klart med modellen inom {0} minuter.",
+ "72": "Fönstret kunde inte köra {0}: {1}",
+ "73": "ingen orsak angiven",
+ "74": "Fönstret kör indata av typen float32, int64, int32, uint8 och bool, inte {0}.",
+ "75": "Utdata som fönstret skickade stämmer inte med sina typer och former."
 }

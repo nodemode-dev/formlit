@@ -55,7 +55,7 @@
 "Restore",
 "Added 1 photo from another app",
 "Added {0} photos from another app",
-"Not available on Android: finding a healing source automatically, Auto Mask edge snapping of brush strokes, and the merges (HDR, panorama, focus stacking). It needs OpenCV, which has no Android build.",
+"Not available on Android: finding a healing source automatically, Auto Mask edge snapping of brush strokes, the merges (HDR, panorama, focus stacking) and the AI tools that need OpenCV's own routines (faces, Remove). It needs OpenCV, which has no Android build.",
 "On Android, the develop pipeline runs as numpy instead of compiled numba code, so renders take longer than on a computer.",
 "Not available on Android: camera raw files. It needs rawpy, which has no Android build.",
 "Not available on Android: HEIC and HEIF photos. It needs pillow-heif, which has no Android build.",
@@ -67,5 +67,12 @@
 "encrypted file, its key in the Android Keystore",
 "encrypted file readable only by you, its key in the user config folder",
 "An Ollama server answers at {0}; choose Ollama in Preferences, Providers to use its models.",
-"On Android, formlit develops photos with its own numpy and Pillow versions of the OpenCV steps it uses, so renders take longer than on a computer."
+"On Android, formlit develops photos with its own numpy and Pillow versions of the OpenCV steps it uses, so renders take longer than on a computer.",
+"On Android, formlit runs its AI models in its window with onnxruntime-web, on the GPU where the WebView offers WebGPU and otherwise on the CPU.",
+"Not available without the window: on Android formlit runs its AI models in its window, and no formlit window answered. Open formlit on this device, keep it in front, and try again.",
+"The window did not finish the model in {0} minutes.",
+"The window could not run {0}: {1}",
+"no reason given",
+"The window runs float32, int64, int32, uint8 and bool inputs, not {0}.",
+"The outputs the window sent do not match their types and shapes."
 ]

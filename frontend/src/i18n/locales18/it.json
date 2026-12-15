@@ -55,7 +55,7 @@
  "53": "Ripristina",
  "54": "Aggiunta 1 foto da un'altra app",
  "55": "Aggiunte {0} foto da un'altra app",
- "56": "Non disponibile su Android: la ricerca automatica di una sorgente per la correzione, l'aggancio ai bordi di Maschera automatica nei tratti di pennello e le unioni (HDR, panorama, focus stacking). Serve OpenCV, che non esiste per Android.",
+ "56": "Non disponibile su Android: la ricerca automatica di una sorgente per la correzione, l'aggancio ai bordi di Maschera automatica nei tratti di pennello e le unioni (HDR, panorama, focus stacking) e gli strumenti di IA che richiedono routine proprie di OpenCV (volti, Rimuovi). Serve OpenCV, che non esiste per Android.",
  "57": "Su Android la pipeline di sviluppo gira con numpy invece che con codice numba compilato, quindi il rendering richiede più tempo che su un computer.",
  "58": "Non disponibile su Android: file raw della fotocamera. Serve rawpy, che non esiste per Android.",
  "59": "Non disponibile su Android: foto HEIC e HEIF. Serve pillow-heif, che non esiste per Android.",
@@ -67,5 +67,12 @@
  "65": "file cifrato, con la chiave nel Keystore di Android",
  "66": "file cifrato leggibile solo da te, con la chiave nella cartella di configurazione dell'utente",
  "67": "Un server Ollama risponde a {0}; scegli Ollama in Preferenze, Fornitori per usarne i modelli.",
- "68": "Su Android formlit sviluppa le foto con proprie versioni in numpy e Pillow dei passaggi OpenCV che usa, quindi il rendering richiede più tempo che su un computer."
+ "68": "Su Android formlit sviluppa le foto con proprie versioni in numpy e Pillow dei passaggi OpenCV che usa, quindi il rendering richiede più tempo che su un computer.",
+ "69": "Su Android formlit esegue i suoi modelli di IA nella sua finestra con onnxruntime-web, sulla GPU dove il WebView offre WebGPU e altrimenti sulla CPU.",
+ "70": "Non disponibile senza la finestra: su Android formlit esegue i suoi modelli di IA nella sua finestra e nessuna finestra di formlit ha risposto. Apri formlit su questo dispositivo, tienilo in primo piano e riprova.",
+ "71": "La finestra non ha completato il modello entro {0} minuti.",
+ "72": "La finestra non ha potuto eseguire {0}: {1}",
+ "73": "nessun motivo indicato",
+ "74": "La finestra esegue input float32, int64, int32, uint8 e bool, non {0}.",
+ "75": "Gli output inviati dalla finestra non corrispondono ai loro tipi e forme."
 }

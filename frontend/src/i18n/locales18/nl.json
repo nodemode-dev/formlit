@@ -55,7 +55,7 @@
  "53": "Herstellen",
  "54": "1 foto uit een andere app toegevoegd",
  "55": "{0} foto's uit een andere app toegevoegd",
- "56": "Niet beschikbaar op Android: automatisch een bron voor herstellen zoeken, het vastklikken op randen van Automatisch masker bij penseelstreken, en de samenvoegingen (HDR, panorama, focus stacking). Dit heeft OpenCV nodig, dat er niet voor Android is.",
+ "56": "Niet beschikbaar op Android: automatisch een bron voor herstellen zoeken, het vastklikken op randen van Automatisch masker bij penseelstreken, en de samenvoegingen (HDR, panorama, focus stacking) en de AI-hulpmiddelen die OpenCV's eigen routines nodig hebben (gezichten, Verwijderen). Dit heeft OpenCV nodig, dat er niet voor Android is.",
  "57": "Op Android draait de ontwikkelpijplijn als numpy in plaats van gecompileerde numba-code, dus renderen duurt langer dan op een computer.",
  "58": "Niet beschikbaar op Android: raw-bestanden van camera's. Dit heeft rawpy nodig, dat er niet voor Android is.",
  "59": "Niet beschikbaar op Android: HEIC- en HEIF-foto's. Dit heeft pillow-heif nodig, dat er niet voor Android is.",
@@ -67,5 +67,12 @@
  "65": "versleuteld bestand, de sleutel in de Android Keystore",
  "66": "versleuteld bestand dat alleen jij kunt lezen, de sleutel in de configuratiemap van de gebruiker",
  "67": "Er antwoordt een Ollama-server op {0}; kies Ollama in Voorkeuren, Aanbieders om de modellen ervan te gebruiken.",
- "68": "Op Android ontwikkelt formlit foto's met eigen numpy- en Pillow-versies van de OpenCV-stappen die het gebruikt, dus renderen duurt langer dan op een computer."
+ "68": "Op Android ontwikkelt formlit foto's met eigen numpy- en Pillow-versies van de OpenCV-stappen die het gebruikt, dus renderen duurt langer dan op een computer.",
+ "69": "Op Android draait formlit zijn AI-modellen in zijn venster met onnxruntime-web, op de GPU waar de WebView WebGPU biedt en anders op de CPU.",
+ "70": "Niet beschikbaar zonder het venster: op Android draait formlit zijn AI-modellen in zijn venster, en geen formlit-venster gaf antwoord. Open formlit op dit apparaat, houd het op de voorgrond en probeer het opnieuw.",
+ "71": "Het venster heeft het model niet binnen {0} minuten voltooid.",
+ "72": "Het venster kon {0} niet uitvoeren: {1}",
+ "73": "geen reden opgegeven",
+ "74": "Het venster verwerkt invoer van het type float32, int64, int32, uint8 en bool, niet {0}.",
+ "75": "De uitvoer die het venster stuurde, past niet bij de typen en vormen ervan."
 }

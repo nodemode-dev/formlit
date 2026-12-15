@@ -55,7 +55,7 @@
  "53": "Pulihkan",
  "54": "1 foto ditambahkan dari aplikasi lain",
  "55": "{0} foto ditambahkan dari aplikasi lain",
- "56": "Tidak tersedia di Android: mencari sumber perbaikan secara otomatis, penempelan ke tepi dari Mask Otomatis pada sapuan kuas, dan penggabungan (HDR, panorama, penumpukan fokus). Memerlukan OpenCV, yang tidak tersedia untuk Android.",
+ "56": "Tidak tersedia di Android: mencari sumber perbaikan secara otomatis, penempelan ke tepi dari Mask Otomatis pada sapuan kuas, dan penggabungan (HDR, panorama, penumpukan fokus), serta alat AI yang memerlukan rutin OpenCV sendiri (wajah, Hapus). Memerlukan OpenCV, yang tidak tersedia untuk Android.",
  "57": "Di Android, alur pencucian berjalan dengan numpy, bukan kode numba yang dikompilasi, sehingga render lebih lama daripada di komputer.",
  "58": "Tidak tersedia di Android: file raw kamera. Memerlukan rawpy, yang tidak tersedia untuk Android.",
  "59": "Tidak tersedia di Android: foto HEIC dan HEIF. Memerlukan pillow-heif, yang tidak tersedia untuk Android.",
@@ -67,5 +67,12 @@
  "65": "file terenkripsi, kuncinya di Android Keystore",
  "66": "file terenkripsi yang hanya dapat Anda baca, kuncinya di folder konfigurasi pengguna",
  "67": "Server Ollama menjawab di {0}; pilih Ollama di Preferensi, Penyedia untuk memakai modelnya.",
- "68": "Di Android, formlit mencuci foto dengan versi numpy dan Pillow miliknya sendiri dari langkah OpenCV yang dipakainya, sehingga render lebih lama daripada di komputer."
+ "68": "Di Android, formlit mencuci foto dengan versi numpy dan Pillow miliknya sendiri dari langkah OpenCV yang dipakainya, sehingga render lebih lama daripada di komputer.",
+ "69": "Di Android, formlit menjalankan model AI-nya di jendelanya dengan onnxruntime-web, di GPU jika WebView menyediakan WebGPU dan di CPU jika tidak.",
+ "70": "Tidak tersedia tanpa jendela: di Android, formlit menjalankan model AI-nya di jendelanya, dan tidak ada jendela formlit yang menjawab. Buka formlit di perangkat ini, biarkan di depan, lalu coba lagi.",
+ "71": "Jendela tidak menyelesaikan model dalam {0} menit.",
+ "72": "Jendela tidak dapat menjalankan {0}: {1}",
+ "73": "tanpa alasan",
+ "74": "Jendela menjalankan input float32, int64, int32, uint8, dan bool, bukan {0}.",
+ "75": "Output yang dikirim jendela tidak cocok dengan jenis dan bentuknya."
 }

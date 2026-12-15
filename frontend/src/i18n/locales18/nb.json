@@ -55,7 +55,7 @@
  "53": "Gjenopprett",
  "54": "La til 1 bilde fra en annen app",
  "55": "La til {0} bilder fra en annen app",
- "56": "Ikke tilgjengelig på Android: automatisk søk etter en kilde til reparasjon, kantfangst for Automaske på penselstrøk og sammenslåingene (HDR, panorama, fokusstabling). Dette krever OpenCV, som ikke finnes for Android.",
+ "56": "Ikke tilgjengelig på Android: automatisk søk etter en kilde til reparasjon, kantfangst for Automaske på penselstrøk og sammenslåingene (HDR, panorama, fokusstabling) og AI-verktøyene som trenger OpenCVs egne rutiner (ansikter, Fjern). Dette krever OpenCV, som ikke finnes for Android.",
  "57": "På Android kjører fremkallingskjeden som numpy i stedet for kompilert numba-kode, så gjengivelse tar lengre tid enn på en datamaskin.",
  "58": "Ikke tilgjengelig på Android: raw-filer fra kamera. Dette krever rawpy, som ikke finnes for Android.",
  "59": "Ikke tilgjengelig på Android: HEIC- og HEIF-bilder. Dette krever pillow-heif, som ikke finnes for Android.",
@@ -67,5 +67,12 @@
  "65": "kryptert fil, nøkkelen i Android Keystore",
  "66": "kryptert fil som bare du kan lese, nøkkelen i brukerens konfigurasjonsmappe",
  "67": "En Ollama-server svarer på {0}; velg Ollama under Innstillinger, Leverandører for å bruke modellene.",
- "68": "På Android fremkaller formlit bilder med egne numpy- og Pillow-utgaver av OpenCV-trinnene den bruker, så gjengivelse tar lengre tid enn på en datamaskin."
+ "68": "På Android fremkaller formlit bilder med egne numpy- og Pillow-utgaver av OpenCV-trinnene den bruker, så gjengivelse tar lengre tid enn på en datamaskin.",
+ "69": "På Android kjører formlit AI-modellene sine i vinduet med onnxruntime-web, på GPU-en der WebView tilbyr WebGPU, ellers på CPU-en.",
+ "70": "Ikke tilgjengelig uten vinduet: på Android kjører formlit AI-modellene sine i vinduet, og ingen formlit-vinduer svarte. Åpne formlit på denne enheten, hold det i forgrunnen, og prøv igjen.",
+ "71": "Vinduet ble ikke ferdig med modellen innen {0} minutter.",
+ "72": "Vinduet kunne ikke kjøre {0}: {1}",
+ "73": "ingen grunn oppgitt",
+ "74": "Vinduet kjører inndata av typen float32, int64, int32, uint8 og bool, ikke {0}.",
+ "75": "Utdataene vinduet sendte, stemmer ikke med typene og formene sine."
 }

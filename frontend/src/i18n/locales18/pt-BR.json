@@ -55,7 +55,7 @@
  "53": "Restaurar",
  "54": "1 foto adicionada de outro app",
  "55": "{0} fotos adicionadas de outro app",
- "56": "Não disponível no Android: encontrar automaticamente uma origem para corrigir, o encaixe nas bordas da Máscara automática nos traços de pincel e as mesclagens (HDR, panorama, empilhamento de foco). Precisa do OpenCV, que não tem versão para Android.",
+ "56": "Não disponível no Android: encontrar automaticamente uma origem para corrigir, o encaixe nas bordas da Máscara automática nos traços de pincel e as mesclagens (HDR, panorama, empilhamento de foco) e as ferramentas de IA que precisam de rotinas próprias do OpenCV (rostos, Remover). Precisa do OpenCV, que não tem versão para Android.",
  "57": "No Android, o pipeline de revelação roda com numpy em vez de código numba compilado, então a renderização demora mais que num computador.",
  "58": "Não disponível no Android: arquivos raw de câmera. Precisa do rawpy, que não tem versão para Android.",
  "59": "Não disponível no Android: fotos HEIC e HEIF. Precisa do pillow-heif, que não tem versão para Android.",
@@ -67,5 +67,12 @@
  "65": "arquivo criptografado, com a chave no Android Keystore",
  "66": "arquivo criptografado que só você pode ler, com a chave na pasta de configuração do usuário",
  "67": "Um servidor Ollama responde em {0}; escolha Ollama em Preferências, Provedores para usar os modelos dele.",
- "68": "No Android, o formlit revela as fotos com versões próprias em numpy e Pillow dos passos do OpenCV que usa, então a renderização demora mais que num computador."
+ "68": "No Android, o formlit revela as fotos com versões próprias em numpy e Pillow dos passos do OpenCV que usa, então a renderização demora mais que num computador.",
+ "69": "No Android, o formlit roda seus modelos de IA na janela com onnxruntime-web, na GPU quando o WebView oferece WebGPU e senão na CPU.",
+ "70": "Indisponível sem a janela: no Android, o formlit roda seus modelos de IA na janela, e nenhuma janela do formlit respondeu. Abra o formlit neste dispositivo, mantenha-o em primeiro plano e tente de novo.",
+ "71": "A janela não terminou o modelo em {0} minutos.",
+ "72": "A janela não conseguiu rodar {0}: {1}",
+ "73": "nenhum motivo informado",
+ "74": "A janela roda entradas float32, int64, int32, uint8 e bool, não {0}.",
+ "75": "As saídas que a janela enviou não correspondem aos seus tipos e formatos."
 }

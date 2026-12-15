@@ -55,7 +55,7 @@
  "53": "Przywróć",
  "54": "Dodano 1 zdjęcie z innej aplikacji",
  "55": "Dodano zdjęcia z innej aplikacji: {0}",
- "56": "Niedostępne na Androidzie: automatyczne szukanie źródła do naprawy, przyciąganie do krawędzi Automaski przy pociągnięciach pędzla i łączenia (HDR, panorama, łączenie ostrości). Wymaga OpenCV, którego nie ma dla Androida.",
+ "56": "Niedostępne na Androidzie: automatyczne szukanie źródła do naprawy, przyciąganie do krawędzi Automaski przy pociągnięciach pędzla i łączenia (HDR, panorama, łączenie ostrości) i narzędzia AI, które potrzebują własnych procedur OpenCV (twarze, Usuń). Wymaga OpenCV, którego nie ma dla Androida.",
  "57": "Na Androidzie potok wywoływania działa na numpy zamiast skompilowanego kodu numba, więc renderowanie trwa dłużej niż na komputerze.",
  "58": "Niedostępne na Androidzie: pliki raw z aparatów. Wymaga rawpy, którego nie ma dla Androida.",
  "59": "Niedostępne na Androidzie: zdjęcia HEIC i HEIF. Wymaga pillow-heif, którego nie ma dla Androida.",
@@ -67,5 +67,12 @@
  "65": "zaszyfrowany plik, jego klucz w magazynie kluczy Androida",
  "66": "zaszyfrowany plik, który możesz odczytać tylko Ty, jego klucz w folderze konfiguracji użytkownika",
  "67": "Serwer Ollama odpowiada pod adresem {0}; wybierz Ollama w Preferencje, Dostawcy, aby używać jego modeli.",
- "68": "Na Androidzie formlit wywołuje zdjęcia własnymi wersjami używanych kroków OpenCV w numpy i Pillow, więc renderowanie trwa dłużej niż na komputerze."
+ "68": "Na Androidzie formlit wywołuje zdjęcia własnymi wersjami używanych kroków OpenCV w numpy i Pillow, więc renderowanie trwa dłużej niż na komputerze.",
+ "69": "Na Androidzie formlit uruchamia swoje modele AI w swoim oknie za pomocą onnxruntime-web, na GPU, gdy WebView oferuje WebGPU, a w przeciwnym razie na CPU.",
+ "70": "Niedostępne bez okna: na Androidzie formlit uruchamia swoje modele AI w swoim oknie, a żadne okno formlit nie odpowiedziało. Otwórz formlit na tym urządzeniu, pozostaw je na pierwszym planie i spróbuj ponownie.",
+ "71": "Okno nie ukończyło modelu w ciągu {0} minut.",
+ "72": "Okno nie mogło uruchomić {0}: {1}",
+ "73": "nie podano przyczyny",
+ "74": "Okno obsługuje dane wejściowe float32, int64, int32, uint8 i bool, a nie {0}.",
+ "75": "Dane wyjściowe wysłane przez okno nie pasują do swoich typów i kształtów."
 }

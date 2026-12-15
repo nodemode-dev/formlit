@@ -55,7 +55,7 @@
  "53": "Geri Yükle",
  "54": "Başka bir uygulamadan 1 fotoğraf eklendi",
  "55": "Başka bir uygulamadan {0} fotoğraf eklendi",
- "56": "Android'de kullanılamaz: onarım için kaynağın otomatik bulunması, fırça darbelerinde Otomatik Maske'nin kenarlara oturması ve birleştirmeler (HDR, panorama, odak yığma). OpenCV gerekir ve Android için yoktur.",
+ "56": "Android'de kullanılamaz: onarım için kaynağın otomatik bulunması, fırça darbelerinde Otomatik Maske'nin kenarlara oturması ve birleştirmeler (HDR, panorama, odak yığma) ve OpenCV'nin kendi yordamlarını gerektiren yapay zekâ araçları (yüzler, Kaldır). OpenCV gerekir ve Android için yoktur.",
  "57": "Android'de banyo hattı derlenmiş numba kodu yerine numpy ile çalışır, bu yüzden işleme bilgisayara göre daha uzun sürer.",
  "58": "Android'de kullanılamaz: kamera raw dosyaları. rawpy gerekir ve Android için yoktur.",
  "59": "Android'de kullanılamaz: HEIC ve HEIF fotoğraflar. pillow-heif gerekir ve Android için yoktur.",
@@ -67,5 +67,12 @@
  "65": "şifreli dosya, anahtarı Android Keystore'da",
  "66": "yalnızca sizin okuyabildiğiniz şifreli dosya, anahtarı kullanıcı yapılandırma klasöründe",
  "67": "{0} adresinde bir Ollama sunucusu yanıt veriyor; modellerini kullanmak için Tercihler, Sağlayıcılar bölümünden Ollama'yı seçin.",
- "68": "Android'de formlit, fotoğrafları kullandığı OpenCV adımlarının kendi numpy ve Pillow sürümleriyle banyo eder, bu yüzden işleme bilgisayara göre daha uzun sürer."
+ "68": "Android'de formlit, fotoğrafları kullandığı OpenCV adımlarının kendi numpy ve Pillow sürümleriyle banyo eder, bu yüzden işleme bilgisayara göre daha uzun sürer.",
+ "69": "Android'de formlit yapay zekâ modellerini penceresinde onnxruntime-web ile çalıştırır; WebView WebGPU sunuyorsa GPU'da, sunmuyorsa CPU'da.",
+ "70": "Pencere olmadan kullanılamaz: Android'de formlit yapay zekâ modellerini penceresinde çalıştırır ve hiçbir formlit penceresi yanıt vermedi. formlit'i bu cihazda açın, önde tutun ve yeniden deneyin.",
+ "71": "Pencere modeli {0} dakika içinde bitirmedi.",
+ "72": "Pencere {0} dosyasını çalıştıramadı: {1}",
+ "73": "neden belirtilmedi",
+ "74": "Pencere float32, int64, int32, uint8 ve bool girdileri çalıştırır, {0} çalıştırmaz.",
+ "75": "Pencerenin gönderdiği çıktılar türleri ve şekilleriyle uyuşmuyor."
 }
