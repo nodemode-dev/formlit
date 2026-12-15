@@ -99,7 +99,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun saveFiles(token: String, list: String) {
+    private fun saveExported(token: String, list: String) {
         val files = Files.exported(this, list)
         if (files.isEmpty()) {
             done(token, "")
@@ -429,7 +429,7 @@ class MainActivity : AppCompatActivity() {
     inner class Bridge {
         /** Every export goes out through Android's save sheet: one file to a place the person picks, several to a folder they pick. */
         @JavascriptInterface
-        fun saveFiles(token: String, list: String) = onOurs(token) { saveFiles(token, list) }
+        fun saveFiles(token: String, list: String) = onOurs(token) { saveExported(token, list) }
 
         /** The agent dock on Android (contract C3, the shared Termux bridge): Termux's state and the agents on its PATH, as JSON. */
         @JavascriptInterface

@@ -73,7 +73,7 @@ function written(result: unknown): string[] {
   return out;
 }
 
-export function saveExports(event: { kind?: unknown; state?: unknown; result?: unknown }): void {
+export function saveExports(event: Record<string, unknown>): void {
   const b = host.FormlitAndroid;
   if (!onAndroid() || !b?.saveFiles || event.state !== 'done' || !WRITES.test(String(event.kind ?? ''))) return;
   const files = written(event.result);
