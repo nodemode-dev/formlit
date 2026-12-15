@@ -10,7 +10,7 @@ import { openAbout } from './ui/about-dialog';
 import { engineStatus } from './ui/engine-lost';
 import { toast } from './ui/toast';
 import { api, errorText, type Api } from './io/api';
-import { followPlatform, listenAndroid, saveExports } from './io/android';
+import { followPlatform, listenAndroid, onAndroid, saveExports } from './io/android';
 import { events } from './io/events';
 import { registerPhotoActions } from './modules/shared/actions';
 import { registerTemplateActions } from './modules/shared/templates';
@@ -105,6 +105,7 @@ export class App implements Ctx {
     this.buildMenus();
     followPlatform();
     events.on('task', (e) => saveExports(e));
+    if (onAndroid()) void import('./io/infer').then((m) => m.startInfer());
     listenAndroid((paths) => void this.api.cmd('library.import', { paths, mode: 'add' }).then(() => toast(paths.length === 1 ? 'Added 1 photo from another app' : `Added ${paths.length} photos from another app`), (err) => this.fail(err)));
     document.addEventListener('keydown', (e) => this.onKey(e));
     document.addEventListener('click', (e) => {

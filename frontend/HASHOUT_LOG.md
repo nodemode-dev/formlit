@@ -1482,4 +1482,6 @@ Dock. The shared module is hash-locked, so new kinds are only named here (`NAMES
 
 Android. `lit-android.css` keeps the full menu row on every form factor, scrolling sideways, touch-sized on tablets and phones; a phone hides the side panels and the module strip (the modules are in Window). Every export leaves through the shell's save sheet: `saveExports` takes the file paths from a finished export, book, slideshow, web, print, proof or catalog-export task and hands them to `FormlitAndroid.saveFiles`, which accepts only files inside the app's own storage.
 
+AI models on Android (src/io/infer.ts, new; app.ts imports it only when `onAndroid()`). It listens for the engine's `infer` event, claims the run, loads onnxruntime-web 1.31.1 (`onnxruntime-web/webgpu`, pinned) the first time, keeps one session per model file, tries WebGPU and falls back to WebAssembly, and posts the outputs with the window key. No DOM is touched, so nothing on screen moves. Vite emits the WebAssembly file into every build; a computer never fetches it.
+
 Translations. Every new string is in `keys18.json` with all 25 languages in `locales18/`; the page translator matches them in the DOM, and the patterned ones carry `{0}` and `{1}`.
