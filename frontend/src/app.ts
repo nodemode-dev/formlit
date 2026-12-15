@@ -1,5 +1,7 @@
 import { Commands, comboOf, type Command } from './ui/commands';
 import { MenuBar, type MenuDef } from './ui/menu';
+import { NativeMenus } from './ui/native-menu';
+import { chrome } from './ui/caption-buttons';
 import { Shell } from './ui/shell';
 import { applyTheme } from './ui/themes';
 import { revealApp, setClass, setDisabled, setTitle } from './ui/dom';
@@ -28,6 +30,7 @@ import { announceEntry } from './ui/desktop-entry';
 import { registerScale, SCALE_MENU } from './modules/shared/scale';
 import { extensionMenuItems, registerExtensions } from './modules/shared/extensions';
 import { openPreferences } from './ui/preferences';
+import { openAssistant } from './ui/assistant';
 import { library, type Source } from './state/library';
 import { develop } from './state/develop';
 import { catalog } from './state/catalog';
@@ -219,6 +222,7 @@ export class App implements Ctx {
       { id: 'app.lights', label: 'Lights Out', keys: ['L'], run: () => s.cycleLights() },
       { id: 'app.about', label: 'About formlit', run: () => openAbout() },
       { id: 'app.preferences', label: 'Preferences...', keys: ['Mod+,'], run: () => openPreferences(this) },
+      { id: 'app.assistant', label: 'Assistant...', run: () => openAssistant(this) },
     );
     for (const [i, m] of modules().entries()) {
       add({ id: `module.${m.id}`, label: m.label, keys: [m.key], run: () => this.toModule(m.id), checked: () => this.current === m.id });
@@ -238,10 +242,16 @@ export class App implements Ctx {
       { label: 'Metadata', items: () => tidy(['photo.saveMetadata', 'photo.readMetadata', '-', 'template.metadata', 'template.keywords', '-', 'metadata.codes', 'metadata.codesChoose', 'metadata.codesImport', 'metadata.required', 'metadata.checkRequired', '-', 'library.syncMetadata', 'library.captureTime', 'library.rename', '-', 'library.labelSet']) },
       { label: 'Develop', items: () => tidy(['develop.auto', 'develop.copy', 'develop.paste', 'develop.pastePrevious', 'develop.syncSettings', 'develop.reset', '-', 'develop.profileBrowser', 'develop.snapshot', 'develop.beforeAfter', 'develop.preset', '-', 'develop.copyAfterToBefore', 'develop.copyBeforeToAfter', 'develop.swapBeforeAfter', 'develop.resetBefore', '-', 'develop.referenceView', 'develop.setReference', 'develop.matchReference', '-', 'develop.matchExposure', 'develop.noiseByIso', 'develop.autoBw']) },
       { label: 'View', items: () => [...tidy(['view.grid', 'view.loupe', 'view.compare', 'view.survey', 'view.cull', '-', 'view.zoomToggle', 'view.zoomIn', 'view.zoomOut', 'view.info', 'view.faceRegions', 'photo.controlMaps', '-', 'view.togglePanels', 'view.toggleLeft', 'view.toggleRight', 'view.toggleFilmstrip', 'view.filmstripCollapse', 'view.filmstripTop', 'view.toggleToolbar', 'view.toggleAll', '-', 'app.lights', 'app.screen']), '-', SCALE_MENU] },
-      { label: 'Window', items: () => [workspaceMenu(this), '-', ...tidy([...modules().map((m) => `module.${m.id}`), '-', 'view.secondWindow', 'view.second.grid', 'view.second.loupe', 'view.second.compare', 'view.second.survey', 'view.second.slideshow', '-', 'library.impromptuSlideshow', '-', 'view.terminal', 'view.newTerminal', 'agent.claude', 'agent.chat'])] },
+      { label: 'Window', items: () => [workspaceMenu(this), '-', ...tidy([...modules().map((m) => `module.${m.id}`), '-', 'view.secondWindow', 'view.second.grid', 'view.second.loupe', 'view.second.compare', 'view.second.survey', 'view.second.slideshow', '-', 'library.impromptuSlideshow', '-', 'view.terminal', 'view.newTerminal', 'agent.claude', 'agent.chat', 'app.assistant'])] },
       { label: 'Extensions', items: () => extensionMenuItems() },
       { label: 'Help', items: () => tidy(['app.shortcuts', '-', 'help.demos', 'demo.library', 'demo.develop', 'demo.share', '-', 'agent.chat', 'agent.claude', 'app.agents', 'app.about']) },
     ];
     new MenuBar(this.shell.menubar, this.commands, defs);
+    if (chrome() === 'mac') {
+      const native = new NativeMenus(this.commands, () => defs);
+      let shownFor = '';
+      void native.build();
+      catalog.listen(() => { if (catalog.tree.catalog.path !== shownFor) { shownFor = catalog.tree.catalog.path; void native.build(); } });
+    }
   }
 }

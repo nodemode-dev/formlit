@@ -1,6 +1,8 @@
 import type { Ctx } from './app';
-import type { ConsentChoice, ConsentRequest, DockAdapter, DockAgentStatus, DockChannel, DockErrorKind, DockOwnChat, DockProgram, DockTerminal, StoredChoice, StoredChoiceState } from './dock/adapter';
+import type { ConsentChoice, ConsentRequest, DockAdapter, DockAgentStatus, DockAppTab, DockChannel, DockErrorKind, DockOwnChat, DockProgram, DockTerminal, StoredChoice, StoredChoiceState } from './dock/adapter';
 import type { Dock } from './dock/dock';
+import { icon } from './ui/icons';
+import { loadProviders } from './ui/providers';
 import { t } from './i18n';
 import { EngineError } from './io/api';
 import { events, type EngineEvent } from './io/events';
@@ -8,7 +10,7 @@ import { keyHeaders, socketTicket } from './io/window-key';
 import { library } from './state/library';
 import { ChatPane } from './ui/chat-pane';
 import { anyDialogOpen } from './ui/dialogs';
-import { isMac, setHidden } from './ui/dom';
+import { el, isMac, q, setHidden, setText } from './ui/dom';
 import { openPreferences } from './ui/preferences';
 import { toast } from './ui/toast';
 
@@ -25,6 +27,26 @@ interface Pending { request?: unknown; agent?: unknown; client?: unknown; what?:
 interface AgentsStatus { outsideAgents: string; pending: Pending[] }
 interface EngineProgram { installed?: boolean; version?: string | null; install?: string; signedIn?: boolean | null; finding?: string; said?: string }
 interface EngineTerminal { id: string; title: string; alive?: boolean; kind?: string; cwd?: string }
+
+/** The providers entry (C3), always listed: the language model provider in use, with a button to Preferences. */
+function providersTab(ctx: Ctx): DockAppTab {
+  return {
+    id: 'providers', label: t('Providers'), icon: icon('agent', 13),
+    mount(host) {
+      const pane = el('<div class="fl-dock-providers"><p class="cv-note" aria-live="polite"></p><button type="button" class="cv-btn">Preferences, Providers...</button> <button type="button" class="cv-btn" data-assistant>Assistant...</button></div>');
+      const said = q(pane, '.cv-note');
+      q(pane, '.cv-btn').addEventListener('click', () => openPreferences(ctx));
+      q(pane, '[data-assistant]').addEventListener('click', () => ctx.run('app.assistant'));
+      host.appendChild(pane);
+      void loadProviders(ctx.api).then((st) => {
+        const row = st.providers.list.find((p) => p.id === st.providers.active);
+        const ready = !!row?.model && st.keys.some((k) => k.id === row.id && k.present) || (!!row?.model && (row.id === 'ollama' || row.id === 'lmstudio'));
+        setText(said, ready && row ? `In use: ${row.name} (${row.model}). The Assistant is ${st.assistant.enabled ? 'on' : 'off'}.` : 'No language model provider is set up yet: OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio or your own.');
+      }, (err: unknown) => setText(said, err instanceof Error ? err.message : String(err)));
+      return () => pane.remove();
+    },
+  };
+}
 
 export function windowContext(ctx: Ctx): string {
   const ids = library.targets();
@@ -94,6 +116,7 @@ function errorKind(err: unknown): DockErrorKind | null {
 export function formlitDock(ctx: Ctx, dock: () => Dock<FormlitAgent>): DockAdapter<FormlitAgent> {
   const api = ctx.api;
   const open = new Set<string>();
+  const providers = providersTab(ctx);
   const chord = (e: KeyboardEvent): boolean => (isMac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey) && e.code === 'KeyJ';
 
   const chatPane = (host: HTMLElement): DockOwnChat => {
@@ -149,7 +172,7 @@ export function formlitDock(ctx: Ctx, dock: () => Dock<FormlitAgent>): DockAdapt
     isDockChord: (e) => chord(e) && !e.shiftKey && !e.altKey && !(anyDialogOpen() && !(e.target instanceof Element && e.target.closest('.ft-dock'))),
     chordLabel: () => `${isMac ? 'Cmd' : 'Ctrl'}+J`,
     passKey: (e) => chord(e) && e.shiftKey !== e.altKey,
-    tabs: () => ({ builtin: ['chat', 'shell', 'claude', 'codex', 'opencode', 'grok', 'cursor', 'antigravity', 'ollama'] }),
+    tabs: () => ({ builtin: ['chat', 'shell', 'claude', 'codex', 'opencode', 'grok', 'cursor', 'antigravity', 'ollama'], own: [providers] }),
     classes: { iconButton: 'cv-tt-btn', button: 'cv-btn', primaryButton: 'cv-btn-primary', input: 'cv-input', select: 'cv-select', note: 'cv-note' },
     t: (key, english) => NAMES.get(key) ?? t(english.replace(/\{(app|noun|start)\}/g, (_m, name: keyof typeof WORDS) => WORDS[name])),
     onTheme: (handler) => { document.addEventListener('nm:ui-settings-changed', handler); },

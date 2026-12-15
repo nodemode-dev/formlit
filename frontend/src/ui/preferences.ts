@@ -1,6 +1,8 @@
 import type { Ctx } from '../app';
 import { Dialog } from './dialogs';
 import { entryKnown, setEntry } from './desktop-entry';
+import { setDesktopTitlebar, titlebarState } from './caption-buttons';
+import { ProvidersSection } from './providers';
 import { readScale, setScale, UI_SCALE_EVENT, UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_PRESETS } from './ui-scale';
 import { el, escapeHtml, q, setHtml, setText, setTitle, setValue } from './dom';
 import { pickFolder } from './folder-picker';
@@ -45,8 +47,11 @@ class Preferences extends Dialog {
     url: el<HTMLInputElement>('<input class="cv-input" type="url" spellcheck="false" placeholder="optional">'),
   };
 
+  private readonly providers: ProvidersSection;
+
   constructor(private readonly ctx: Ctx) {
     super('Preferences', 620);
+    this.providers = new ProvidersSection(ctx.api, (err) => ctx.fail(err));
     this.body.appendChild(el('<div class="fl-sub">Appearance</div>'));
     const themeRow = el('<div class="fl-prefs-theme"></div>');
     themeRow.append(this.swatches, this.themeName);
@@ -63,6 +68,11 @@ class Preferences extends Dialog {
     lang.value = language();
     lang.addEventListener('change', () => setLanguage(lang.value));
     this.field('Language', lang);
+    const bar = el('<label class="fl-check" hidden><input type="checkbox"> Use the desktop\'s titlebar (the menus then sit in their own row under it)</label>');
+    const barBox = q<HTMLInputElement>(bar, 'input');
+    this.body.appendChild(bar);
+    void titlebarState().then((s) => { if (s?.setting) { barBox.checked = s.desktop; bar.hidden = false; } });
+    barBox.addEventListener('change', () => void setDesktopTitlebar(barBox.checked).then((s) => { if (s) barBox.checked = s.desktop; }, (err) => this.ctx.fail(err)));
     const entry = entryKnown();
     if (entry?.appimage) {
       const row = el('<label class="fl-check"><input type="checkbox"> Add to the applications menu (AppImage)</label>');
@@ -86,6 +96,8 @@ class Preferences extends Dialog {
         void this.ctx.api.cmd('prefs.set', { values: { identity: values } }).catch((err) => this.ctx.fail(err));
       });
     }
+    this.body.appendChild(el('<div class="fl-sub">Providers</div>'));
+    this.body.appendChild(this.providers.root);
     this.body.appendChild(el('<div class="fl-sub">AI agents</div>'));
     this.body.appendChild(el('<p class="cv-note">Claude and other AI agents can work in formlit through its plugin: add the formlit plugin from the Form marketplace in Claude (Customize, Plugins), keep formlit open, and ask in plain words. Agents use the same commands as this window and every change can be undone. Deleting files and switching catalogs always stay with you.</p>'));
     this.field('Agent access', this.access);
@@ -192,6 +204,7 @@ class Preferences extends Dialog {
       for (const [k, input] of Object.entries(this.claude)) if (document.activeElement !== input) setValue(input, String(p[k] ?? ''));
     }, () => undefined);
     void this.claudeStatus();
+    void this.providers.refresh();
     void this.ctx.api.cmd<{ clients: Array<{ name: string }> }>('agents.status').then((s) => {
       const names = s.clients.map((c) => c.name).join(', ') || 'none yet';
       const val = q(this.seen, '.fl-meta-val');
