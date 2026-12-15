@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="engine_failed">formlit nemohl spustit svůj engine: %1$s</string>
+    <string name="webview_old">formlit potřebuje novější Android System WebView. Aktualizujte ho v Obchodě Play a pak formlit otevřete znovu.</string>
+    <string name="open_failed">formlit nemohl přečíst tento soubor. Přijímá fotky a videa z jiných aplikací.</string>
+    <string name="too_large">Tento soubor je větší, než formlit přijímá z jiné aplikace (4 GB).</string>
+    <string name="saved">Uloženo: %1$s.</string>
+    <string name="save_failed">formlit nemohl uložit tento soubor.</string>
+</resources>

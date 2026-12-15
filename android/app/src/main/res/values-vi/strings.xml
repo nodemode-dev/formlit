@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="engine_failed">formlit không khởi động được bộ máy: %1$s</string>
+    <string name="webview_old">formlit cần Android System WebView mới hơn. Hãy cập nhật từ Play Store rồi mở lại formlit.</string>
+    <string name="open_failed">formlit không đọc được tệp đó. Ứng dụng nhận ảnh và video từ ứng dụng khác.</string>
+    <string name="too_large">Tệp đó lớn hơn mức formlit nhận từ ứng dụng khác (4 GB).</string>
+    <string name="saved">Đã lưu %1$s.</string>
+    <string name="save_failed">formlit không lưu được tệp đó.</string>
+</resources>
