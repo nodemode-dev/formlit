@@ -77,6 +77,70 @@ class MainActivity : AppCompatActivity() {
         callback.onReceiveValue(picked)
     }
 
+    private var outgoing: List<File> = emptyList()
+    private var outgoingToken: String? = null
+
+    private val folderSaver = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val files = outgoing
+        val token = outgoingToken
+        outgoing = emptyList()
+        outgoingToken = null
+        val tree = result.data?.data
+        if (result.resultCode != RESULT_OK || tree == null) {
+            token?.let { done(it, "") }
+            return@registerForActivityResult
+        }
+        io.execute {
+            val count = Files.copyToTree(this, files, tree)
+            runOnUiThread {
+                Toast.makeText(this, if (count == files.size) getString(R.string.saved, "$count") else getString(R.string.save_failed), Toast.LENGTH_LONG).show()
+                token?.let { done(it, "$count") }
+            }
+        }
+    }
+
+    private fun saveFiles(token: String, list: String) {
+        val files = Files.exported(this, list)
+        if (files.isEmpty()) {
+            done(token, "")
+            return
+        }
+        if (files.size == 1) {
+            io.execute {
+                val staged = Files.stage(this, files[0])
+                runOnUiThread {
+                    if (staged == null) {
+                        done(token, "")
+                        return@runOnUiThread
+                    }
+                    saving?.delete()
+                    saving = staged
+                    val ask = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                        .setType(Files.mime(staged.name)).putExtra(Intent.EXTRA_TITLE, staged.name)
+                    try {
+                        saver.launch(ask)
+                        done(token, "1")
+                    } catch (_: ActivityNotFoundException) {
+                        saving = null
+                        staged.delete()
+                        done(token, "")
+                    }
+                }
+            }
+            return
+        }
+        outgoingToken?.let { done(it, "") }
+        outgoing = files
+        outgoingToken = token
+        try {
+            folderSaver.launch(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE))
+        } catch (_: ActivityNotFoundException) {
+            outgoing = emptyList()
+            outgoingToken = null
+            done(token, "")
+        }
+    }
+
     private val saver = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val file = saving ?: return@registerForActivityResult
         saving = null
@@ -363,6 +427,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     inner class Bridge {
+        /** Every export goes out through Android's save sheet: one file to a place the person picks, several to a folder they pick. */
+        @JavascriptInterface
+        fun saveFiles(token: String, list: String) = onOurs(token) { saveFiles(token, list) }
+
         /** The agent dock on Android (contract C3, the shared Termux bridge): Termux's state and the agents on its PATH, as JSON. */
         @JavascriptInterface
         fun termuxProbe(token: String) = onOurs(token) {

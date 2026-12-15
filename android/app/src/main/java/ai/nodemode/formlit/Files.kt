@@ -3,6 +3,7 @@ package ai.nodemode.formlit
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
+import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
 import java.io.File
@@ -99,6 +100,38 @@ object Files {
         }
         target
     }.getOrNull()
+
+    fun mime(name: String): String =
+        MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase()) ?: "application/octet-stream"
+
+    /** The files an export wrote, from the window's JSON list: only existing files inside the app's own storage. */
+    fun exported(context: Context, list: String): List<File> {
+        val root = context.filesDir.canonicalPath + File.separator
+        val given = runCatching { org.json.JSONArray(list) }.getOrNull() ?: return emptyList()
+        return (0 until given.length()).mapNotNull { i ->
+            runCatching { File(given.getString(i)).canonicalFile }.getOrNull()?.takeIf { it.isFile && it.path.startsWith(root) }
+        }.distinct()
+    }
+
+    /** A cache copy of an exported file for the save sheet, which removes its copy when it is done. */
+    fun stage(context: Context, file: File): File? = runCatching {
+        val target = File(File(context.cacheDir, "outgoing").apply { mkdirs() }, file.name)
+        FileInputStream(file).use { input -> FileOutputStream(target).use { out -> if (!copyCapped(input, out)) return null } }
+        target
+    }.getOrNull()
+
+    fun copyToTree(context: Context, files: List<File>, tree: Uri): Int {
+        val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+        var count = 0
+        for (file in files) {
+            val ok = runCatching {
+                val made = DocumentsContract.createDocument(context.contentResolver, parent, mime(file.name), file.name) ?: return@runCatching false
+                copyOut(context, file, made)
+            }.getOrDefault(false)
+            if (ok) count++
+        }
+        return count
+    }
 
     fun copyOut(context: Context, file: File, uri: Uri): Boolean = runCatching {
         context.contentResolver.openOutputStream(uri, "wt")?.use { out -> FileInputStream(file).use { it.copyTo(out) } } != null

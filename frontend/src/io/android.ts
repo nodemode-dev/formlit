@@ -4,7 +4,7 @@
  *  by another app arrive through `window.__formlitOpen` as paths in the app's inbox. */
 
 export interface FormPlatform { os: string; form: 'desktop' | 'tablet' | 'phone' }
-interface Bridge { termuxProbe?(token: string): void; termuxAllow?(token: string): void; termuxStart?(token: string, id: string): void }
+interface Bridge { saveFiles?(token: string, list: string): void; termuxProbe?(token: string): void; termuxAllow?(token: string): void; termuxStart?(token: string, id: string): void }
 type Host = Window & { __FORM_PLATFORM__?: Partial<FormPlatform>; FormlitAndroid?: Bridge; __formlitAndroidDone?: (token: string, text: string) => void; __formlitOpen?: (paths: string[]) => void };
 
 const host = window as Host;
@@ -56,6 +56,29 @@ function termuxState(text: string): TermuxState {
 export const termuxCheck = (): Promise<TermuxState> => { const b = host.FormlitAndroid; return ask(b?.termuxProbe?.bind(b)).then(termuxState); };
 export const termuxAllow = (): Promise<TermuxState> => { const b = host.FormlitAndroid; return ask(b?.termuxAllow?.bind(b)).then(() => termuxCheck()); };
 export const termuxRun = (id: string): Promise<boolean> => { const b = host.FormlitAndroid; return ask(b?.termuxStart ? (token) => b.termuxStart?.(token, id) : undefined).then((said) => said === 'ok'); };
+
+/** On Android every export leaves through the shell's save sheet: when a task that wrote files finishes, its files are
+ *  handed to the shell, which asks where they go (one file) or which folder takes them (several). */
+const WRITES = /^(export|book|slideshow|web|print|catalogExport|proof)$/;
+
+function written(result: unknown): string[] {
+  if (!result || typeof result !== 'object') return [];
+  const r = result as Record<string, unknown>;
+  const out: string[] = [];
+  for (const key of ['paths', 'files', 'path', 'file', 'output']) {
+    const v = r[key];
+    if (typeof v === 'string' && v.startsWith('/')) out.push(v);
+    else if (Array.isArray(v)) for (const p of v) if (typeof p === 'string' && p.startsWith('/')) out.push(p);
+  }
+  return out;
+}
+
+export function saveExports(event: { kind?: unknown; state?: unknown; result?: unknown }): void {
+  const b = host.FormlitAndroid;
+  if (!onAndroid() || !b?.saveFiles || event.state !== 'done' || !WRITES.test(String(event.kind ?? ''))) return;
+  const files = written(event.result);
+  if (files.length) void ask((token) => b.saveFiles?.(token, JSON.stringify(files)));
+}
 
 /** Photos and videos handed to formlit by another app, each batch as it comes. */
 export function listenAndroid(open: (paths: string[]) => void): void {
