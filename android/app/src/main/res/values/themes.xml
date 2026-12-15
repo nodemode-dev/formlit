@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="formlit_background">#0A0A0A</color>
+
+    <style name="Theme.Formlit" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/formlit_background</item>
+        <item name="android:statusBarColor">@color/formlit_background</item>
+        <item name="android:navigationBarColor">@color/formlit_background</item>
+        <item name="colorPrimary">@color/formlit_background</item>
+        <item name="colorAccent">#5CB8FF</item>
+    </style>
+</resources>
