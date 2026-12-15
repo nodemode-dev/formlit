@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.gzip import DEFAULT_EXCLUDED_CONTENT_TYPES
 
 from app import ffmpeg_fetch
-from app.core import agent_key, config, keys, window_key
+from app.core import agent_key, android_guard, config, keys, window_key
 from app.core.local_guard import LocalGuard
 from app.core.window_key import WindowKeyGuard
 from app.engine import claude_code
@@ -48,6 +48,9 @@ for router in ROUTERS:
 
 @app.exception_handler(Exception)
 async def _unhandled(request: Request, exc: Exception) -> JSONResponse:
+    refused = android_guard.refusal(exc)
+    if refused:
+        return JSONResponse({"ok": False, "error": refused}, status_code=501)
     logging.getLogger("formlit").exception("unhandled error on %s %s", request.method, request.url.path, exc_info=exc)
     return JSONResponse({"ok": False, "error": f"{type(exc).__name__}: {exc}"}, status_code=500)
 

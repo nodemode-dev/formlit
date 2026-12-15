@@ -117,6 +117,9 @@ def temp_dir() -> Path:
 
 
 def shared_dir() -> Path:
+    given = os.environ.get("FORMLIT_SHARED", "").strip()
+    if given:
+        return Path(given)
     bundled = resource_dir() / "shared"
     return bundled if bundled.is_dir() else REPO_DIR / "shared"
 
@@ -125,6 +128,9 @@ NOTICES_NAME = "THIRD-PARTY-NOTICES.txt"
 
 
 def notices_path() -> Path:
+    given = os.environ.get("FORMLIT_NOTICES", "").strip()
+    if given:
+        return Path(given)
     return resource_dir() / NOTICES_NAME if getattr(sys, "frozen", False) else REPO_DIR / NOTICES_NAME
 
 

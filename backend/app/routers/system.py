@@ -6,7 +6,7 @@ import shutil
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import PlainTextResponse
 
-from app.core import config, prefs, signed_urls, window_key
+from app.core import android_guard, config, prefs, signed_urls, window_key
 
 router = APIRouter(prefix="/api", tags=["system"])
 
@@ -45,6 +45,7 @@ def capabilities() -> dict:
         "modelsDir": str(config.models_dir()),
         "modelsChosen": str(prefs.load().get("modelsFolder") or ""),
         "home": os.path.expanduser("~"),
+        "android": android_guard.missing() if config.is_android() else [],
     }
 
 
