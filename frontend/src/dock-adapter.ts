@@ -17,8 +17,9 @@ export const DOCK_OLD_HEIGHT_KEY = 'formlit_dock_h';
 const WORDS = { app: 'formlit', noun: 'photos', start: './formlit boot' } as const;
 const SCOPE = 'It can search your catalog, develop photos and export files on this computer with the same commands you use here, and every change can be undone. Deleting files and switching catalogs stay with you. Always allow covers this one tool, for any outside agent, until formlit restarts; files outside the folders agents may use are asked about every time.';
 const CHOICES: ConsentChoice[] = ['deny', 'once', 'always'];
-export type FormlitAgent = 'antigravity' | 'grok';
-const OWN_AGENTS: readonly FormlitAgent[] = ['antigravity', 'grok'];
+export type FormlitAgent = 'antigravity' | 'grok' | 'opencode' | 'ollama';
+const OWN_AGENTS: readonly FormlitAgent[] = ['antigravity', 'grok', 'opencode', 'ollama'];
+const NAMES = new Map<string, string>([['opencode', 'OpenCode'], ['ollama', 'Ollama'], ['grok', 'Grok Build']]);
 
 interface Pending { request?: unknown; agent?: unknown; client?: unknown; what?: unknown; answers?: unknown; alwaysCovers?: unknown; expiresAt?: unknown }
 interface AgentsStatus { outsideAgents: string; pending: Pending[] }
@@ -49,7 +50,7 @@ function toRequest(p: Pending): ConsentRequest | null {
 }
 
 function record(x: EngineTerminal): DockTerminal<FormlitAgent> {
-  const kind = x.kind === 'claude' || x.kind === 'codex' || x.kind === 'cursor' || x.kind === 'antigravity' || x.kind === 'grok' ? x.kind : 'shell';
+  const kind = x.kind === 'claude' || x.kind === 'codex' || x.kind === 'cursor' || x.kind === 'antigravity' || x.kind === 'grok' || x.kind === 'opencode' || x.kind === 'ollama' ? x.kind : 'shell';
   return { id: x.id, title: x.title, alive: x.alive !== false, kind, ...(x.cwd ? { tip: x.cwd } : {}) };
 }
 
@@ -125,6 +126,7 @@ export function formlitDock(ctx: Ctx, dock: () => Dock<FormlitAgent>): DockAdapt
       lead: "Ask Claude about your photos in the line below: cull a shoot, match a look, set up a job. It works through formlit's tools, every change shows here and in the window, and each one can be undone.",
     },
     strings: {
+      grok: 'Grok Build',
       consentTitle: 'Allow an agent calling itself {agent} to use {app}?',
       consentTitleUnnamed: 'Allow an outside agent to use {app}?',
       consentAlwaysAll: 'Always allow this tool, for any outside agent, until {app} restarts',
@@ -147,9 +149,9 @@ export function formlitDock(ctx: Ctx, dock: () => Dock<FormlitAgent>): DockAdapt
     isDockChord: (e) => chord(e) && !e.shiftKey && !e.altKey && !(anyDialogOpen() && !(e.target instanceof Element && e.target.closest('.ft-dock'))),
     chordLabel: () => `${isMac ? 'Cmd' : 'Ctrl'}+J`,
     passKey: (e) => chord(e) && e.shiftKey !== e.altKey,
-    tabs: () => ({ builtin: ['chat', 'shell', 'claude', 'codex', 'cursor', 'antigravity', 'grok'] }),
+    tabs: () => ({ builtin: ['chat', 'shell', 'claude', 'codex', 'opencode', 'grok', 'cursor', 'antigravity', 'ollama'] }),
     classes: { iconButton: 'cv-tt-btn', button: 'cv-btn', primaryButton: 'cv-btn-primary', input: 'cv-input', select: 'cv-select', note: 'cv-note' },
-    t: (_key, english) => t(english.replace(/\{(app|noun|start)\}/g, (_m, name: keyof typeof WORDS) => WORDS[name])),
+    t: (key, english) => NAMES.get(key) ?? t(english.replace(/\{(app|noun|start)\}/g, (_m, name: keyof typeof WORDS) => WORDS[name])),
     onTheme: (handler) => { document.addEventListener('nm:ui-settings-changed', handler); },
     keyHeaders,
     errors: { message: (err) => (err instanceof EngineError ? err.message : null), kind: errorKind },
@@ -178,9 +180,9 @@ export function formlitDock(ctx: Ctx, dock: () => Dock<FormlitAgent>): DockAdapt
     agentStatus: async () => {
       const now = await api.cmd<Partial<Record<DockProgram | FormlitAgent, EngineProgram>>>('terminal.agents');
       const out: DockAgentStatus<FormlitAgent> = {};
-      for (const kind of ['claude', 'codex', 'cursor', 'antigravity', 'grok'] as const) {
+      for (const kind of ['claude', 'codex', 'cursor', 'antigravity', 'grok', 'opencode', 'ollama'] as const) {
         const p = now[kind];
-        if (p) out[kind] = { installed: p.installed === true, version: p.version ?? null, install: p.install ?? '', signedIn: p.signedIn ?? null, ...(OWN_AGENTS.includes(kind as FormlitAgent) && p.finding !== 'runs' && typeof p.said === 'string' ? { note: p.said } : {}) };
+        if (p) out[kind] = { installed: p.installed === true, version: p.version ?? null, install: p.install ?? '', signedIn: p.signedIn ?? null, ...(NAMES.has(kind) ? { label: NAMES.get(kind) as string } : {}), ...(OWN_AGENTS.includes(kind as FormlitAgent) && p.finding !== 'runs' && typeof p.said === 'string' ? { note: p.said } : {}) };
       }
       return out;
     },

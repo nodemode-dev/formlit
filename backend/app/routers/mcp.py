@@ -57,7 +57,7 @@ PROMPTS = [
 ALLOW_DELETE = os.environ.get("FORMLIT_MCP_ALLOW_DELETE") == "1"
 BLOCKED = {"photo.delete", "folder.remove", "catalog.open", "catalog.create", "agents.respond", "demo.open"}
 NEVER = {"agents.respond"}
-PERSON_PREFS = {"outsideAgents", "claudeBin", "codexBin", "cursorBin", "antigravityBin", "grokBin", "claudeFirstMessage", "claudeFolder", "editors", "agentFolders", "providers", "assistant"}
+PERSON_PREFS = {"outsideAgents", "claudeBin", "codexBin", "cursorBin", "antigravityBin", "grokBin", "opencodeBin", "ollamaBin", "claudeFirstMessage", "claudeFolder", "editors", "agentFolders", "providers", "assistant"}
 WINDOW_ONLY = {"terminal", "claudecode", "chat", "extensions", "providers", "assistant"}
 LIST_CACHE = {"ttlMs": 60_000, "cacheScope": "private"}
 SESSIONS: dict[str, str] = {}

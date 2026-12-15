@@ -15,6 +15,8 @@ DEFAULTS: dict = {
     "cursorBin": "",
     "antigravityBin": "",
     "grokBin": "",
+    "opencodeBin": "",
+    "ollamaBin": "",
     "claudeFirstMessage": "",
     "agentFolders": [],
     "modelsFolder": "",

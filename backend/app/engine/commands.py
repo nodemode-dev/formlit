@@ -27,7 +27,7 @@ REGISTRY: dict[str, Spec] = {}
 FROM_WINDOW: contextvars.ContextVar[bool] = contextvars.ContextVar("formlit_from_window", default=False)
 WINDOW_GROUPS = {"terminal", "claudecode", "chat", "providers", "assistant"}
 WINDOW_IDS = {"agents.respond", "editIn.addApp", "photo.editIn", "ai.modelsFolder", "files.newFolder"}
-WINDOW_PREFS = {"outsideAgents", "claudeBin", "codexBin", "cursorBin", "antigravityBin", "grokBin", "claudeFirstMessage", "claudeFolder", "editors", "agentFolders", "modelsFolder", "providers", "assistant"}
+WINDOW_PREFS = {"outsideAgents", "claudeBin", "codexBin", "cursorBin", "antigravityBin", "grokBin", "opencodeBin", "ollamaBin", "claudeFirstMessage", "claudeFolder", "editors", "agentFolders", "modelsFolder", "providers", "assistant"}
 WINDOW_REFUSED = "Only the formlit window can do this"
 
 

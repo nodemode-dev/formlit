@@ -209,9 +209,9 @@ def test_every_window_is_told_when_a_question_ends(client, monkeypatch):
 
 
 @pytest.mark.skipif(os.name == "nt", reason="the stand-ins are shell scripts")
-def test_one_call_reports_the_five_agent_programs(client, stand_ins):
+def test_one_call_reports_the_seven_agent_programs(client, stand_ins):
     found = run(client, "terminal.agents", {"fresh": True}).json()["result"]
-    assert set(found) == {"claude", "codex", "cursor", "antigravity", "grok"}
+    assert set(found) == {"claude", "codex", "cursor", "antigravity", "grok", "opencode", "ollama"}
     for kind, binary, signed in (("claude", "claude", True), ("codex", "codex", True), ("cursor", "cursor-agent", False)):
         assert found[kind] == found[kind] | {"installed": True, "path": str(stand_ins / binary), "version": "9.9.9", "signedIn": signed, "finding": "runs", "how": "path"}
         assert found[kind]["install"] and found[kind]["title"]

@@ -100,7 +100,7 @@ def test_the_shared_finder_imports_nothing_from_the_app():
 
 def test_the_manifest_says_where_the_dock_sits_and_what_it_offers():
     dock = json.loads((REPO / "agents" / "manifest.json").read_text(encoding="utf-8"))["dock"]
-    assert dock == {"present": True, "positions": ["bottom", "right"], "tabs": ["chat", "terminal", "claude-code", "codex", "cursor", "antigravity", "grok"]}
+    assert dock == {"present": True, "positions": ["bottom", "right"], "tabs": ["chat", "terminal", "claude-code", "codex", "opencode", "grok", "cursor", "antigravity", "ollama"]}
 
 
 def test_a_caller_that_hangs_up_takes_its_question_with_it(client, monkeypatch, window_open):
