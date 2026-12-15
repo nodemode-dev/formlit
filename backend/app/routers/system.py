@@ -36,7 +36,7 @@ def capabilities() -> dict:
         "desktop": config.is_desktop(),
         "raw": _has("rawpy"),
         "heic": _has("pillow_heif"),
-        "onnx": _has("onnxruntime"),
+        "onnx": _has("onnxruntime") or config.is_android(),
         "pdf": _has("reportlab"),
         "ffmpeg": shutil.which("ffmpeg") is not None,
         "workers": config.workers(),

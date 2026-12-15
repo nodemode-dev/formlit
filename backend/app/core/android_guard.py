@@ -18,12 +18,11 @@ from types import ModuleType
 from app.core import config
 
 FEATURES: dict[str, str] = {
-    "cv2": "finding a healing source automatically, Auto Mask edge snapping of brush strokes, and the merges (HDR, panorama, focus stacking)",
+    "cv2": "finding a healing source automatically, Auto Mask edge snapping of brush strokes, the merges (HDR, panorama, focus stacking) and the AI tools that need OpenCV's own routines (faces, Remove)",
     "rawpy": "camera raw files",
     "pillow_heif": "HEIC and HEIF photos",
     "imagecodecs": "JPEG XL, AVIF and compressed TIFF files",
     "pikepdf": "PDF/X output",
-    "onnxruntime": "the AI models (masks, Remove, Super Resolution, depth, faces, culling)",
     "ptyprocess": "the terminal and the agent tabs (agents run in Termux on Android)",
 }
 NAMES = {"cv2": "OpenCV", "pillow_heif": "pillow-heif", "onnxruntime": "ONNX Runtime"}
@@ -99,6 +98,7 @@ class _PlainNumba(ModuleType):
 SLOWER: dict[str, str] = {
     "cv2": "On Android, formlit develops photos with its own numpy and Pillow versions of the OpenCV steps it uses, so renders take longer than on a computer.",
     "numba": "On Android, the develop pipeline runs as numpy instead of compiled numba code, so renders take longer than on a computer.",
+    "onnxruntime": "On Android, formlit runs its AI models in its window with onnxruntime-web, on the GPU where the WebView offers WebGPU and otherwise on the CPU.",
 }
 
 
@@ -111,7 +111,7 @@ def install_stubs() -> list[str]:
     if not config.is_android():
         return []
     placed = []
-    for name in [*FEATURES, "numba"]:
+    for name in [*FEATURES, "numba", "onnxruntime"]:
         real = available(name)
         _REAL[name] = real
         if real or name in sys.modules:

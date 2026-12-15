@@ -301,6 +301,17 @@ def imencode(ext, img, params=None):
     return True, np.frombuffer(buf.getvalue(), np.uint8)
 
 
+def imwrite(path, img, params=None):
+    arr = np.asarray(img)
+    if arr.ndim == 2 and arr.dtype == np.uint16:
+        Image.fromarray(np.ascontiguousarray(arr), "I;16").save(str(path))
+        return True
+    ok, buf = imencode("." + str(path).rsplit(".", 1)[-1], arr, params)
+    with open(path, "wb") as f:
+        f.write(buf.tobytes())
+    return ok
+
+
 def imread(path, flags=1):
     try:
         with Image.open(path) as im:

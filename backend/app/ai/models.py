@@ -215,9 +215,18 @@ def providers() -> list[str]:
     return [p for p in PROVIDERS if p in have] or ["CPUExecutionProvider"]
 
 
+def in_window() -> bool:
+    """formlit for Android has no ONNX Runtime in Python; its window runs the models (window_infer)."""
+    from app.core import android_guard, config
+    return config.is_android() and not android_guard.available("onnxruntime")
+
+
 def session(key: str, file: str, model: str | None = None):
     with _lock:
         s = _sessions.get(key)
+        if s is None and in_window():
+            from app.ai import window_infer
+            s = _sessions[key] = window_infer.Session(file)
         if s is None:
             import onnxruntime as ort
             opts = ort.SessionOptions()
