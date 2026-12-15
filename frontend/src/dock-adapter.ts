@@ -42,7 +42,7 @@ function providersTab(ctx: Ctx): DockAppTab {
       void loadProviders(ctx.api).then((st) => {
         const row = st.providers.list.find((p) => p.id === st.providers.active);
         const ready = !!row?.model && st.keys.some((k) => k.id === row.id && k.present) || (!!row?.model && (row.id === 'ollama' || row.id === 'lmstudio'));
-        setText(said, ready && row ? `In use: ${row.name} (${row.model}). The Assistant is ${st.assistant.enabled ? 'on' : 'off'}.` : 'No language model provider is set up yet: OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio or your own.');
+        setText(said, ready && row ? (st.assistant.enabled ? `In use: ${row.name} (${row.model}). The Assistant is on.` : `In use: ${row.name} (${row.model}). The Assistant is off.`) : 'No language model provider is set up yet: OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio or your own.');
       }, (err: unknown) => setText(said, err instanceof Error ? err.message : String(err)));
       return () => pane.remove();
     },
