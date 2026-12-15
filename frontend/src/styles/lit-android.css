@@ -1,0 +1,20 @@
+/* Android (contract C4, C5): no titlebar of the system's; the window's own full menu row on every form factor, scrolling
+   sideways when it does not fit. data-chrome and data-form are set by the boot script in index.html before the first
+   paint. Desktop form keeps the desktop layout; tablet is the same layout at touch sizes; phone is one column. */
+:root[data-chrome="android"] .fl-titlebar { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+:root[data-chrome="android"] .fl-title-gap { display: none; }
+:root[data-chrome="android"] .cv-menubar { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+
+:root[data-form="tablet"] .fl-app, :root[data-form="phone"] .fl-app { --cv-titlebar-h: 48px; }
+:root[data-form="tablet"] .cv-menu-btn, :root[data-form="phone"] .cv-menu-btn { flex: none; height: 40px; padding: 0 var(--space-3); font-size: var(--fs-14); }
+:root[data-form="tablet"] .cv-menu-item, :root[data-form="phone"] .cv-menu-item { height: 40px; }
+:root[data-form="tablet"] .fl-module { height: 36px; }
+:root[data-form="tablet"] .cv-tt-btn, :root[data-form="phone"] .cv-tt-btn { min-width: 40px; min-height: 40px; }
+:root[data-form="tablet"] .fl-rsz { width: 12px; }
+:root[data-form="tablet"] .fl-main { grid-template-columns: var(--fl-left-w) 12px minmax(0, 1fr) 12px var(--fl-right-w); }
+
+:root[data-form="phone"] .fl-app { --fl-left-w: 0px; --fl-right-w: 0px; overflow: hidden; }
+:root[data-form="phone"] .fl-main { grid-template-columns: minmax(0, 1fr); }
+:root[data-form="phone"] .fl-left, :root[data-form="phone"] .fl-right, :root[data-form="phone"] .fl-rsz { display: none; }
+:root[data-form="phone"] .fl-titlebar { grid-template-columns: auto minmax(0, 1fr); padding: 0 var(--space-2); }
+:root[data-form="phone"] .cv-brand-name, :root[data-form="phone"] .fl-catalog-name, :root[data-form="phone"] .fl-modules, :root[data-form="phone"] .fl-title-tools { display: none; }

@@ -10,7 +10,7 @@ import { readChoice, setAccent, setIntensity, setTheme, themeSwatchesHtml, THEME
 import { events } from '../io/events';
 import { LANGUAGES, language, setLanguage } from '../i18n';
 
-interface Caps { version: string; platform: string; desktop: boolean; raw: boolean; heic: boolean; onnx: boolean; pdf: boolean; ffmpeg: boolean; workers: number; dataDir: string; catalog: string; modelsDir?: string; modelsChosen?: string }
+interface Caps { version: string; platform: string; desktop: boolean; raw: boolean; heic: boolean; onnx: boolean; pdf: boolean; ffmpeg: boolean; workers: number; dataDir: string; catalog: string; modelsDir?: string; modelsChosen?: string; android?: Array<{ package: string; message: string }> }
 
 class Preferences extends Dialog {
   private readonly swatches = el('<div class="nm-theme-grid"></div>');
@@ -217,7 +217,8 @@ class Preferences extends Dialog {
       this.engine.innerHTML = [
         ['Version', caps.version], ['Catalog', caps.catalog], ['Data folder', caps.dataDir], ['Raw decoding', yes(caps.raw)], ['HEIC', yes(caps.heic)],
         ['AI models runtime', yes(caps.onnx)], ['PDF output', yes(caps.pdf)], ['Video (ffmpeg)', yes(caps.ffmpeg)], ['Render workers', String(caps.workers)],
-      ].map(([k, v]) => `<div class="fl-meta-row"><span class="fl-meta-key">${k}</span><span class="fl-meta-val">${escapeHtml(String(v))}</span></div>`).join('');
+      ].map(([k, v]) => `<div class="fl-meta-row"><span class="fl-meta-key">${k}</span><span class="fl-meta-val">${escapeHtml(String(v))}</span></div>`).join('')
+        + (caps.android ?? []).map((m) => `<p class="cv-note">${escapeHtml(m.message)}</p>`).join('');
       const shown = q(this.modelsFolder, '.fl-models-path');
       setText(shown, caps.modelsDir ?? '');
       setTitle(shown, caps.modelsChosen && caps.modelsChosen !== caps.modelsDir ? `Chosen: ${caps.modelsChosen} (its drive is not connected, so the default folder is in use)` : caps.modelsDir ?? '');
