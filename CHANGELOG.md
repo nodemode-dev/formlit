@@ -2,6 +2,15 @@
 
 All notable changes to formlit. Versions are `v*.*.*`; each release lists what it added, what it fixed and what is not verified yet.
 
+## v0.61.1 · 2026-12-16
+
+A small fix release.
+
+### Fixed
+
+- Android: video frames and durations work in the Android app, which now carries FFmpeg from the published FFmpeg 7.1.5 release. Before, that release had no Android build, so the app was built without it.
+- The FFmpeg that FormLit downloads on macOS, Windows and Linux comes from the same new release. The programs are the same as before; it is placed in a new folder beside the old one.
+
 ## v0.61.0 · 2026-12-15
 
 - Added: FormLit for Android (Android 14 or newer, 64-bit Arm), for tablets, Samsung DeX, Chromebooks and phones. It is the same window and engine: the catalog, the Library, metadata, developing photos, exports and the Assistant. Photos and videos shared from other apps are added to the catalog, and every export leaves through Android's save sheet. Developing runs on formlit's own versions of the OpenCV steps it uses, so a render matches the computer's and takes longer. Camera raw and HEIC files, healing-source search, brush edge snapping, the merges, faces, Remove and PDF/X say plainly that they are not available on Android. Built by `setup/build_android`.
