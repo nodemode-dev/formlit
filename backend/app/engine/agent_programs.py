@@ -9,15 +9,19 @@ from pathlib import Path
 from app.core import config
 from app.engine import agent_lookup, claude_code, terminal
 from app.engine.commands import CommandError, command
+from app.services import providers
 
 PROGRAMS = {
     "codex": {"bin": "codex", "title": "Codex", "install": agent_lookup.install("codex"), "keys": ("OPENAI_API_KEY", "CODEX_API_KEY"), "ask": ("login", "status")},
     "cursor": {"bin": "cursor-agent", "title": "Cursor", "install": agent_lookup.install("cursor"), "keys": ("CURSOR_API_KEY",), "ask": ("status",)},
     "antigravity": {"bin": "agy", "title": "Antigravity", "install": agent_lookup.install("antigravity"), "keys": (), "ask": ()},
-    "grok": {"bin": "grok", "title": "Grok", "install": agent_lookup.install("grok"), "keys": (), "ask": ()},
+    "grok": {"bin": "grok", "title": "Grok Build", "install": agent_lookup.install("grok"), "keys": (), "ask": ()},
+    "opencode": {"bin": "opencode", "title": "OpenCode", "install": agent_lookup.install("opencode"), "keys": (), "ask": ()},
+    "ollama": {"bin": "ollama", "title": "Ollama", "install": agent_lookup.install("ollama"), "keys": (), "ask": ()},
 }
-TABS = ("codex", "cursor", "antigravity", "grok")
-OWN_FOLDER = ("antigravity", "grok")
+TABS = ("codex", "cursor", "antigravity", "grok", "opencode", "ollama")
+OWN_FOLDER = ("antigravity", "grok", "opencode")
+OPENCODE_SCHEMA = "https://opencode.ai/config.json"
 TITLES = {"claude": "Claude Code", **{kind: p["title"] for kind, p in PROGRAMS.items()}}
 CLAUDE_KEYS = ("ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN")
 TAB_SERVER = "formlit_tab"
@@ -68,8 +72,31 @@ def report(fresh: bool = False) -> dict:
         got = claude_code.located(kind, fresh)
         out[kind] = agent_lookup.answer(got, p["install"], claude_code.otherwise(kind)) | {
             "signedIn": _signed_in(kind, got.path) if got.state == "runs" else None, "install": p["install"], "title": p["title"]}
+    server = ollama_row()
+    if not out["ollama"].get("installed") and providers.answers(server["base_url"]):
+        out["ollama"]["server"] = server["base_url"]
+        out["ollama"]["said"] = f"An Ollama server answers at {server['base_url']}; choose Ollama in Preferences, Providers to use its models."
     _cache["value"], _cache["at"] = out, time.time()
     return out
+
+
+def ollama_row() -> dict:
+    """The Ollama provider row from Preferences, Providers (its address may be any computer's)."""
+    return providers.find(providers.load(), "ollama") or {"id": "ollama", "base_url": providers.preset("ollama").base_url, "model": ""}
+
+
+def _ollama_argv(path: str) -> tuple[list[str], str]:
+    model = str(ollama_row().get("model") or "")
+    if not model:
+        try:
+            listed = subprocess.run([path, "list"], capture_output=True, text=True, timeout=15, stdin=subprocess.DEVNULL)
+            rows = [line.split()[0] for line in (listed.stdout or "").splitlines()[1:] if line.strip()]
+            model = rows[0] if rows else ""
+        except (OSError, subprocess.SubprocessError):
+            model = ""
+    if model:
+        return [path, "run", model], ""
+    return [path, "list"], "Ollama has no model on this computer yet: run ollama pull and a model name in a terminal, then open Ollama again.\r\n"
 
 
 def tab_command(kind: str, path: str) -> list[str]:
@@ -102,18 +129,30 @@ def tab_folder(kind: str) -> Path:
 
 
 def _tab_file(folder: Path, kind: str = "antigravity") -> Path:
+    if kind == "opencode":
+        return folder / "opencode.json"
     return folder / ".mcp.json" if kind == "grok" else folder / ".agents" / "mcp_config.json"
 
 
 def _tab_entry(kind: str, token: str) -> dict:
+    if kind == "opencode":
+        return {"type": "remote", "url": config.engine_url() + "/mcp", "headers": {claude_code.INAPP_HEADER: token}, "enabled": True}
     if kind == "grok":
         return {"type": "http", "url": config.engine_url() + "/mcp", "headers": {claude_code.INAPP_HEADER: token}}
     return {"serverUrl": config.engine_url() + "/mcp", "headers": {claude_code.INAPP_HEADER: token}}
 
 
+def _table(data: dict, kind: str) -> dict:
+    if kind == "opencode":
+        data.setdefault("$schema", OPENCODE_SCHEMA)
+        return data.setdefault("mcp", {})
+    return data.setdefault("mcpServers", {})
+
+
 def _tab_servers(path: Path) -> dict:
     data = json.loads(path.read_text(encoding="utf-8") or "{}") if path.exists() else {}
-    if not isinstance(data, dict) or not isinstance(data.get("mcpServers", {}), dict):
+    table = "mcp" if path.name == "opencode.json" else "mcpServers"
+    if not isinstance(data, dict) or not isinstance(data.get(table, {}), dict):
         raise OSError(f"{path} is not an MCP servers file formlit can read, so it was left alone")
     return data
 
@@ -129,7 +168,7 @@ def _tab_replace(path: Path, data: dict) -> None:
 def write_tab_entry(folder: Path, token: str, kind: str = "antigravity") -> None:
     path = _tab_file(folder, kind)
     data = _tab_servers(path)
-    data.setdefault("mcpServers", {})[TAB_SERVER] = _tab_entry(kind, token)
+    _table(data, kind)[TAB_SERVER] = _tab_entry(kind, token)
     _tab_replace(path, data)
 
 
@@ -137,23 +176,24 @@ def remove_tab_entry(folder: Path, token: str, kind: str = "antigravity") -> Non
     path = _tab_file(folder, kind)
     try:
         data = _tab_servers(path)
-        entry = data.get("mcpServers", {}).get(TAB_SERVER)
+        table = _table(data, kind)
+        entry = table.get(TAB_SERVER)
         if not isinstance(entry, dict) or (entry.get("headers") or {}).get(claude_code.INAPP_HEADER) != token:
             return
-        del data["mcpServers"][TAB_SERVER]
+        del table[TAB_SERVER]
         _tab_replace(path, data)
     except (OSError, ValueError):
         return
 
 
 @command("terminal.agents", "Agent Programs", {"fresh": {"type": "boolean", "description": "look again instead of using the answer from the last minute"}}, mutates=False,
-         description="Which agent programs formlit's dock can start (claude, codex, cursor, antigravity, grok): installed or not, the path, the version, signed in or not (null when formlit cannot tell) and the install line to paste. The window only.")
+         description="Which agent programs formlit's dock can start (claude, codex, cursor, antigravity, grok for Grok Build, opencode, ollama): installed or not, the path, the version, signed in or not (null when formlit cannot tell) and the install line to paste. The window only.")
 def agents_(fresh: bool | None = None) -> dict:
     return report(bool(fresh))
 
 
 @command("terminal.openAgent", "Open an Agent Program", {"kind": {"type": "string", "enum": list(TABS)}, "cols": {"type": "integer"}, "rows": {"type": "integer"}}, mutates=False,
-         description="Starts Codex, Cursor's agent, Antigravity or Grok in a terminal tab of formlit's dock, connected to formlit's MCP tools without the outside-agent prompt through a token of its own that ends when the tab closes. The window only.")
+         description="Starts Codex, Cursor's agent, Antigravity, Grok Build or OpenCode in a terminal tab of formlit's dock, connected to formlit's MCP tools without the outside-agent prompt through a token of its own that ends when the tab closes, or Ollama with the model chosen for the Ollama provider, without tools. The window only.")
 def open_agent(kind: str, cols: int | None = None, rows: int | None = None) -> dict:
     if kind not in TABS:
         raise CommandError(f"No agent program called {kind}", 400)
@@ -162,6 +202,10 @@ def open_agent(kind: str, cols: int | None = None, rows: int | None = None) -> d
     if found.state != "runs":
         raise CommandError(claude_code.said(found), 400)
     path = found.path
+    if kind == "ollama":
+        line, first = _ollama_argv(path)
+        session = terminal.open_session(str(Path.home()), cols or 100, rows or 30, p["title"], agent_lookup.start_argv(line), terminal.base_env(), kind, first)
+        return session.describe()
     own = tab_folder(kind) if kind in OWN_FOLDER else None
     folder = str(own or claude_code.workdir())
     argv = agent_lookup.start_argv(tab_command(kind, path))
@@ -194,7 +238,7 @@ def _forget_when_done(session: terminal.Session) -> None:
 
 
 @command("terminal.installAgent", "Install an Agent Program", {"kind": {"type": "string", "enum": list(TITLES)}, "cols": {"type": "integer"}, "rows": {"type": "integer"}}, mutates=False,
-         description="Runs the maker's install command for Claude Code, Codex, Cursor, Antigravity or Grok on this computer in a new terminal tab of formlit's dock (PowerShell on Windows, the login shell elsewhere), the command shown first. The window only.")
+         description="Runs the maker's install command for Claude Code, Codex, Cursor, Antigravity, Grok Build, OpenCode or Ollama on this computer in a new terminal tab of formlit's dock (PowerShell on Windows, the login shell elsewhere), the command shown first. The window only.")
 def install_agent(kind: str, cols: int | None = None, rows: int | None = None) -> dict:
     if kind not in TITLES:
         raise CommandError(f"No agent program called {kind}", 400)

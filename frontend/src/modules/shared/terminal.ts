@@ -3,7 +3,7 @@ import { Dock } from '../../dock/dock';
 import { formlitDock, type FormlitAgent } from '../../dock-adapter';
 
 let mounted: Dock<FormlitAgent> | null = null;
-const INSTALLS: Array<[string, string]> = [['claude', 'Claude Code'], ['codex', 'Codex'], ['cursor', 'Cursor'], ['antigravity', 'Antigravity'], ['grok', 'Grok']];
+const INSTALLS: Array<[string, string]> = [['claude', 'Claude Code'], ['codex', 'Codex'], ['cursor', 'Cursor'], ['antigravity', 'Antigravity'], ['grok', 'Grok Build'], ['opencode', 'OpenCode'], ['ollama', 'Ollama']];
 
 export const dockOpen = (): boolean => mounted?.isOpen() === true;
 

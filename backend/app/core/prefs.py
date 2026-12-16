@@ -15,9 +15,13 @@ DEFAULTS: dict = {
     "cursorBin": "",
     "antigravityBin": "",
     "grokBin": "",
+    "opencodeBin": "",
+    "ollamaBin": "",
     "claudeFirstMessage": "",
     "agentFolders": [],
     "modelsFolder": "",
+    "providers": {},
+    "assistant": {"enabled": False},
 }
 CHOICES: dict[str, tuple] = {"outsideAgents": ("ask", "allowed", "blocked")}
 _lock = threading.Lock()

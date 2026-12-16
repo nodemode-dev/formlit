@@ -1,0 +1,17 @@
+fastapi==0.141.1
+pydantic==2.14.4
+pydantic-core==2.50.5
+uvicorn==0.53.0
+h11==0.16.0
+click==8.5.1
+python-multipart==0.0.32
+httpx==0.28.1
+pillow==11.0.0
+numpy==1.26.2
+cryptography==42.0.8
+bcrypt==3.2.2
+pynacl==1.5.0
+paramiko==4.0.0
+exifread==3.5.1
+tifffile==2026.3.3
+reportlab==5.0.1

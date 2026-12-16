@@ -11,12 +11,12 @@
 </p>
 
 <p align="center">
-  <img alt="version 0.60.1" src="https://img.shields.io/badge/version-0.60.1-eef0f4?style=flat-square">
+  <img alt="version 0.61.0" src="https://img.shields.io/badge/version-0.61.0-eef0f4?style=flat-square">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-7-3178c6?style=flat-square&logo=typescript&logoColor=white">
   <img alt="Python" src="https://img.shields.io/badge/Python-3.12-3776ab?style=flat-square&logo=python&logoColor=white">
   <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f7bf5?style=flat-square">
   <img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a3a?style=flat-square">
-  <img alt="Status: Live - v0.60.1" src="https://img.shields.io/badge/status-Live%20--%20v0.60.1-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.61.0" src="https://img.shields.io/badge/status-Live%20--%20v0.61.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -49,7 +49,7 @@
     <td width="25%" valign="top"><h3>Non-destructive</h3>One catalog with undo for every change, and edits kept in settings and sidecars, never in your originals.</td>
     <td width="25%" valign="top"><h3>Raw to print</h3>Library, Develop, Map, Book, Slideshow, Print and Web modules take a shoot from import to delivery.</td>
     <td width="25%" valign="top"><h3>Local AI</h3>Masks, denoise, culling and search by description run on your machine with ONNX Runtime and pinned models.</td>
-    <td width="25%" valign="top"><h3>Agent-ready</h3>The same 292 commands from the window, the terminal and an MCP server for Claude Code, Codex, Cursor, Antigravity and Grok.</td>
+    <td width="25%" valign="top"><h3>Agent-ready</h3>The same 292 commands from the window, the terminal and an MCP server for Claude Code, Codex, Cursor, Antigravity and Grok Build.</td>
   </tr>
 </table>
 
@@ -87,13 +87,15 @@
 
 ## Built for agents
 
-The window, the terminal and the MCP server call the same registry of 292 engine commands, and the MCP server exposes 82 curated tools over it. Claude Code starts in the terminal dock already connected, Codex, Cursor, Antigravity and Grok start beside it, and a program that is not on your computer has an Install button that runs its maker's installer in a tab, the command shown.
+The window, the terminal and the MCP server call the same registry of 292 engine commands, and the MCP server exposes 82 curated tools over it. Claude Code starts in the terminal dock already connected, Codex, OpenCode, Grok Build, Cursor, Antigravity and Ollama start beside it, and a program that is not on your computer has an Install button that runs its maker's installer in a tab, the command shown.
+
+Language models of your choice drive the Assistant (Window, Assistant), off until you turn it on in Preferences, Providers: OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio or any provider that speaks the OpenAI API, with its address, model and key. Keys go to the system keychain, or an encrypted file readable only by you where there is none, and only ever to the provider's own address. The Assistant runs formlit's menu commands for you, each change undoable.
 
 ```sh
 ./formlit cli list                                  # every engine command
 ./formlit cli library.import 'paths=["/path/to/photos"]' mode=add   # import a folder
 ./formlit cli photo.rate ids=[1,2] rating=5         # rate photos
-./formlit mcp                                       # MCP server on stdio for Claude Code, Codex, Cursor, Antigravity and Grok
+./formlit mcp                                       # MCP server on stdio for Claude Code, Codex, Cursor, Antigravity and Grok Build
 ```
 
 The command line counts as an outside agent: with Agent access on Ask me (the default, in Preferences, AI agents), formlit's window asks you to Allow the first command you run with `./formlit cli <id>` or the first tool call, and Blocked refuses it. Only the window can change formlit's settings or that choice.
@@ -109,7 +111,7 @@ formlit loads Form extensions (Form Extension Contract, API 1): web pages in a s
 - **Engine:** Python 3.12 and FastAPI, with a SQLite catalog (WAL mode, a rollback journal on exFAT, FAT and network drives) and a numba develop kernel.
 - **External drives:** catalogs, imports, exports and the AI models on any drive on macOS, Windows and Linux, with drive names, read-only checks and Reconnect Drive.
 - **Interface:** vanilla TypeScript and Vite, no UI framework, with the Form family's Studio Dark design.
-- **Desktop:** a Tauri 2 shell around the engine as a sidecar; it picks a free port when 8390 is taken.
+- **Desktop:** a Tauri 2 shell around the engine as a sidecar; it picks a free port when 8390 is taken. On Linux and Windows formlit draws its own titlebar with the menus inside it (Linux can keep the desktop's titlebar instead, in Preferences); on macOS every menu is in the system menu bar.
 - **Local models:** ONNX Runtime, downloaded on first use and pinned to a SHA-256.
 - **Zero flash:** the shell mounts once and every list is patched by key, not re-rendered.
 
@@ -122,6 +124,10 @@ formlit loads Form extensions (Form Extension Contract, API 1): web pages in a s
 | Linux | [Download FormLit for Linux](https://formai.tools/get/formlit/linux) | [FormLit releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formlit-v&expanded=true) |
 
 All FormLit builds are compiled and released from [FormCompiler](https://github.com/nodemode-dev/formcompiler); this repo holds the source.
+
+## Android
+
+FormLit for Android (Android 14 or newer, 64-bit Arm) is the same window and engine for tablets, Samsung DeX, Chromebooks and phones: the catalog, the Library, metadata, developing photos, exports and the Assistant. Photos and videos shared from other apps are added to the catalog, and every export leaves through Android's save sheet. Developing runs on numpy and Pillow versions of the OpenCV steps formlit uses, so renders are slower than on a computer. The AI models run in the window with onnxruntime-web, on the GPU where the WebView offers WebGPU and otherwise more slowly on the CPU. Camera raw and HEIC files, healing-source search, brush edge snapping, the merges, faces, Remove and PDF/X say plainly that they are not available on Android (their libraries have no Android build). Claude Code, Codex, OpenCode and Grok Build run in Termux and start from the dock; Ollama is reached by its address. Build it with `setup/build_android`; [`android/README.md`](android/README.md) has the details.
 
 ## Run it from source
 

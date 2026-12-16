@@ -20,7 +20,14 @@ INAPP_VAR = "FORMLIT_INAPP_TOKEN"
 INSTALL_LINE = "irm https://claude.ai/install.ps1 | iex" if os.name == "nt" else "curl -fsSL https://claude.ai/install.sh | bash"
 
 KEEP_ENV = agent_lookup.KEEP_ENV
-OVERRIDES = {"claude": ("FORMLIT_CLAUDE_BIN",), "codex": ("FORMLIT_CODEX_BIN",), "cursor": ("FORMLIT_CURSOR_BIN",), "antigravity": ("FORMLIT_ANTIGRAVITY_BIN",), "grok": ("FORMLIT_GROK_BIN",)}
+OVERRIDES = {"claude": ("FORMLIT_CLAUDE_BIN",), "codex": ("FORMLIT_CODEX_BIN",), "cursor": ("FORMLIT_CURSOR_BIN",), "antigravity": ("FORMLIT_ANTIGRAVITY_BIN",), "grok": ("FORMLIT_GROK_BIN",),
+             "opencode": ("FORMLIT_OPENCODE_BIN",), "ollama": ("FORMLIT_OLLAMA_BIN",)}
+agent_lookup.register("grok", "Grok Build", **{k: v for k, v in agent_lookup.PROGRAMS["grok"].items() if k != "title"})
+agent_lookup.register("opencode", "OpenCode", ("opencode",), setting="opencodeBin", install="curl -fsSL https://opencode.ai/install | bash",
+                      install_windows="npm install -g opencode-ai", home=(".opencode/bin",), windows=("home:.opencode/bin", "roaming:npm"))
+agent_lookup.register("ollama", "Ollama", ("ollama",), setting="ollamaBin", install="curl -fsSL https://ollama.com/install.sh | sh",
+                      install_windows="irm https://ollama.com/install.ps1 | iex", windows=("local:Programs/Ollama",),
+                      mac_files=("Ollama.app/Contents/Resources/ollama",))
 SHELL_WAIT = 10.0
 CHECK_WAIT = 15.0
 NOTE = ("You are Claude Code running in the terminal dock inside formlit, the photo library and raw developer open on this computer. "

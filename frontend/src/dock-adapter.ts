@@ -1,6 +1,8 @@
 import type { Ctx } from './app';
-import type { ConsentChoice, ConsentRequest, DockAdapter, DockAgentStatus, DockChannel, DockErrorKind, DockOwnChat, DockProgram, DockTerminal, StoredChoice, StoredChoiceState } from './dock/adapter';
+import type { ConsentChoice, ConsentRequest, DockAdapter, DockAgentStatus, DockAppTab, DockChannel, DockErrorKind, DockOwnChat, DockProgram, DockTerminal, StoredChoice, StoredChoiceState } from './dock/adapter';
 import type { Dock } from './dock/dock';
+import { icon } from './ui/icons';
+import { loadProviders } from './ui/providers';
 import { t } from './i18n';
 import { EngineError } from './io/api';
 import { events, type EngineEvent } from './io/events';
@@ -8,7 +10,8 @@ import { keyHeaders, socketTicket } from './io/window-key';
 import { library } from './state/library';
 import { ChatPane } from './ui/chat-pane';
 import { anyDialogOpen } from './ui/dialogs';
-import { isMac, setHidden } from './ui/dom';
+import { el, isMac, patchList, q, setHidden, setText } from './ui/dom';
+import { onAndroid, termuxAllow, termuxCheck, termuxRun, type TermuxState } from './io/android';
 import { openPreferences } from './ui/preferences';
 import { toast } from './ui/toast';
 
@@ -17,13 +20,72 @@ export const DOCK_OLD_HEIGHT_KEY = 'formlit_dock_h';
 const WORDS = { app: 'formlit', noun: 'photos', start: './formlit boot' } as const;
 const SCOPE = 'It can search your catalog, develop photos and export files on this computer with the same commands you use here, and every change can be undone. Deleting files and switching catalogs stay with you. Always allow covers this one tool, for any outside agent, until formlit restarts; files outside the folders agents may use are asked about every time.';
 const CHOICES: ConsentChoice[] = ['deny', 'once', 'always'];
-export type FormlitAgent = 'antigravity' | 'grok';
-const OWN_AGENTS: readonly FormlitAgent[] = ['antigravity', 'grok'];
+export type FormlitAgent = 'antigravity' | 'grok' | 'opencode' | 'ollama';
+const OWN_AGENTS: readonly FormlitAgent[] = ['antigravity', 'grok', 'opencode', 'ollama'];
+const NAMES = new Map<string, string>([['opencode', 'OpenCode'], ['ollama', 'Ollama'], ['grok', 'Grok Build']]);
 
 interface Pending { request?: unknown; agent?: unknown; client?: unknown; what?: unknown; answers?: unknown; alwaysCovers?: unknown; expiresAt?: unknown }
 interface AgentsStatus { outsideAgents: string; pending: Pending[] }
 interface EngineProgram { installed?: boolean; version?: string | null; install?: string; signedIn?: boolean | null; finding?: string; said?: string }
 interface EngineTerminal { id: string; title: string; alive?: boolean; kind?: string; cwd?: string }
+
+/** The providers entry (C3), always listed: the language model provider in use, with a button to Preferences. */
+function providersTab(ctx: Ctx): DockAppTab {
+  return {
+    id: 'providers', label: t('Providers'), icon: icon('agent', 13),
+    mount(host) {
+      const pane = el('<div class="fl-dock-providers"><p class="cv-note" aria-live="polite"></p><button type="button" class="cv-btn">Preferences, Providers...</button> <button type="button" class="cv-btn" data-assistant>Assistant...</button></div>');
+      const said = q(pane, '.cv-note');
+      q(pane, '.cv-btn').addEventListener('click', () => openPreferences(ctx));
+      q(pane, '[data-assistant]').addEventListener('click', () => ctx.run('app.assistant'));
+      host.appendChild(pane);
+      void loadProviders(ctx.api).then((st) => {
+        const row = st.providers.list.find((p) => p.id === st.providers.active);
+        const ready = !!row?.model && st.keys.some((k) => k.id === row.id && k.present) || (!!row?.model && (row.id === 'ollama' || row.id === 'lmstudio'));
+        setText(said, ready && row ? (st.assistant.enabled ? `In use: ${row.name} (${row.model}). The Assistant is on.` : `In use: ${row.name} (${row.model}). The Assistant is off.`) : 'No language model provider is set up yet: OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio or your own.');
+      }, (err: unknown) => setText(said, err instanceof Error ? err.message : String(err)));
+      return () => pane.remove();
+    },
+  };
+}
+
+/** Android (contract C3): agents run in Termux through the shell's shared bridge, so the dock lists those Termux has on
+ *  its PATH (Claude Code, Codex, OpenCode, Grok Build), each with a Start button, or the two setup steps. Built once;
+ *  a check changes only the sentence and the two keyed lists. */
+function termuxTab(): DockAppTab {
+  return {
+    id: 'termux', label: t('Termux Agents'), icon: icon('terminal', 13),
+    mount(host) {
+      const pane = el('<div class="fl-dock-providers"><p class="cv-note" aria-live="polite"></p><ol class="cv-note"></ol><div class="fl-dock-agents"></div><div><button type="button" class="cv-btn" data-t="allow">Allow</button> <button type="button" class="cv-btn" data-t="check">Check Again</button></div></div>');
+      const say = q(pane, 'p'), steps = q<HTMLOListElement>(pane, 'ol'), agents = q(pane, '.fl-dock-agents');
+      const allow = q<HTMLButtonElement>(pane, '[data-t="allow"]');
+      const show = (st: TermuxState): void => {
+        setHidden(allow, !st.installed || st.permitted);
+        setHidden(steps, !st.steps.length);
+        patchList(steps, st.steps, { key: (s) => s, create: (s) => { const li = document.createElement('li'); li.textContent = s; return li; }, update: () => undefined });
+        patchList(agents, st.agents, {
+          key: (a) => a.id,
+          create: (a) => { const b = el<HTMLButtonElement>('<button type="button" class="cv-btn"></button>'); b.dataset.agent = a.id; setText(b, `Start ${a.label}`); return b; },
+          update: (node, a) => setText(node, `Start ${a.label}`),
+        });
+        if (!st.installed) setText(say, 'Claude Code, Codex, OpenCode and Grok Build run on this device inside Termux. Install Termux from F-Droid or GitHub, then check again.');
+        else if (!st.answered || !st.permitted) setText(say, st.note || 'Two steps let formlit start agents in Termux:');
+        else if (!st.agents.length) setText(say, 'Termux has none of Claude Code, Codex, OpenCode or Grok Build yet. Install one in Termux, then check again.');
+        else setText(say, 'Each agent starts in a new Termux session and asks you to sign in the first time.');
+      };
+      const check = (): void => { setText(say, 'Asking Termux which agents it has.'); void termuxCheck().then(show); };
+      agents.addEventListener('click', (e) => {
+        const b = e.target instanceof Element ? e.target.closest<HTMLButtonElement>('[data-agent]') : null;
+        if (b?.dataset.agent) void termuxRun(b.dataset.agent).then((ok) => { if (!ok) setText(say, 'Termux did not start that agent. Check the two steps, then try again.'); });
+      });
+      allow.addEventListener('click', () => void termuxAllow().then(show));
+      q(pane, '[data-t="check"]').addEventListener('click', check);
+      host.appendChild(pane);
+      check();
+      return () => pane.remove();
+    },
+  };
+}
 
 export function windowContext(ctx: Ctx): string {
   const ids = library.targets();
@@ -49,7 +111,7 @@ function toRequest(p: Pending): ConsentRequest | null {
 }
 
 function record(x: EngineTerminal): DockTerminal<FormlitAgent> {
-  const kind = x.kind === 'claude' || x.kind === 'codex' || x.kind === 'cursor' || x.kind === 'antigravity' || x.kind === 'grok' ? x.kind : 'shell';
+  const kind = x.kind === 'claude' || x.kind === 'codex' || x.kind === 'cursor' || x.kind === 'antigravity' || x.kind === 'grok' || x.kind === 'opencode' || x.kind === 'ollama' ? x.kind : 'shell';
   return { id: x.id, title: x.title, alive: x.alive !== false, kind, ...(x.cwd ? { tip: x.cwd } : {}) };
 }
 
@@ -93,6 +155,8 @@ function errorKind(err: unknown): DockErrorKind | null {
 export function formlitDock(ctx: Ctx, dock: () => Dock<FormlitAgent>): DockAdapter<FormlitAgent> {
   const api = ctx.api;
   const open = new Set<string>();
+  const providers = providersTab(ctx);
+  const android = onAndroid() ? termuxTab() : null;
   const chord = (e: KeyboardEvent): boolean => (isMac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey) && e.code === 'KeyJ';
 
   const chatPane = (host: HTMLElement): DockOwnChat => {
@@ -125,6 +189,7 @@ export function formlitDock(ctx: Ctx, dock: () => Dock<FormlitAgent>): DockAdapt
       lead: "Ask Claude about your photos in the line below: cull a shoot, match a look, set up a job. It works through formlit's tools, every change shows here and in the window, and each one can be undone.",
     },
     strings: {
+      grok: 'Grok Build',
       consentTitle: 'Allow an agent calling itself {agent} to use {app}?',
       consentTitleUnnamed: 'Allow an outside agent to use {app}?',
       consentAlwaysAll: 'Always allow this tool, for any outside agent, until {app} restarts',
@@ -147,9 +212,9 @@ export function formlitDock(ctx: Ctx, dock: () => Dock<FormlitAgent>): DockAdapt
     isDockChord: (e) => chord(e) && !e.shiftKey && !e.altKey && !(anyDialogOpen() && !(e.target instanceof Element && e.target.closest('.ft-dock'))),
     chordLabel: () => `${isMac ? 'Cmd' : 'Ctrl'}+J`,
     passKey: (e) => chord(e) && e.shiftKey !== e.altKey,
-    tabs: () => ({ builtin: ['chat', 'shell', 'claude', 'codex', 'cursor', 'antigravity', 'grok'] }),
+    tabs: () => (android ? { builtin: [], own: [android, providers] } : { builtin: ['chat', 'shell', 'claude', 'codex', 'opencode', 'grok', 'cursor', 'antigravity', 'ollama'], own: [providers] }),
     classes: { iconButton: 'cv-tt-btn', button: 'cv-btn', primaryButton: 'cv-btn-primary', input: 'cv-input', select: 'cv-select', note: 'cv-note' },
-    t: (_key, english) => t(english.replace(/\{(app|noun|start)\}/g, (_m, name: keyof typeof WORDS) => WORDS[name])),
+    t: (key, english) => NAMES.get(key) ?? t(english.replace(/\{(app|noun|start)\}/g, (_m, name: keyof typeof WORDS) => WORDS[name])),
     onTheme: (handler) => { document.addEventListener('nm:ui-settings-changed', handler); },
     keyHeaders,
     errors: { message: (err) => (err instanceof EngineError ? err.message : null), kind: errorKind },
@@ -178,9 +243,9 @@ export function formlitDock(ctx: Ctx, dock: () => Dock<FormlitAgent>): DockAdapt
     agentStatus: async () => {
       const now = await api.cmd<Partial<Record<DockProgram | FormlitAgent, EngineProgram>>>('terminal.agents');
       const out: DockAgentStatus<FormlitAgent> = {};
-      for (const kind of ['claude', 'codex', 'cursor', 'antigravity', 'grok'] as const) {
+      for (const kind of ['claude', 'codex', 'cursor', 'antigravity', 'grok', 'opencode', 'ollama'] as const) {
         const p = now[kind];
-        if (p) out[kind] = { installed: p.installed === true, version: p.version ?? null, install: p.install ?? '', signedIn: p.signedIn ?? null, ...(OWN_AGENTS.includes(kind as FormlitAgent) && p.finding !== 'runs' && typeof p.said === 'string' ? { note: p.said } : {}) };
+        if (p) out[kind] = { installed: p.installed === true, version: p.version ?? null, install: p.install ?? '', signedIn: p.signedIn ?? null, ...(NAMES.has(kind) ? { label: NAMES.get(kind) as string } : {}), ...(OWN_AGENTS.includes(kind as FormlitAgent) && p.finding !== 'runs' && typeof p.said === 'string' ? { note: p.said } : {}) };
       }
       return out;
     },

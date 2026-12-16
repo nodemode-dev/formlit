@@ -1,6 +1,8 @@
 import type { Ctx } from '../app';
 import { Dialog } from './dialogs';
 import { entryKnown, setEntry } from './desktop-entry';
+import { setDesktopTitlebar, titlebarState } from './caption-buttons';
+import { ProvidersSection } from './providers';
 import { readScale, setScale, UI_SCALE_EVENT, UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_PRESETS } from './ui-scale';
 import { el, escapeHtml, q, setHtml, setText, setTitle, setValue } from './dom';
 import { pickFolder } from './folder-picker';
@@ -8,7 +10,7 @@ import { readChoice, setAccent, setIntensity, setTheme, themeSwatchesHtml, THEME
 import { events } from '../io/events';
 import { LANGUAGES, language, setLanguage } from '../i18n';
 
-interface Caps { version: string; platform: string; desktop: boolean; raw: boolean; heic: boolean; onnx: boolean; pdf: boolean; ffmpeg: boolean; workers: number; dataDir: string; catalog: string; modelsDir?: string; modelsChosen?: string }
+interface Caps { version: string; platform: string; desktop: boolean; raw: boolean; heic: boolean; onnx: boolean; pdf: boolean; ffmpeg: boolean; workers: number; dataDir: string; catalog: string; modelsDir?: string; modelsChosen?: string; android?: Array<{ package: string; message: string }> }
 
 class Preferences extends Dialog {
   private readonly swatches = el('<div class="nm-theme-grid"></div>');
@@ -22,13 +24,15 @@ class Preferences extends Dialog {
   private readonly access = el<HTMLSelectElement>('<select class="cv-select"><option value="ask">Ask me</option><option value="allowed">Allowed</option><option value="blocked">Blocked</option></select>');
   private readonly sealNote = el('<p class="cv-note fl-seal-note"></p>');
   private readonly seen = el('<div class="fl-meta-row"><span class="fl-meta-key">Seen</span><span class="fl-meta-val fl-agents-seen">none yet</span></div>');
-  private readonly claude: Record<'claudeFolder' | 'claudeBin' | 'codexBin' | 'cursorBin' | 'antigravityBin' | 'grokBin' | 'claudeFirstMessage', HTMLInputElement> = {
+  private readonly claude: Record<'claudeFolder' | 'claudeBin' | 'codexBin' | 'cursorBin' | 'antigravityBin' | 'grokBin' | 'opencodeBin' | 'ollamaBin' | 'claudeFirstMessage', HTMLInputElement> = {
     claudeFolder: el<HTMLInputElement>('<input class="cv-input" type="text" spellcheck="false" placeholder="Agent folder in your formlit folder">'),
     claudeBin: el<HTMLInputElement>('<input class="cv-input" type="text" spellcheck="false" placeholder="found automatically">'),
     codexBin: el<HTMLInputElement>('<input class="cv-input" type="text" spellcheck="false" placeholder="found automatically">'),
     cursorBin: el<HTMLInputElement>('<input class="cv-input" type="text" spellcheck="false" placeholder="found automatically">'),
     antigravityBin: el<HTMLInputElement>('<input class="cv-input" type="text" spellcheck="false" placeholder="found automatically">'),
     grokBin: el<HTMLInputElement>('<input class="cv-input" type="text" spellcheck="false" placeholder="found automatically">'),
+    opencodeBin: el<HTMLInputElement>('<input class="cv-input" type="text" spellcheck="false" placeholder="found automatically">'),
+    ollamaBin: el<HTMLInputElement>('<input class="cv-input" type="text" spellcheck="false" placeholder="found automatically">'),
     claudeFirstMessage: el<HTMLInputElement>('<input class="cv-input" type="text" placeholder="nothing; Claude Code waits for you">'),
   };
   private readonly claudeState = el('<p class="cv-note fl-claude-state">Checking for Claude Code...</p>');
@@ -43,8 +47,11 @@ class Preferences extends Dialog {
     url: el<HTMLInputElement>('<input class="cv-input" type="url" spellcheck="false" placeholder="optional">'),
   };
 
+  private readonly providers: ProvidersSection;
+
   constructor(private readonly ctx: Ctx) {
     super('Preferences', 620);
+    this.providers = new ProvidersSection(ctx.api, (err) => ctx.fail(err));
     this.body.appendChild(el('<div class="fl-sub">Appearance</div>'));
     const themeRow = el('<div class="fl-prefs-theme"></div>');
     themeRow.append(this.swatches, this.themeName);
@@ -61,6 +68,11 @@ class Preferences extends Dialog {
     lang.value = language();
     lang.addEventListener('change', () => setLanguage(lang.value));
     this.field('Language', lang);
+    const bar = el('<label class="fl-check" hidden><input type="checkbox"> Use the desktop\'s titlebar (the menus then sit in their own row under it)</label>');
+    const barBox = q<HTMLInputElement>(bar, 'input');
+    this.body.appendChild(bar);
+    void titlebarState().then((s) => { if (s?.setting) { barBox.checked = s.desktop; bar.hidden = false; } });
+    barBox.addEventListener('change', () => void setDesktopTitlebar(barBox.checked).then((s) => { if (s) barBox.checked = s.desktop; }, (err) => this.ctx.fail(err)));
     const entry = entryKnown();
     if (entry?.appimage) {
       const row = el('<label class="fl-check"><input type="checkbox"> Add to the applications menu (AppImage)</label>');
@@ -84,6 +96,8 @@ class Preferences extends Dialog {
         void this.ctx.api.cmd('prefs.set', { values: { identity: values } }).catch((err) => this.ctx.fail(err));
       });
     }
+    this.body.appendChild(el('<div class="fl-sub">Providers</div>'));
+    this.body.appendChild(this.providers.root);
     this.body.appendChild(el('<div class="fl-sub">AI agents</div>'));
     this.body.appendChild(el('<p class="cv-note">Claude and other AI agents can work in formlit through its plugin: add the formlit plugin from the Form marketplace in Claude (Customize, Plugins), keep formlit open, and ask in plain words. Agents use the same commands as this window and every change can be undone. Deleting files and switching catalogs always stay with you.</p>'));
     this.field('Agent access', this.access);
@@ -96,7 +110,9 @@ class Preferences extends Dialog {
     this.field('Codex program', this.claude.codexBin);
     this.field('Cursor program', this.claude.cursorBin);
     this.field('Antigravity program', this.claude.antigravityBin);
-    this.field('Grok program', this.claude.grokBin);
+    this.field('Grok Build program', this.claude.grokBin);
+    this.field('OpenCode program', this.claude.opencodeBin);
+    this.field('Ollama program', this.claude.ollamaBin);
     this.field('Start with message', this.claude.claudeFirstMessage);
     for (const [key, input] of Object.entries(this.claude)) {
       input.addEventListener('change', () => void this.ctx.api.cmd('prefs.set', { values: { [key]: input.value.trim() } }).then(() => this.claudeStatus(), (err) => this.ctx.fail(err)));
@@ -188,6 +204,7 @@ class Preferences extends Dialog {
       for (const [k, input] of Object.entries(this.claude)) if (document.activeElement !== input) setValue(input, String(p[k] ?? ''));
     }, () => undefined);
     void this.claudeStatus();
+    void this.providers.refresh();
     void this.ctx.api.cmd<{ clients: Array<{ name: string }> }>('agents.status').then((s) => {
       const names = s.clients.map((c) => c.name).join(', ') || 'none yet';
       const val = q(this.seen, '.fl-meta-val');
@@ -200,7 +217,8 @@ class Preferences extends Dialog {
       this.engine.innerHTML = [
         ['Version', caps.version], ['Catalog', caps.catalog], ['Data folder', caps.dataDir], ['Raw decoding', yes(caps.raw)], ['HEIC', yes(caps.heic)],
         ['AI models runtime', yes(caps.onnx)], ['PDF output', yes(caps.pdf)], ['Video (ffmpeg)', yes(caps.ffmpeg)], ['Render workers', String(caps.workers)],
-      ].map(([k, v]) => `<div class="fl-meta-row"><span class="fl-meta-key">${k}</span><span class="fl-meta-val">${escapeHtml(String(v))}</span></div>`).join('');
+      ].map(([k, v]) => `<div class="fl-meta-row"><span class="fl-meta-key">${k}</span><span class="fl-meta-val">${escapeHtml(String(v))}</span></div>`).join('')
+        + (caps.android ?? []).map((m) => `<p class="cv-note">${escapeHtml(m.message)}</p>`).join('');
       const shown = q(this.modelsFolder, '.fl-models-path');
       setText(shown, caps.modelsDir ?? '');
       setTitle(shown, caps.modelsChosen && caps.modelsChosen !== caps.modelsDir ? `Chosen: ${caps.modelsChosen} (its drive is not connected, so the default folder is in use)` : caps.modelsDir ?? '');

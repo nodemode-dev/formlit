@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="engine_failed">formlit ei voinut käynnistää moottoriaan: %1$s</string>
+    <string name="webview_old">formlit tarvitsee uudemman Android System WebView -version. Päivitä se Play Kaupasta ja avaa formlit uudelleen.</string>
+    <string name="open_failed">formlit ei voinut lukea tiedostoa. Se ottaa vastaan kuvia ja videoita muista sovelluksista.</string>
+    <string name="too_large">Tiedosto on suurempi kuin formlit ottaa vastaan toisesta sovelluksesta (4 Gt).</string>
+    <string name="saved">%1$s tallennettu.</string>
+    <string name="save_failed">formlit ei voinut tallentaa tiedostoa.</string>
+</resources>

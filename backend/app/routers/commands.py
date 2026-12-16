@@ -4,7 +4,7 @@ from typing import Any
 from fastapi import APIRouter, Body, Request
 from fastapi.responses import JSONResponse
 
-from app.core import window_key
+from app.core import android_guard, window_key
 from app.engine import catalog as catalog_mod
 from app.engine.commands import FROM_WINDOW, REGISTRY, CommandError, catalogue, dispatch
 
@@ -31,6 +31,9 @@ def _run(cid: str, params: dict | None) -> tuple[int, dict]:
     except Exception as exc:
         if _missing(exc):
             return 409, {"ok": False, "command": cid, "error": str(exc), **_missing(exc)}
+        refused = android_guard.refusal(exc)
+        if refused:
+            return 501, {"ok": False, "command": cid, "error": refused}
         log.exception("command %s failed", cid)
         return 500, {"ok": False, "command": cid, "error": f"{type(exc).__name__}: {exc}"}
     return 200, {"ok": True, "command": cid, "result": result, "revision": catalog_mod.get().revision}

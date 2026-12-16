@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="engine_failed">A formlit nem tudta elindítani a motorját: %1$s</string>
+    <string name="webview_old">A formlithez újabb Android System WebView kell. Frissítse a Play Áruházban, majd nyissa meg újra a formlitet.</string>
+    <string name="open_failed">A formlit nem tudta beolvasni ezt a fájlt. Más alkalmazásokból fotókat és videókat fogad.</string>
+    <string name="too_large">Ez a fájl nagyobb, mint amit a formlit egy másik alkalmazásból fogad (4 GB).</string>
+    <string name="saved">Mentve: %1$s.</string>
+    <string name="save_failed">A formlit nem tudta menteni ezt a fájlt.</string>
+</resources>

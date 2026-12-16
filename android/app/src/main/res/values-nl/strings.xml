@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="engine_failed">formlit kon zijn engine niet starten: %1$s</string>
+    <string name="webview_old">formlit heeft een nieuwere Android System WebView nodig. Werk die bij via de Play Store en open formlit dan opnieuw.</string>
+    <string name="open_failed">formlit kon dat bestand niet lezen. Het neemt foto\'s en video\'s uit andere apps aan.</string>
+    <string name="too_large">Dat bestand is groter dan formlit uit een andere app aanneemt (4 GB).</string>
+    <string name="saved">%1$s bewaard.</string>
+    <string name="save_failed">formlit kon dat bestand niet bewaren.</string>
+</resources>

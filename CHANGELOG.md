@@ -2,6 +2,21 @@
 
 All notable changes to formlit. Versions are `v*.*.*`; each release lists what it added, what it fixed and what is not verified yet.
 
+## v0.61.0 · 2026-12-15
+
+- Added: FormLit for Android (Android 14 or newer, 64-bit Arm), for tablets, Samsung DeX, Chromebooks and phones. It is the same window and engine: the catalog, the Library, metadata, developing photos, exports and the Assistant. Photos and videos shared from other apps are added to the catalog, and every export leaves through Android's save sheet. Developing runs on formlit's own versions of the OpenCV steps it uses, so a render matches the computer's and takes longer. Camera raw and HEIC files, healing-source search, brush edge snapping, the merges, faces, Remove and PDF/X say plainly that they are not available on Android. Built by `setup/build_android`.
+- Added: the AI models on Android. The engine prepares each model run and the window runs the same model files with onnxruntime-web 1.31.1, on the GPU where the WebView offers WebGPU and otherwise on the CPU, more slowly. It loads only on Android, the first time a model runs; the desktop app is unchanged.
+- Added: Claude Code, Codex, OpenCode and Grok Build start on Android inside Termux, from the dock; the dock shows the two setup steps when Termux is not ready, and lists only the agents Termux has.
+- Added: Preferences, Providers: OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio or a provider of your own, with its address, model (typed or listed) and key. Keys go to the system keychain, or an encrypted file readable only by you where there is none.
+- Added: Window, Assistant: ask in plain words and the chosen language model runs formlit's menu commands for you, each change undoable. It is off until you turn it on in Preferences, Providers.
+- Added: OpenCode and Ollama in the terminal dock beside Claude Code, Codex, Grok Build, Cursor and Antigravity, each with an Install button when missing; an OpenCode tab is connected to formlit's tools, an Ollama tab runs your Ollama model. The dock has a Providers entry.
+- Changed: Grok is named Grok Build everywhere, as xAI calls its coding agent.
+- Changed: on Linux and Windows FormLit draws its own titlebar with the menus inside it, Minimise, Maximise and Close, and resize edges on every side. Linux can keep the desktop's titlebar instead (Preferences); the menus then sit in their own row under it. On macOS every menu is in the system menu bar and none is drawn in the window.
+- Changed: the extensions folder is found the way every Form app finds FormPortal's data.
+- Added: every new string in all 25 languages.
+- Checked here, on Linux: the engine's test suite, with the expected agent list updated; the window's type check and build; `cargo check` of the desktop shell; the Android engine started under Python 3.13 with the Android package set (import, develop, a render matching the desktop's, export, keys sealed with no key on disk, refused without the data key); the OpenCV port against OpenCV; the Android Kotlin compiled; the skills against the format gates; the depth model end to end in headless Chrome with the Android flag (the engine handed the run to the window, onnxruntime-web ran it on WebAssembly, and the depth map matched the desktop's ONNX Runtime result, correlation 0.99998).
+- Not verified: camera raw on Android (LibRaw as its own LGPL `.so` with rawpy against it needs a Cython cross-build and an arm64 device to decode on); WebGPU in an Android WebView; an APK on a device (built by FormCompiler; FFmpeg for Android waits for its formai-binaries release); the titlebar on a real Linux or Windows desktop and the menu bar on a Mac; a system keychain; live provider calls and the Assistant's model turns; Termux.
+
 ## v0.60.1 · 2026-12-14
 
 - Fixed: on a Mac, cropping or straightening a photo, or turning on lens correction, could stop the engine, and from then on it stopped each time FormLit opened that photo in Develop. Two previews were drawn at the same moment, and the part that draws a crop's edges and lens corrections was not kept to one at a time, which numba on macOS cannot survive. It is now.

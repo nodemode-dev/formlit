@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="engine_failed">formlit не удалось запустить движок: %1$s</string>
+    <string name="webview_old">formlit нужен более новый Android System WebView. Обновите его в Play Маркете и снова откройте formlit.</string>
+    <string name="open_failed">formlit не удалось прочитать этот файл. Он принимает фото и видео из других приложений.</string>
+    <string name="too_large">Этот файл больше, чем formlit принимает из другого приложения (4 ГБ).</string>
+    <string name="saved">Сохранено: %1$s.</string>
+    <string name="save_failed">formlit не удалось сохранить этот файл.</string>
+</resources>

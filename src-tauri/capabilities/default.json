@@ -1,8 +1,9 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The app talks HTTP to its engine; the shell owns the windows, the sidecar and updates.",
+  "description": "The app talks HTTP to its engine; the shell owns the windows, the sidecar and updates. On Windows and Linux the page draws the title bar (minimise, maximise, close, drag and resize edges); on macOS it sets its menus in the system menu bar (core:default holds the menu permissions).",
   "windows": ["splash", "main", "second"],
   "remote": { "urls": ["http://127.0.0.1:*"] },
-  "permissions": ["core:default", "core:webview:allow-create-webview-window", "core:window:allow-set-focus", "allow-app-ready", "allow-app-restart", "allow-desktop-entry-status", "allow-desktop-entry-set", "allow-ui-scale-get", "allow-ui-scale-set", "core:webview:allow-set-webview-zoom"]
+  "permissions": ["core:default", "core:webview:allow-create-webview-window", "core:window:allow-set-focus", "allow-app-ready", "allow-app-restart", "allow-desktop-entry-status", "allow-desktop-entry-set", "allow-ui-scale-get", "allow-ui-scale-set", "allow-titlebar-get", "allow-titlebar-set", "core:webview:allow-set-webview-zoom",
+    "core:window:allow-minimize", "core:window:allow-toggle-maximize", "core:window:allow-is-maximized", "core:window:allow-close", "core:window:allow-start-dragging", "core:window:allow-start-resize-dragging", "core:window:allow-set-decorations"]
 }

@@ -1,13 +1,14 @@
 import { el, mountOnce, pendingClass, q, setClass, setHidden, setStyleVar, setText, type Disposer } from './dom';
 import { icon } from './icons';
 import { brandMark } from './brand';
+import { CaptionButtons, chrome } from './caption-buttons';
 import type { ModuleHosts } from '../modules/registry';
 
 const SHELL = `<div class="fl-app">
 <header class="fl-titlebar">
 <div class="fl-identity cv-brand">${brandMark(22)}<span class="cv-brand-name">formlit</span><span class="fl-catalog-name"></span></div>
 <nav class="cv-menubar" aria-label="Main menu"></nav>
-<div></div>
+<div class="fl-title-gap"></div>
 <div class="fl-modules" role="tablist" aria-label="Modules"></div>
 <div class="fl-title-tools">
 <button class="cv-tt-btn" type="button" data-cmd="edit.undo" title="Undo" aria-label="Undo">${icon('undo', 16)}</button>
@@ -77,6 +78,7 @@ export class Shell {
     this.leftFoots = q(host, '.fl-left .fl-col-foots');
     this.rightFoots = q(host, '.fl-right .fl-col-foots');
     this.extPage = q(host, '.fl-ext-page');
+    if (chrome() === 'own' || chrome() === 'desktop') new CaptionButtons(q(host, '.fl-titlebar'));
     this.restoreWidths();
     try {
       const saved = JSON.parse(localStorage.getItem(LAYOUT_KEY) || '{}') as Record<string, boolean>;

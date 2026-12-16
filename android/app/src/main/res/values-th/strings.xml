@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="engine_failed">formlit เริ่มเอนจินไม่ได้: %1$s</string>
+    <string name="webview_old">formlit ต้องใช้ Android System WebView ที่ใหม่กว่านี้ อัปเดตจาก Play Store แล้วเปิด formlit อีกครั้ง</string>
+    <string name="open_failed">formlit อ่านไฟล์นั้นไม่ได้ แอปนี้รับรูปและวิดีโอจากแอปอื่น</string>
+    <string name="too_large">ไฟล์นั้นใหญ่กว่าที่ formlit รับจากแอปอื่น (4 GB)</string>
+    <string name="saved">บันทึก %1$s แล้ว</string>
+    <string name="save_failed">formlit บันทึกไฟล์นั้นไม่ได้</string>
+</resources>

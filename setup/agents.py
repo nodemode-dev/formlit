@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""./formlit agents: formlit for Claude Code, Codex, Cursor, Antigravity and Grok.
+"""./formlit agents: formlit for Claude Code, Codex, Cursor, Antigravity and Grok Build.
 
   sync [--check]            regenerate the driving skill's tool, preset and template references from the engine, write
                             agents/manifest.json (what formlit offers agents) and mirror the skill from .claude/skills to
@@ -32,7 +32,7 @@ LAUNCH = str(ROOT / ("formlit.bat" if os.name == "nt" else "formlit"))
 APP = "formlit"
 MANIFEST = ROOT / "agents" / "manifest.json"
 SKILLS = ROOT / ".claude" / "skills"
-DOCK = {"present": True, "positions": ["bottom", "right"], "tabs": ["chat", "terminal", "claude-code", "codex", "cursor", "antigravity", "grok"]}
+DOCK = {"present": True, "positions": ["bottom", "right"], "tabs": ["chat", "terminal", "claude-code", "codex", "opencode", "grok", "cursor", "antigravity", "ollama"]}
 DOCK_MODULE = ROOT / "frontend" / "src" / "dock"
 LOOKUP = ROOT / "backend" / "app" / "engine" / "agent_lookup.py"
 LOOKUP_HASHES = {

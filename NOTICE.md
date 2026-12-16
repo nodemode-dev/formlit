@@ -58,6 +58,8 @@ formlit reads and writes DNG files (AI Denoise and import conversion write them,
 | reportlab | BSD-3-Clause | Book and Print PDF output |
 | onnxruntime | MIT | local AI models |
 | @xterm/xterm, @xterm/addon-fit | MIT | the terminal dock |
+| onnxruntime-web 1.31.1, with onnxruntime-common 1.31.1, long 5.3.2, platform 1.3.6, protobufjs 7.6.6 and its @protobufjs helpers, flatbuffers 25.9.23 and guid-typescript 1.0.9 | MIT (onnxruntime-web, onnxruntime-common, platform), Apache-2.0 (long, flatbuffers), BSD-3-Clause (protobufjs, @protobufjs), ISC (guid-typescript); Copyright (c) Microsoft Corporation for ONNX Runtime | runs the AI models in the window in formlit for Android only, loaded only there; its WebAssembly file is in every build's window folder but never loaded on a computer |
+| formlit's own stand-in for the OpenCV calls of the develop pipeline (`backend/app/core/cv2_lite.py`), on numpy and Pillow; OpenCV itself is not in the Android app | Apache-2.0 | Android engine only |
 | ptyprocess (macOS, Linux), pywinpty (Windows) | ISC, MIT | pseudo-terminals for the terminal dock |
 | keyring 25.7.0, jaraco.classes, jaraco.context, jaraco.functools, more-itertools, jeepney (Linux) | MIT | engine, keeps the key that seals the agent access setting in the system keychain |
 | SecretStorage (Linux), pywin32-ctypes (Windows) | BSD-3-Clause | engine, keychain access for keyring |

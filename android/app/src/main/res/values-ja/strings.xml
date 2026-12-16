@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="engine_failed">formlit はエンジンを起動できませんでした: %1$s</string>
+    <string name="webview_old">formlit にはより新しい Android System WebView が必要です。Play ストアで更新してから、formlit をもう一度開いてください。</string>
+    <string name="open_failed">formlit はそのファイルを読み込めませんでした。ほかのアプリから写真と動画を受け取れます。</string>
+    <string name="too_large">そのファイルは、formlit がほかのアプリから受け取れるサイズ (4 GB) を超えています。</string>
+    <string name="saved">%1$s を保存しました。</string>
+    <string name="save_failed">formlit はそのファイルを保存できませんでした。</string>
+</resources>

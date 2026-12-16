@@ -15,6 +15,7 @@ import keys14 from './keys14.json';
 import keys15 from './keys15.json';
 import keys16 from './keys16.json';
 import keys17 from './keys17.json';
+import keys18 from './keys18.json';
 
 export const LANGUAGES: Array<[string, string]> = [
   ['en', 'English'], ['es', 'Español (España)'], ['es-MX', 'Español (México)'], ['pt-BR', 'Português (Brasil)'], ['fr', 'Français (France)'],
@@ -42,6 +43,7 @@ const loaders14 = import.meta.glob('./locales14/*.json');
 const loaders15 = import.meta.glob('./locales15/*.json');
 const loaders16 = import.meta.glob('./locales16/*.json');
 const loaders17 = import.meta.glob('./locales17/*.json');
+const loaders18 = import.meta.glob('./locales18/*.json');
 
 let code = 'en';
 const exact = new Map<string, string>();
@@ -165,6 +167,8 @@ export async function initLanguage(): Promise<void> {
   const more11 = loaders11[`./locales11/${want}.json`], more12 = loaders12[`./locales12/${want}.json`], more13 = loaders13[`./locales13/${want}.json`];
   const more14 = loaders14[`./locales14/${want}.json`], more15 = loaders15[`./locales15/${want}.json`], more16 = loaders16[`./locales16/${want}.json`], more17 = loaders17[`./locales17/${want}.json`];
   const [mod11, mod12, mod13, mod14, mod15, mod16, mod17] = (await Promise.all([more11 ? more11() : none, more12 ? more12() : none, more13 ? more13() : none, more14 ? more14() : none, more15 ? more15() : none, more16 ? more16() : none, more17 ? more17() : none])) as Array<{ default: Record<string, string> }>;
+  const more18 = loaders18[`./locales18/${want}.json`];
+  const mod18 = (more18 ? await more18() : { default: {} }) as { default: Record<string, string> };
   const fixes = () => {
     (keys7 as string[]).forEach((en, i) => add(en, mod7.default[String(i)]));
     (keys8 as string[]).forEach((en, i) => add(en, mod8.default[String(i)]));
@@ -194,6 +198,7 @@ export async function initLanguage(): Promise<void> {
   (keys15 as string[]).forEach((en, i) => add(en, mod15.default[String(i)]));
   (keys16 as string[]).forEach((en, i) => add(en, mod16.default[String(i)]));
   (keys17 as string[]).forEach((en, i) => add(en, mod17.default[String(i)]));
+  (keys18 as string[]).forEach((en, i) => add(en, mod18.default[String(i)]));
   fixes();
   patterns.sort((a, b) => b[0].source.length - a[0].source.length);
   document.title = t(document.title);

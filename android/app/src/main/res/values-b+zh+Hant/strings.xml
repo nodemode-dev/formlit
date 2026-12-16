@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="engine_failed">formlit 無法啟動其引擎：%1$s</string>
+    <string name="webview_old">formlit 需要較新的 Android System WebView。請在 Play 商店更新後再開啟 formlit。</string>
+    <string name="open_failed">formlit 無法讀取該檔案。它接收來自其他應用程式的照片和影片。</string>
+    <string name="too_large">該檔案超過 formlit 從其他應用程式接收的大小上限（4 GB）。</string>
+    <string name="saved">已儲存 %1$s。</string>
+    <string name="save_failed">formlit 無法儲存該檔案。</string>
+</resources>
