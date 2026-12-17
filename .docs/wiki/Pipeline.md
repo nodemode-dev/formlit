@@ -13,7 +13,7 @@ The develop pipeline lives in `backend/app/develop/` and renders everything form
 
 ## Two renderers
 
-`kernel.py` is the numba finish used whenever its compiled kernel is ready; `finish.py` is the numpy reference it must match. Change both together and compare them on the demo photos. Parallel numba kernels are called only while holding `app/develop/pool.py`'s lock: numba's default thread pool aborts the engine if two requests run parallel kernels at the same moment.
+`kernel.py` is the numba finish used whenever its compiled kernel is ready; `finish.py` is the numpy reference it must match. Change both together and compare them on the demo photos. Parallel numba kernels are called only while holding `backend/app/develop/pool.py`'s lock: numba's default thread pool aborts the engine if two requests run parallel kernels at the same moment.
 
 ## Settings
 

@@ -24,4 +24,4 @@ A command is a function decorated with `@command("group.name", "Label", params, 
 
 ## Output
 
-`backend/app/output/` writes everything: `export.py` and `encode.py` (formats, ICC, metadata, HDR, video), `layout.py` and `pages.py` (print and book pages, PDF, printers), `slideshow.py`, `web.py`, and `publish.py` with `publish_sdk.py` and the built-in service plug-ins in `services/`.
+`backend/app/output/` writes everything: `export.py` and `encode.py` (formats, ICC, metadata, HDR, video), `layout.py` and `pages.py` (print and book pages, PDF, printers), `slideshow.py`, `web.py`, and `publish.py` with `publish_sdk.py` and the built-in service plug-ins in `backend/app/output/services/`.

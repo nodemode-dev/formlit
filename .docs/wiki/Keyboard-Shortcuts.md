@@ -1,6 +1,6 @@
 # Keyboard Shortcuts
 
-Mod is Command on macOS and Ctrl elsewhere. Help > Keyboard Shortcuts (Mod+/) lists every shortcut in the app, including rebound ones.
+Mod is Command on macOS and Ctrl elsewhere. Help > Keyboard Shortcuts (Mod+/) lists every shortcut in the app. Single-letter keys do nothing while you type in a field.
 
 ## Modules and views
 
@@ -22,6 +22,12 @@ Mod is Command on macOS and Ctrl elsewhere. Help > Keyboard Shortcuts (Mod+/) li
 | In the Cull view: Left, Right, Up, Down | Previous or next frame; previous or next burst, on its best frame |
 | L, Shift+F | Lights Out, full screen |
 | F11 | Second window |
+| Shift+G, Shift+C, Shift+N | Second Window: Grid, Compare, Survey |
+| Mod+= , Mod+- | Zoom In, Zoom Out (photo) |
+| Mod+F, Alt+Mod+F | Find, Find by Description |
+| Mod+L | Filters Off |
+| Mod+J | Show Terminal |
+| Shift+Mod+J | Claude Code in the dock |
 
 ## Rating and selection
 
@@ -33,7 +39,20 @@ Mod is Command on macOS and Ctrl elsewhere. Help > Keyboard Shortcuts (Mod+/) li
 | B, Shift+B | Quick collection, target collection |
 | Left, Right | Previous and next photo |
 | Mod+A, Mod+D | Select all, select none |
+| Shift+Left, Shift+Right | Add Previous or Next to Selection |
+| Alt+Mod+A, Alt+Shift+Mod+D | Select Flagged Photos, Deselect Unflagged Photos |
+| Mod+Up, Mod+Down | Increase or Decrease Flag Status |
 | Mod+G, Shift+Mod+G, S | Stack, unstack, collapse or expand a stack |
+| Shift+S | Move to Top of Stack |
+| Mod+[, Mod+] | Rotate Left (CCW), Rotate Right (CW) |
+| Mod+' | Create Virtual Copy |
+| Shift+Mod+B | Clear Quick Collection |
+| Alt+1 to Alt+9 | Apply Keyword Shortcut 1 to 9 (the keyword set's keywords) |
+| Alt+Mod+K | Painter |
+| Alt+Shift+J | Move to Selects (session) |
+| Backspace or Delete | Remove Photos... |
+| Mod+Backspace | Delete Rejected Photos... |
+| Alt+Shift+Mod+Backspace | Delete Photos from Disk... |
 | F2 | Rename photos |
 
 ## Develop
@@ -50,6 +69,10 @@ Mod is Command on macOS and Ctrl elsewhere. Help > Keyboard Shortcuts (Mod+/) li
 | Shift+Mod+U, Shift+Mod+R | Auto settings, reset all settings |
 | Mod+N, Shift+Mod+N | New snapshot, new develop preset |
 | Alt+Shift+Mod+Up | Swap Before and After settings |
+| Alt+Shift+Mod+Left, Alt+Shift+Mod+Right | Copy After's Settings to Before, Copy Before's Settings to After |
+| Alt+Shift+Mod+M | Match Total Exposures |
+| Alt+Shift+Mod+T, H, S, L, G | Targeted Adjustment: Tone Curve, Hue, Saturation, Luminance, B&W Mix |
+| Z | Toggle Zoom |
 
 ## Photo and file
 
@@ -67,6 +90,15 @@ Mod is Command on macOS and Ctrl elsewhere. Help > Keyboard Shortcuts (Mod+/) li
 | Mod+S | Save metadata to files |
 | F12 | Trigger a tethered capture |
 | Mod+Enter | Impromptu slideshow |
-| Mod+Z, Shift+Mod+Z | Undo, redo |
+| Mod+Z, Shift+Mod+Z or Mod+Y | Undo, redo |
 | Mod+, | Preferences |
 | Alt+Shift+Mod+, | Plug-in Manager |
+| Mod+/ | Keyboard Shortcuts |
+
+## Changing a shortcut
+
+Help > Keyboard Shortcuts lists every command that has keys, grouped (Application, Develop, Edit, Library, Modules, Photo, View, Other) and sorted by name. It is a list only: formlit has no place in the window to change a shortcut yet. The command registry can rebind keys (`setKeys` and `resetKeys` in `frontend/src/ui/commands.ts`), but nothing in the window calls it, so treat rebinding as a known gap. Shortcuts follow the physical key, so they work the same on any keyboard layout.
+
+## Related
+
+[[User-Manual]] · [[Manual-Library]] · [[Manual-Develop]]

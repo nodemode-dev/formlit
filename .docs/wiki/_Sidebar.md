@@ -1,14 +1,35 @@
 **formlit**
 
-- [Home](Home)
-- [Getting Started](Getting-Started)
-- [Engine](Engine)
-- [Pipeline](Pipeline)
-- [Interface](Interface)
-- [Agents and MCP](Agents-and-MCP)
-- [Publish Plug-ins](Publish-Plug-ins)
-- [Extensions](Extensions)
-- [Keyboard Shortcuts](Keyboard-Shortcuts)
-- [Desktop](Desktop)
-- [Releasing](Releasing)
-- [Verification](Verification)
+- [[Home]]
+- [[Getting-Started]]
+- [[Architecture]]
+
+**User Manual**
+
+- [[User-Manual]]
+- [[Manual-Library]]
+- [[Manual-Develop]]
+- [[Manual-Output-Modules]]
+- [[Manual-Export-and-Publish]]
+- [[Manual-Settings]]
+- [[Manual-AI-and-Agents]]
+- [[Manual-Android]]
+- [[Keyboard-Shortcuts]]
+
+**Subsystems**
+
+- [[Engine]]
+- [[Pipeline]]
+- [[Interface]]
+- [[Agents-and-MCP]]
+- [[Extensions]]
+- [[Publish-Plug-ins]]
+- [[Desktop]]
+- [[Android]]
+
+**Operations**
+
+- [[Development-Workflow]]
+- [[Verification]]
+- [[Releasing]]
+- [[Troubleshooting]]
