@@ -34,7 +34,8 @@ const POINT_KEYS: Array<[keyof LocalPoint, string, number, number]> = [['hueShif
 const AI_KINDS: Array<[string, string, string]> = [['subject', 'Subject', 'maskSubject'], ['sky', 'Sky', 'maskSky'], ['background', 'Background', 'maskBackground'], ['people', 'People', 'maskPeople'], ['object', 'Objects', 'maskObject']];
 const MANUAL: Array<[string, string, string]> = [['brush', 'Brush', 'maskBrush'], ['linear', 'Linear Gradient', 'maskLinear'], ['radial', 'Radial Gradient', 'maskRadial']];
 const RANGES: Array<[string, string, string]> = [['colorRange', 'Color Range', 'maskColor'], ['luminanceRange', 'Luminance Range', 'maskLuminance'], ['depthRange', 'Depth Range', 'maskDepth'], ['edgeRange', 'Edge Range', 'maskLuminance']];
-const PART_GROUPS: Array<[string, string, string]> = [['people-parts', 'People Parts', 'maskPeople'], ['landscape', 'Landscape', 'maskSky']];
+const BENCH_MASKS: Record<string, string> = { subject: 'develop.aiMask', people: 'develop.aiPeople', 'people-parts': 'develop.aiParts', depthRange: 'develop.sampleDepth' };
+const PART_GROUPS: Array<[string, string, string]> =[['people-parts', 'People Parts', 'maskPeople'], ['landscape', 'Landscape', 'maskSky']];
 const PARTS: Record<string, Array<[string, string]>> = {
   people: [['faceSkin', 'Face Skin'], ['bodySkin', 'Body Skin'], ['eyebrows', 'Eyebrows'], ['sclera', 'Eye Sclera'], ['iris', 'Iris and Pupil'], ['lips', 'Lips'], ['teeth', 'Teeth'], ['hair', 'Hair'], ['clothes', 'Clothes']],
   landscape: [['sky', 'Sky'], ['water', 'Water'], ['vegetation', 'Vegetation'], ['mountains', 'Mountains'], ['architecture', 'Architecture'], ['naturalGround', 'Natural Ground'], ['artificialGround', 'Artificial Ground']],
@@ -149,7 +150,7 @@ export class MaskTool implements Tool {
   }
 
   constructor(private readonly host: ToolHost) {
-    const btn = ([k, l, ic]: [string, string, string]) => `<button class="fl-mask-new" type="button" data-new="${k}" title="${l}">${icon(ic, 16)}<span>${l}</span></button>`;
+    const btn = ([k, l, ic]: [string, string, string]) => `<button class="fl-mask-new" type="button" data-new="${k}" title="${l}"${BENCH_MASKS[k] ? ` data-formext-target="${BENCH_MASKS[k]}"` : ''}>${icon(ic, 16)}<span>${l}</span></button>`;
     this.root = el(`<div class="fl-tool-opts fl-masks">
 <div class="fl-tool-title">${icon('masking', 14)} Masks<span class="fl-grow"></span><label class="fl-check fl-check-sm"><input type="checkbox" data-overlay checked> Show Overlay (O)</label></div>
 <div class="fl-mask-list"></div>

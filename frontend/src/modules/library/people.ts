@@ -17,8 +17,8 @@ const faceUrl = (fid: number | null) => (fid === null ? '' : api.url(`/api/faces
 
 export class PeoplePanel {
   readonly panel: Panel;
-  private readonly named = el('<div class="fl-faces"></div>');
-  private readonly unnamed = el('<div class="fl-faces"></div>');
+  private readonly named = el('<div class="fl-faces" data-formext-target="people.confirm"></div>');
+  private readonly unnamed = el('<div class="fl-faces" data-formext-target="people.name"></div>');
   private readonly namedHead = el('<div class="fl-faces-head">Named</div>');
   private readonly unnamedHead = el('<div class="fl-faces-head">Unnamed</div>');
   private readonly empty = el('<div class="fl-faces-empty"><p class="cv-note">Find Faces groups the people in your photos so you can name them once and find them anywhere.</p><button class="cv-btn fl-btn-sm" type="button" data-cmd="library.findFaces">Find Faces</button></div>');
@@ -27,7 +27,7 @@ export class PeoplePanel {
   private loaded = false;
 
   constructor(private readonly ctx: Ctx) {
-    const find = el<HTMLButtonElement>(`<button class="cv-icon-btn" type="button" data-cmd="library.findFaces" aria-label="Find Faces">${icon('search', 14)}</button>`);
+    const find = el<HTMLButtonElement>(`<button class="cv-icon-btn" type="button" data-cmd="library.findFaces" data-formext-target="ai.findFaces" aria-label="Find Faces">${icon('search', 14)}</button>`);
     this.panel = new Panel('lib.people', 'People', { open: false, tools: [find] });
     this.panel.body.append(this.empty, this.namedHead, this.named, this.unnamedHead, this.unnamed);
     this.panel.body.classList.add('fl-people');

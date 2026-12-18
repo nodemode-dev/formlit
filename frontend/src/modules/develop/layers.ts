@@ -32,7 +32,7 @@ export class LayersPanel {
 <label class="fl-check fl-check-sm"><input type="checkbox" data-l="invert"> Invert mask</label>
 <div class="fl-row fl-row-end"><button class="cv-btn fl-btn-sm" type="button" data-l="rename">Rename</button><button class="cv-btn fl-btn-sm" type="button" data-l="dup">Duplicate</button><button class="cv-btn fl-btn-sm" type="button" data-l="delete">Delete</button></div>
 </div>
-<div class="fl-row fl-row-end"><button class="cv-btn fl-btn-sm" type="button" data-l="add">${icon('add', 12)} New Layer</button></div>
+<div class="fl-row fl-row-end"><button class="cv-btn fl-btn-sm" type="button" data-l="add" data-formext-target="develop.addLayer">${icon('add', 12)} New Layer</button></div>
 <div class="fl-muted fl-layer-note">A layer is its own copy of the colour and tone settings, blended in through a mask. Select it and the sliders change the layer only; white balance, crop, lens and noise reduction stay with the photo.</div>
 </div>`);
     this.panel.body.appendChild(body);

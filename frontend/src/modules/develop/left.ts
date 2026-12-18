@@ -76,6 +76,7 @@ export class LeftPanels {
       onPick: (n) => { const p = n.data as Preset | undefined; if (p) void this.applyPreset(p); },
       onContext: (n, e) => { const p = n.data as Preset | undefined; if (!p) return; this.ctxPreset = p; this.menu.setItems(['dev.presetFavorite', 'dev.presetUpdate', 'dev.presetRename', 'dev.presetExport', 'dev.presetExportGroup', '-', 'develop.newPreset', 'preset.importFiles', '-', 'dev.presetDelete']); this.menu.openAt(e.clientX, e.clientY); },
     });
+    this.presets.root.dataset.formextTarget = 'preset.apply';
     pPresets.body.append(amountRow, this.presets.root);
     this.presets.root.addEventListener('pointerover', (e) => {
       const key = (e.target as HTMLElement).closest<HTMLElement>('.fl-tree-row')?.dataset.key ?? '';
@@ -87,7 +88,7 @@ export class LeftPanels {
     this.presets.root.addEventListener('pointerleave', () => { window.clearTimeout(this.hoverTimer); this.endPreview(); });
 
     const pSnap = new Panel('dev.snapshots', 'Snapshots', { open: false });
-    const addSnap = el<HTMLButtonElement>(`<button class="cv-icon-btn" type="button" data-cmd="develop.snapshot" aria-label="New Snapshot">${icon('plus', 14)}</button>`);
+    const addSnap = el<HTMLButtonElement>(`<button class="cv-icon-btn" type="button" data-cmd="develop.snapshot" data-formext-target="snapshot.create" aria-label="New Snapshot">${icon('plus', 14)}</button>`);
     pSnap.tools.appendChild(addSnap);
     this.snaps = el('<div class="fl-list"></div>');
     this.snaps.addEventListener('click', (e) => {
@@ -107,6 +108,7 @@ export class LeftPanels {
     pSnap.body.appendChild(this.snaps);
 
     const pHist = new Panel('dev.history', 'History');
+    pHist.root.dataset.formextTarget = 'develop.history';
     const clear = el<HTMLButtonElement>(`<button class="cv-icon-btn" type="button" aria-label="Clear History">${icon('close', 13)}</button>`);
     clear.addEventListener('click', async () => {
       if (develop.id !== null && await confirmAction('Clear History', 'Clear the history of this photo? The current settings stay.', 'Clear')) {
@@ -115,7 +117,7 @@ export class LeftPanels {
       }
     });
     pHist.tools.appendChild(clear);
-    this.history = el('<div class="fl-list fl-history"></div>');
+    this.history = el('<div class="fl-list fl-history" data-formext-target="develop.historyRestore"></div>');
     this.history.addEventListener('click', (e) => {
       const row = (e.target as HTMLElement).closest<HTMLElement>('[data-step]');
       if (row && develop.id !== null) void develop.flush().then(() => this.ctx.api.cmd('develop.historyRestore', { id: develop.id, step: Number(row.dataset.step) })).catch((err) => this.ctx.fail(err));

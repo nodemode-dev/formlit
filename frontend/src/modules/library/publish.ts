@@ -51,7 +51,7 @@ export class PublishPanel {
       { id: 'pub.rename', label: 'Rename...', run: () => { const c = container(); if (c) void promptName('Rename', c.name, 'Rename').then((name) => { if (name) void ctx.api.cmd('collection.update', { id: c.id, name }).catch(fail); }); }, enabled: () => !!container() },
       { id: 'pub.delete', label: 'Delete...', run: () => { const c = container(); if (c) void confirmAction('Delete', `Delete "${c.name}"${c.set ? ' and the published collections inside it' : ''}? Files already published stay where they are.`, 'Delete', true).then((ok) => { if (ok) void ctx.api.cmd('collection.delete', { id: c.id }).catch(fail); }); }, enabled: () => !!container() },
     );
-    const add = el<HTMLButtonElement>(`<button class="cv-icon-btn" type="button" aria-label="Set Up Publish Service">${icon('plus', 14)}</button>`);
+    const add = el<HTMLButtonElement>(`<button class="cv-icon-btn" type="button" aria-label="Set Up Publish Service" data-formext-target="publish.createService">${icon('plus', 14)}</button>`);
     add.addEventListener('click', () => void this.setup());
     this.panel = new Panel('lib.publish', 'Publish Services', { open: false, tools: [add] });
     this.panel.body.append(this.empty, this.list);

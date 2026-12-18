@@ -247,7 +247,7 @@ class SlideshowModule extends OutputModule {
   }
 
   protected buildFoots(left: HTMLElement, right: HTMLElement): void {
-    const l = el('<div class="fl-foot-row"><button class="cv-btn" type="button" data-x="pdf">Export PDF...</button><button class="cv-btn" type="button" data-x="mp4">Export Video...</button></div>');
+    const l = el('<div class="fl-foot-row" data-formext-target="slideshow.export"><button class="cv-btn" type="button" data-x="pdf">Export PDF...</button><button class="cv-btn" type="button" data-x="mp4">Export Video...</button></div>');
     l.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-x]'); if (b) void this.exportAs(b.dataset.x as string); });
     left.appendChild(l);
     this.ctx.commands.add({ id: 'library.impromptuSlideshow', label: 'Impromptu Slideshow', keys: ['Mod+Enter'], run: () => void this.impromptu(), enabled: () => library.ids.length > 0 });

@@ -114,6 +114,7 @@ export class DevelopPanels {
     pHist.body.append(this.histogram.root, this.histInfo, toolstrip);
 
     const pBasic = new Panel('dev.basic', 'Basic');
+    pBasic.root.dataset.formextTarget = 'develop.set';
     this.treat = el(`<div class="fl-row"><span class="fl-row-label">Treatment</span><div class="cv-seg fl-seg-sm"><button type="button" data-t="color">Color</button><button type="button" data-t="bw">Black &amp; White</button></div></div>`);
     this.treat.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-t]');
@@ -129,7 +130,7 @@ export class DevelopPanels {
     const picker = el<HTMLButtonElement>(`<button class="cv-icon-btn" type="button" data-cmd="develop.wbPicker" aria-label="White Balance Selector (W)">${icon('eyeDropper', 15)}</button>`);
     const wbRow = el('<div class="fl-row"><span class="fl-row-label">WB</span></div>');
     wbRow.append(this.wbSel, picker);
-    const auto = el(`<div class="fl-row fl-row-end"><span class="fl-sub-inline">Tone</span><button class="cv-btn fl-btn-sm" type="button" data-cmd="develop.auto">Auto</button></div>`);
+    const auto = el(`<div class="fl-row fl-row-end"><span class="fl-sub-inline">Tone</span><button class="cv-btn fl-btn-sm" type="button" data-cmd="develop.auto" data-formext-target="develop.auto">Auto</button></div>`);
     pBasic.body.append(this.treat, new HdrSection(this.view).root, profRow, s('profile.amount'), el('<div class="fl-sub">White Balance</div>'), wbRow, s('wb.temp'), this.sliders.makeRelativeWb('wb.temp'), s('wb.tint'), this.sliders.makeRelativeWb('wb.tint'), auto,
       s('light.exposure'), s('light.contrast'), s('light.highlights'), s('light.shadows'), s('light.whites'), s('light.blacks'),
       el('<div class="fl-sub">Presence</div>'), s('effects.texture'), s('effects.clarity'), s('effects.dehaze'), s('color.vibrance'), s('color.saturation'));
@@ -148,7 +149,7 @@ export class DevelopPanels {
       node.dataset.kind = k;
       this.mixerBody.appendChild(node);
     }
-    this.bwBody = el('<div class="fl-mixer fl-bw"><div class="fl-row fl-row-end"><span class="fl-sub-inline">B&amp;W Mix</span><button class="cv-btn fl-btn-sm" type="button" data-cmd="develop.autoBw">Auto</button></div></div>');
+    this.bwBody = el('<div class="fl-mixer fl-bw"><div class="fl-row fl-row-end"><span class="fl-sub-inline">B&amp;W Mix</span><button class="cv-btn fl-btn-sm" type="button" data-cmd="develop.autoBw" data-formext-target="develop.autoBw">Auto</button></div></div>');
     for (const b of BANDS) this.bwBody.appendChild(s(`bw.${b}`, b.charAt(0).toUpperCase() + b.slice(1)));
     this.mixerTabs.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-m]');
@@ -180,10 +181,10 @@ export class DevelopPanels {
     pDetail.body.append(el('<div class="fl-sub">Sharpening</div>'), s('detail.sharpenAmount', 'Amount'), s('detail.sharpenRadius'), s('detail.sharpenDetail'), s('detail.sharpenMasking'),
       el(`<p class="fl-muted fl-sharpen-hint">Hold ${isMac ? 'Option' : 'Alt'} while dragging a Sharpening slider to see what it changes; Masking shows the sharpened areas in white.</p>`),
       el('<div class="fl-sub">Noise Reduction</div>'), s('detail.nrLuminance', 'Luminance'), s('detail.nrDetail'), s('detail.nrContrast'), s('detail.nrColor', 'Color'), s('detail.nrColorDetail'), s('detail.nrColorSmoothness'),
-      el(`<div class="fl-row fl-row-end"><span class="fl-muted fl-grow">Zoom to 1:1 (Z) to judge sharpening and noise.</span><button class="cv-btn fl-btn-sm" type="button" data-cmd="develop.aiDenoise">${icon('aiChip', 13)} Denoise...</button></div>`));
+      el(`<div class="fl-row fl-row-end"><span class="fl-muted fl-grow">Zoom to 1:1 (Z) to judge sharpening and noise.</span><button class="cv-btn fl-btn-sm" type="button" data-cmd="develop.aiDenoise" data-formext-target="enhance.dialog">${icon('aiChip', 13)} Denoise...</button></div>`));
 
     const pOptics = this.panel('dev.optics', 'Lens Corrections', 'optics');
-    const lensRow = el('<div class="fl-row"><label class="fl-check-sm fl-lens-check"><input type="checkbox"> Enable Profile Corrections</label><span class="fl-muted fl-grow fl-lens-note"></span></div>');
+    const lensRow = el('<div class="fl-row"><label class="fl-check-sm fl-lens-check" data-formext-target="develop.lensProfile"><input type="checkbox"> Enable Profile Corrections</label><span class="fl-muted fl-grow fl-lens-note"></span></div>');
     const lensBox = q<HTMLInputElement>(lensRow, 'input');
     lensBox.addEventListener('change', () => {
       const id = develop.id;
@@ -253,7 +254,7 @@ export class DevelopPanels {
         }, () => undefined);
       }
     });
-    const caRow = el('<div class="fl-row"><label class="fl-check-sm"><input type="checkbox"> Remove Chromatic Aberration</label><span class="fl-muted fl-grow fl-ca-note"></span></div>');
+    const caRow = el('<div class="fl-row"><label class="fl-check-sm" data-formext-target="develop.autoCa"><input type="checkbox"> Remove Chromatic Aberration</label><span class="fl-muted fl-grow fl-ca-note"></span></div>');
     const caBox = q<HTMLInputElement>(caRow, 'input');
     caBox.addEventListener('change', () => {
       const id = develop.id;
@@ -281,7 +282,7 @@ export class DevelopPanels {
       s('optics.defringeGreen'), s('optics.defringeGreenHueLo'), s('optics.defringeGreenHueHi'));
 
     const pGeo = this.panel('dev.geometry', 'Transform', 'geometry');
-    const upright = el(`<div class="fl-row"><span class="fl-row-label">Upright</span><div class="cv-seg fl-seg-sm fl-grow fl-upright">${['off', 'auto', 'guided', 'level', 'vertical', 'full'].map((m) => `<button type="button" data-up="${m}">${m === 'off' ? 'Off' : m.charAt(0).toUpperCase() + m.slice(1)}</button>`).join('')}</div></div>`);
+    const upright = el(`<div class="fl-row"><span class="fl-row-label">Upright</span><div class="cv-seg fl-seg-sm fl-grow fl-upright" data-formext-target="develop.upright">${['off', 'auto', 'guided', 'level', 'vertical', 'full'].map((m) => `<button type="button" data-up="${m}">${m === 'off' ? 'Off' : m.charAt(0).toUpperCase() + m.slice(1)}</button>`).join('')}</div></div>`);
     upright.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-up]');
       if (b?.dataset.up === 'guided') this.ctx.run('develop.tool.guided');
@@ -307,8 +308,8 @@ export class DevelopPanels {
     const shapeSel = q<HTMLSelectElement>(shapeRow, 'select');
     shapeSel.addEventListener('change', () => develop.patch('lensBlur', { ...((develop.settings.lensBlur as Record<string, unknown> | undefined) ?? {}), shape: shapeSel.value }, 'end', 'Bokeh Shape'));
     develop.listen(() => setValue(shapeSel, String(((develop.settings.lensBlur as Record<string, unknown> | undefined) ?? {}).shape ?? 'circle')));
-    pBlur.body.append(el(`<div class="fl-row fl-row-end"><span class="fl-muted fl-grow">Uses a depth map made on this computer.</span><button class="cv-btn fl-btn-sm" type="button" data-cmd="develop.lensBlurDepth">${icon('aiChip', 13)} Build Depth</button></div>`), s('lensBlur.amount', 'Blur Amount'), shapeRow, s('lensBlur.focalDistance'), s('lensBlur.focalRange'), s('lensBlur.bokeh'),
-      el(`<div class="fl-row fl-row-end"><button class="cv-btn fl-btn-sm" type="button" data-cmd="develop.visualizeDepth">Visualize Depth</button><button class="cv-btn fl-btn-sm" type="button" data-cmd="develop.lensBlurRefine">${icon('eyeDropper', 13)} Focus and Refine</button></div>`));
+    pBlur.body.append(el(`<div class="fl-row fl-row-end"><span class="fl-muted fl-grow">Uses a depth map made on this computer.</span><button class="cv-btn fl-btn-sm" type="button" data-cmd="develop.lensBlurDepth" data-formext-target="ai.depth">${icon('aiChip', 13)} Build Depth</button></div>`), s('lensBlur.amount', 'Blur Amount'), shapeRow, s('lensBlur.focalDistance'), s('lensBlur.focalRange'), s('lensBlur.bokeh'),
+      el(`<div class="fl-row fl-row-end"><button class="cv-btn fl-btn-sm" type="button" data-cmd="develop.visualizeDepth">Visualize Depth</button><button class="cv-btn fl-btn-sm" type="button" data-cmd="develop.lensBlurRefine" data-formext-target="develop.lensBlurFocus">${icon('eyeDropper', 13)} Focus and Refine</button></div>`));
 
     const pCal = this.panel('dev.calibration', 'Calibration', 'calibration', false);
     pCal.body.append(s('calibration.shadowsTint', 'Shadows Tint'), el('<div class="fl-sub">Red Primary</div>'), s('calibration.redHue', 'Hue'), s('calibration.redSat', 'Saturation'),

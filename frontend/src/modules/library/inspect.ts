@@ -136,7 +136,7 @@ export class InspectPanels {
     });
 
     const kwMenu = new KeywordListMenu(ctx);
-    const kwNew = el<HTMLButtonElement>(`<button class="cv-icon-btn" type="button" title="Create Keyword Tag" aria-label="Create Keyword Tag">${icon('plus', 14)}</button>`);
+    const kwNew = el<HTMLButtonElement>(`<button class="cv-icon-btn" type="button" title="Create Keyword Tag" aria-label="Create Keyword Tag" data-formext-target="keyword.create">${icon('plus', 14)}</button>`);
     kwNew.addEventListener('click', () => { const r = kwNew.getBoundingClientRect(); kwMenu.openFor(null, r.left, r.bottom + 4); });
     const pList = new Panel('lib.keywordList', 'Keyword List', { tools: [kwNew] });
     this.kwSearch = el<HTMLInputElement>('<input class="cv-input fl-kw-search" type="search" placeholder="Filter Keywords" spellcheck="false">');

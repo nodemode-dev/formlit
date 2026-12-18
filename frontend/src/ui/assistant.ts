@@ -3,6 +3,7 @@ import { Dialog } from './dialogs';
 import { el, setDisabled, setHidden, setText } from './dom';
 import { loadProviders } from './providers';
 import { openPreferences } from './preferences';
+import { markVia } from './bench-bridge';
 
 /** Contract C2: the Assistant, off until it is turned on in Preferences, Providers. The engine holds the conversation and
  *  the key and talks to the chosen provider; the model gets one tool, run_command, over the window's own command list
@@ -85,6 +86,7 @@ class AssistantDialog extends Dialog {
           const id = typeof call.args.id === 'string' ? call.args.id : '';
           const known = this.commands().find((c) => c.id === id);
           if (call.name !== 'run_command' || !known) { results[call.id] = 'That command is not offered here.'; continue; }
+          markVia('agent');
           const ok = this.ctx.commands.run(id);
           results[call.id] = ok ? `Ran ${known.label}.` : `${known.label} is not available right now.`;
           this.say('ran', results[call.id] as string);

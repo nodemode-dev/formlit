@@ -263,6 +263,7 @@ body.nm-home .nm-canvas-surface { display: none !important; }
   --z-col-handle: var(--z-local-5);
   --z-fl-stage-overlay: 6;
   --z-fl-stage-hud: 7;
+  --z-fl-bench: var(--z-overlay);
 }
 
 body.theme-light { color-scheme: light; }

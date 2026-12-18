@@ -32,6 +32,7 @@ import { registerScale, SCALE_MENU } from './modules/shared/scale';
 import { extensionMenuItems, registerExtensions } from './modules/shared/extensions';
 import { openPreferences } from './ui/preferences';
 import { openAssistant } from './ui/assistant';
+import { markVia } from './ui/bench-bridge';
 import { library, type Source } from './state/library';
 import { develop } from './state/develop';
 import { catalog } from './state/catalog';
@@ -190,6 +191,7 @@ export class App implements Ctx {
     const typing = t.closest('input, textarea, select, [contenteditable="true"]') !== null;
     const combo = comboOf(e);
     if (typing && !combo.includes('Mod')) return;
+    markVia('shortcut');
     const m = moduleById(this.current);
     if (m?.onKey?.(e, combo)) { e.preventDefault(); this.syncButtons(); return; }
     const cmd = this.commands.forCombo(combo);

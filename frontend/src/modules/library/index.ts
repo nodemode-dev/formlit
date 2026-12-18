@@ -162,17 +162,17 @@ class LibraryModule {
 
   private toolbar(): void {
     const t = this.hosts.toolbar;
-    const viewBtn = (v: View, ic: string, label: string, key: string) => `<button class="cv-icon-btn" type="button" data-cmd="view.${v}" aria-label="${label}" title="${label} (${key})">${icon(ic, 16)}</button>`;
+    const viewBtn = (v: View, ic: string, label: string, key: string) => `<button class="cv-icon-btn" type="button" data-cmd="view.${v}"${v === 'cull' ? ' data-formext-target="cull.groups"' : ''} aria-label="${label}" title="${label} (${key})">${icon(ic, 16)}</button>`;
     const bar = el(`<div class="fl-tb">
 <div class="fl-tb-group">${viewBtn('grid', 'viewGridLit', 'Grid', 'G')}${viewBtn('loupe', 'viewLoupe', 'Loupe', 'E')}${viewBtn('compare', 'viewCompare', 'Compare', 'C')}${viewBtn('survey', 'viewSurvey', 'Survey', 'N')}${viewBtn('cull', 'viewCull', 'Cull', 'K')}</div>
 <span class="fl-tb-sep"></span>
 <span class="fl-tb-label">Sort</span><select class="cv-select fl-tb-sort">${SORTS.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>
 <button class="cv-icon-btn fl-tb-dir" type="button" aria-label="Sort Direction">${icon('sortLit', 16)}</button>
 <span class="fl-tb-sep"></span>
-<button class="cv-icon-btn" type="button" data-cmd="photo.pick" aria-label="Flag as Pick">${icon('flagPick', 16)}</button>
+<button class="cv-icon-btn" type="button" data-cmd="photo.pick" data-formext-target="photo.flag" aria-label="Flag as Pick">${icon('flagPick', 16)}</button>
 <button class="cv-icon-btn" type="button" data-cmd="photo.reject" aria-label="Reject">${icon('flagReject', 16)}</button>
-<span class="fl-tb-stars">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-cmd="photo.rate${n}" aria-label="${n} stars">${icon('starFill', 13)}</button>`).join('')}</span>
-<span class="fl-tb-labels">${['red', 'yellow', 'green', 'blue', 'purple'].map((l) => `<button class="fl-swatch-btn" type="button" data-cmd="photo.label.${l}" data-label="${l}"></button>`).join('')}</span>
+<span class="fl-tb-stars" data-formext-target="photo.rate">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-cmd="photo.rate${n}" aria-label="${n} stars">${icon('starFill', 13)}</button>`).join('')}</span>
+<span class="fl-tb-labels" data-formext-target="photo.label">${['red', 'yellow', 'green', 'blue', 'purple'].map((l) => `<button class="fl-swatch-btn" type="button" data-cmd="photo.label.${l}" data-label="${l}"></button>`).join('')}</span>
 <span class="fl-tb-sep"></span>
 <button class="cv-icon-btn" type="button" data-cmd="photo.rotateLeft" aria-label="Rotate Left">${icon('rotateLeft', 16)}</button>
 <button class="cv-icon-btn" type="button" data-cmd="photo.rotateRight" aria-label="Rotate Right">${icon('rotateRight', 16)}</button>
@@ -204,7 +204,7 @@ class LibraryModule {
   }
 
   private foots(): void {
-    const l = el(`<div class="fl-foot-row"><button class="cv-btn" type="button" data-cmd="library.import">Import...</button><button class="cv-btn" type="button" data-cmd="library.export">Export...</button></div>`);
+    const l = el(`<div class="fl-foot-row"><button class="cv-btn" type="button" data-cmd="library.import" data-formext-target="library.import">Import...</button><button class="cv-btn" type="button" data-cmd="library.export" data-formext-target="export.run">Export...</button></div>`);
     const r = el(`<div class="fl-foot-row"><button class="cv-btn" type="button" data-cmd="develop.syncSettings">Sync Settings</button><button class="cv-btn" type="button" data-cmd="library.syncMetadata">Sync Metadata</button></div>`);
     this.hosts.leftFoot.appendChild(l);
     this.hosts.rightFoot.appendChild(r);
