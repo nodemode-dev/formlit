@@ -2,6 +2,18 @@
 
 All notable changes to formlit. Versions are `v*.*.*`; each release lists what it added, what it fixed and what is not verified yet.
 
+## v0.62.0 · 2026-12-17
+
+### Changed
+
+- Develop, Tone Curve: the point curve now changes lightness and saturation without turning colours. Before, a brightening curve pushed skin toward orange and a darkening one toward red, up to 12 degrees of hue on test skin patches with an S curve; now under 1.5. Curves on the red, green or blue channel still shift colour as before, and Refine Saturation works as before. Photos already edited with a point curve may show slightly different skin and colour hues.
+
+### Under the hood
+
+- Fixed: Vite 8.3.8 for building the window, so the dependency audit passes again (GHSA-p4f5-76q4-ffq7).
+- Checked here: hue of six skin patches over the full range of every tone, colour and curve slider before and after (in the pull request); the fast renderer and the reference renderer agree; the engine's test suite.
+- Not verified: white balance in camera space rather than after the camera matrix was measured in a simulation and not changed (better for skin under warm light, worse across the whole colour chart); a real camera raw.
+
 ## v0.61.1 · 2026-12-16
 
 A small fix release.
