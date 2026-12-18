@@ -41,9 +41,10 @@ app = FastAPI(title=config.APP_NAME, version=config.VERSION, lifespan=lifespan)
 app.add_middleware(WindowKeyGuard, tab_token=lambda headers: claude_code.is_inapp(headers.get("x-formlit-inapp", "")))
 app.add_middleware(CORSMiddleware, allow_origins=config.cors_origins(), allow_methods=["*"], allow_headers=["*"])
 app.add_middleware(LocalGuard, origins=config.cors_origins())
-app.add_middleware(FrameGuard)
 app.add_middleware(GZipMiddleware, minimum_size=4096, compresslevel=3,
                    exclude_content_types=DEFAULT_EXCLUDED_CONTENT_TYPES + ("application/octet-stream", "image/tiff", "application/pdf"))
+_middleware_stack = app.build_middleware_stack
+app.build_middleware_stack = lambda: FrameGuard(_middleware_stack())
 for router in ROUTERS:
     app.include_router(router)
 

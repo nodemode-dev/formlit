@@ -9,12 +9,14 @@ Last updated: 2026-12-18 · v0.63.0 frame-ancestors for loopback and Tauri pages
 
 ## v0.63.0 · the window may be framed by FormBench, by loopback and Tauri pages only (2026-12-18) {#bench-framing}
 
-- refers-to: app/core/frame_guard.py :: FRAME_ANCESTORS, POLICY, framed_page, FrameGuard; app/core/local_guard.py :: LocalGuard.__call__ (framed_page); app/main.py (add_middleware FrameGuard)
+- refers-to: app/core/frame_guard.py :: FRAME_ANCESTORS, POLICY, framed_page, with_policy, FrameGuard; app/core/local_guard.py :: LocalGuard.__call__ (framed_page); app/main.py (app.build_middleware_stack wrapped in FrameGuard)
 - kind: feature
 
 FormBench shows a Form app's own window in an iframe for its guided parity tests (the window side is frontend #bench-bridge, the protocol docs/FORMBENCH.md). Until now the engine sent no framing rule, so any page could frame the window it serves. `FrameGuard` adds `Content-Security-Policy: frame-ancestors 'self' http://127.0.0.1:* http://localhost:* tauri://localhost http://tauri.localhost https://tauri.localhost` to every HTTP response that has no CSP of its own; the extension files keep the CSP `formext_host.headers_for` gives them. It is the outermost guard after GZip, so LocalGuard's refusals carry it too.
 
 LocalGuard refused every request whose `Sec-Fetch-Site` is `cross-site` and that has no Origin. A frame opened by FormBench's desktop window (`tauri://localhost`, or `http://tauri.localhost` on Windows) is cross-site to `http://127.0.0.1:<port>`, so the window's own page never loaded there. `framed_page` lets through only a GET or HEAD that the browser marks as an iframe navigation (`Sec-Fetch-Dest: iframe`, `Sec-Fetch-Mode: navigate`), to a loopback Host, outside `/api/` and `/mcp`: the static window files, which hold no key. A navigation does not say which page holds the frame, so the browser enforces who may by the `frame-ancestors` above; a page anywhere else gets the response and may not show it. Everything under `/api/` still needs the window's own origin and key, as before.
+
+Review fixes, 0.63.0 (before release). The first cut added the policy only to responses with no CSP. Extension files carry the CSP from `formext_host.csp_for`, which has no `frame-ancestors`, and LocalGuard lets a GET under `/api/extensions/files/` through from anywhere, so any site could frame those pages. `with_policy` now appends `; frame-ancestors ...` to the first CSP header when none of the response's CSP headers already has a `frame-ancestors` directive (one that has its own is left alone), and adds the header when there is none. FrameGuard was also an ordinary middleware, and Starlette puts ServerErrorMiddleware, which sends the `@app.exception_handler(Exception)` 500s, outside every user middleware, so those answers went out without the policy. main.py now wraps the whole built stack (`app.build_middleware_stack`) in FrameGuard, so it is the outermost layer and every response, 500s included, carries it. Checked by hand with a TestClient on a route that raises; no test file covers the middleware, see the FormBench test plan.
 
 ---
 

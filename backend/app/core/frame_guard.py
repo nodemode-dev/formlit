@@ -11,6 +11,18 @@ def framed_page(scope, headers: dict[str, str]) -> bool:
             and not path.startswith(("/api/", "/mcp")))
 
 
+def with_policy(headers: list[tuple[bytes, bytes]]) -> list[tuple[bytes, bytes]]:
+    policies = [i for i, (k, _) in enumerate(headers) if k.lower() == CSP]
+    if not policies:
+        return [*headers, (CSP, POLICY)]
+    if any(b"frame-ancestors" in headers[i][1].lower() for i in policies):
+        return headers
+    out = list(headers)
+    key, value = out[policies[0]]
+    out[policies[0]] = (key, value.rstrip(b"; ") + b"; " + POLICY)
+    return out
+
+
 class FrameGuard:
     def __init__(self, app) -> None:
         self.app = app
@@ -22,9 +34,7 @@ class FrameGuard:
 
         async def stamped(message) -> None:
             if message["type"] == "http.response.start":
-                headers = list(message.get("headers", []))
-                if not any(k.lower() == CSP for k, _ in headers):
-                    message = {**message, "headers": [*headers, (CSP, POLICY)]}
+                message = {**message, "headers": with_policy(list(message.get("headers", [])))}
             await send(message)
 
         await self.app(scope, receive, stamped)
