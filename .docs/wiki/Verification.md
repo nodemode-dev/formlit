@@ -18,4 +18,8 @@ Run the command from the CLI (`./formlit cli <id> ...`) against a scratch catalo
 
 ## What tests to write
 
-formlit's behaviour to cover is described in the planning sidecar's `TEST_PLAN.md`, written for a fresh session that has not seen the implementation.
+formlit's behaviour to cover is described in the planning sidecar's TEST_PLAN (it ships in the sidecar zip, not in this repository), written for a fresh session that has not seen the implementation. The engine tests that exist live in `backend/tests/` and run in CI ([[Development-Workflow]]).
+
+## Related
+
+[[Interface]] · [[Development-Workflow]] · [[Troubleshooting]]

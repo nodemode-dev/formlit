@@ -4,7 +4,7 @@ Publish services keep a destination in step with a published collection: new and
 
 ## Installing
 
-Put a plug-in in the `Plugins` folder of the data folder (`~/Formlit/Plugins` by default): a single `.py` file, or a folder with an `__init__.py`. Open File > Plug-in Manager and press Reload Plug-ins. The manager lists every plug-in that loaded, with its version, author and whether it takes comments, and every file that failed with the reason. Plug-ins are Python running inside the engine with your permissions, so install only plug-ins you trust.
+Put a plug-in in the `Plugins` folder of the data folder (`~/Formlit/Plugins` by default): a single Python (.py) file, or a folder with an `__init__.py`. Open File > Plug-in Manager and press Reload Plug-ins. The manager lists every plug-in that loaded, with its version, author and whether it takes comments, and every file that failed with the reason. Plug-ins are Python running inside the engine with your permissions, so install only plug-ins you trust.
 
 ## The interface (API 1)
 
@@ -47,4 +47,8 @@ Raise an exception with a readable message when something fails; the publish tas
 
 ## Example
 
-`docs/plugins/journal_folder.py` in the repository is a complete plug-in: it copies photos into a folder, keeps an `index.json` of titles and keywords, and stores comments beside it, so the Library's Comments panel can read and post them.
+`docs/plugins/journal_folder.py` in the repository is a complete plug-in: it copies photos into a folder, keeps an index.json file of titles and keywords at the destination, and stores comments beside it, so the Library's Comments panel can read and post them.
+
+## Related
+
+[[Engine]] · [[Extensions]] · [[Manual-Export-and-Publish]]
