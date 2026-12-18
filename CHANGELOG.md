@@ -2,6 +2,23 @@
 
 All notable changes to formlit. Versions are `v*.*.*`; each release lists what it added, what it fixed and what is not verified yet.
 
+## v0.63.0 · 2026-12-18
+
+### Added
+
+- FormBench can test formlit: when FormBench, the Form family's parity bench, opens formlit's window in its stage, it can point at the control a test step needs (formlit switches module, opens the panel or tool and outlines the control with a short label) and see which commands you ran and how (a click, a shortcut, a menu or the Assistant), never with their arguments. It is off unless the window is opened for a test with a one-time code by a page on this computer. See `docs/FORMBENCH.md`.
+
+### Changed
+
+- formlit's window can now be shown inside a frame only by pages on this computer (loopback addresses) and by desktop apps (Tauri). Before, it sent no framing rule at all.
+- The framing rule holds for extension pages and for error answers too.
+
+### Under the hood
+
+- 83 controls carry `data-formext-target`, covering every command in formlit's parity rows that has a control in the window; `develop.autoWhiteBalance` and `library.checkMetadata` are reachable only through the MCP tools and the CLI.
+- Checked here: the type check and the window build; the engine's test suite (591 passed); the window tests under 4x CPU and a slow network (12 passed, no layout shift); the bridge in Chromium inside a parent page on another loopback port: hello, targets, highlight by target and by command (module switch, a Develop tool's options, a menu title), clear, the error codes, a wrong nonce ignored, the fragment removed with the window claim kept, command.ran for a click, a shortcut and a menu row; the framing header and the iframe navigation through the guard.
+- Not verified: framing from a real Tauri page (FormBench's desktop window), WebKit on macOS, the highlight under 4x CPU, the Assistant's agent path with a live provider.
+
 ## v0.62.0 · 2026-12-17
 
 ### Changed
