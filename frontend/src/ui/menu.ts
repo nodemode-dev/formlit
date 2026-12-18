@@ -190,6 +190,7 @@ export class MenuBar {
     defs.forEach((def, i) => {
       const btn = el<HTMLButtonElement>('<button class="cv-menu-btn" type="button" aria-haspopup="menu"></button>');
       btn.textContent = def.label;
+      btn.dataset.menu = def.label;
       host.appendChild(btn);
       const menu = new PopupMenu(commands);
       menu.setItems(itemsOf(def));

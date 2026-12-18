@@ -7,10 +7,15 @@ export interface BenchTarget {
   menu?: string;
   panel?: string;
   open?: string;
+  needs?: string[];
+  none?: string[];
   cmds?: string[];
 }
 
-const T = (id: string, commands: string[], label: string, where: string, more: Partial<BenchTarget> = {}): BenchTarget => ({ id, commands, label, where, ...more });
+const TOOLS = ['develop.tool.crop', 'develop.tool.spot', 'develop.tool.redeye', 'develop.tool.masks', 'develop.tool.skin', 'develop.tool.guided'];
+const GRID = ['view.grid'];
+
+const T =(id: string, commands: string[], label: string, where: string, more: Partial<BenchTarget> = {}): BenchTarget => ({ id, commands, label, where, ...(more.open && TOOLS.includes(more.open) ? { none: TOOLS } : {}), ...more });
 const one = (id: string, label: string, where: string, more: Partial<BenchTarget> = {}): BenchTarget => T(id, [id], label, where, more);
 
 export const BENCH_TARGETS: BenchTarget[] = [
@@ -33,9 +38,9 @@ export const BENCH_TARGETS: BenchTarget[] = [
   one('stack.group', 'Group into Stack', 'Photo menu, Group into Stack', { menu: 'Photo', cmds: ['photo.stack'] }),
   one('stack.auto', 'Auto-Stack by Capture Time', 'Photo menu, Auto-Stack by Capture Time', { menu: 'Photo', cmds: ['photo.autoStack'] }),
   one('photo.virtualCopy', 'Create Virtual Copy', 'Photo menu, Create Virtual Copy', { menu: 'Photo', cmds: ['photo.virtualCopy'] }),
-  one('library.query', 'Library Filter, Text', 'Library, Filter Bar, Text', { module: 'library', open: 'view.filterBar', menu: 'Library', cmds: ['view.filterBar'] }),
-  one('library.facetColumns', 'Library Filter, Metadata', 'Library, Filter Bar, Metadata', { module: 'library', open: 'view.filterBar' }),
-  one('library.filterPresetSave', 'Filter preset', 'Library, Filter Bar, Preset, Save Current Settings as New Preset', { module: 'library', open: 'view.filterBar' }),
+  one('library.query', 'Library Filter, Text', 'Library, Filter Bar, Text', { module: 'library', open: 'view.filterBar', needs: GRID, menu: 'Library', cmds: ['view.filterBar'] }),
+  one('library.facetColumns', 'Library Filter, Metadata', 'Library, Filter Bar, Metadata', { module: 'library', open: 'view.filterBar', needs: GRID }),
+  one('library.filterPresetSave', 'Filter preset', 'Library, Filter Bar, Preset, Save Current Settings as New Preset', { module: 'library', open: 'view.filterBar', needs: GRID }),
   one('photo.rename', 'Rename Photos', 'Metadata menu, Rename Photos', { menu: 'Metadata', cmds: ['library.rename'] }),
   one('photo.setCaptureTime', 'Edit Capture Time', 'Metadata menu, Edit Capture Time', { menu: 'Metadata', cmds: ['library.captureTime'] }),
   one('ai.findFaces', 'Find Faces', 'Library, People, Find Faces', { module: 'library', menu: 'Library', cmds: ['library.findFaces'] }),
@@ -50,7 +55,8 @@ export const BENCH_TARGETS: BenchTarget[] = [
   one('develop.proofProfiles', 'Soft Proofing', 'Develop, Toolbar, Soft Proofing', { module: 'develop', cmds: ['develop.softProof'] }),
   one('develop.auto', 'Auto Settings', 'Develop, Basic, Tone, Auto', { module: 'develop', menu: 'Develop', cmds: ['develop.auto'] }),
   one('develop.whiteBalancePick', 'White Balance Selector', 'Develop, Toolbar, White Balance Selector', { module: 'develop', cmds: ['develop.wbPicker'] }),
-  one('develop.set', 'Basic', 'Develop, Basic', { module: 'develop', panel: 'dev.basic' }),
+  one('develop.update', 'Basic', 'Develop, Basic', { module: 'develop', panel: 'dev.basic' }),
+  one('develop.set', 'Quick Develop', 'Library, Quick Develop', { module: 'library', panel: 'lib.quick' }),
   one('develop.autoBw', 'Auto B&W Mix', 'Develop, B&W, Auto', { module: 'develop', menu: 'Develop', cmds: ['develop.autoBw'] }),
   one('preset.import', 'Import Develop Profiles and Presets', 'File menu, Import Develop Profiles and Presets', { menu: 'File', cmds: ['preset.importFiles'] }),
   one('preset.apply', 'Presets', 'Develop, Presets', { module: 'develop', panel: 'dev.presets' }),
@@ -101,4 +107,4 @@ export const BENCH_TARGETS: BenchTarget[] = [
 const BY_CMD = new Map<string, string>();
 for (const t of BENCH_TARGETS) for (const c of t.cmds ?? []) if (!BY_CMD.has(c)) BY_CMD.set(c, t.id);
 
-export const benchTargetFor = (windowCommand: string): string | undefined => BY_CMD.get(windowCommand);
+export const benchTargetFor =(windowCommand: string): string | undefined => BY_CMD.get(windowCommand);

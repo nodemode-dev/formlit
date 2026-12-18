@@ -114,7 +114,7 @@ export class DevelopPanels {
     pHist.body.append(this.histogram.root, this.histInfo, toolstrip);
 
     const pBasic = new Panel('dev.basic', 'Basic');
-    pBasic.root.dataset.formextTarget = 'develop.set';
+    pBasic.root.dataset.formextTarget = 'develop.update';
     this.treat = el(`<div class="fl-row"><span class="fl-row-label">Treatment</span><div class="cv-seg fl-seg-sm"><button type="button" data-t="color">Color</button><button type="button" data-t="bw">Black &amp; White</button></div></div>`);
     this.treat.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-t]');

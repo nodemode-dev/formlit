@@ -37,7 +37,7 @@ export class FilterBar {
   private sortBefore: Sort | null = null;
 
   constructor(private readonly ctx: Ctx) {
-    this.root = el(`<div class="fl-filterbar" hidden>
+    this.root = el(`<div class="fl-filterbar" data-formext-scope="library.query library.facetColumns" hidden>
 <div class="fl-fb-tabs"><span class="fl-fb-title">Library Filter:</span>
 <button type="button" data-tab="text" data-formext-target="library.query">Text</button><button type="button" data-tab="describe">Describe</button><button type="button" data-tab="attribute">Attribute</button><button type="button" data-tab="metadata" data-formext-target="library.facetColumns">Metadata</button><button type="button" data-tab="">None</button>
 <span class="fl-tb-spacer"></span><select class="cv-select fl-fb-preset" aria-label="Filter preset" data-formext-target="library.filterPresetSave"><option value="">Custom Filter</option></select><button class="cv-icon-btn fl-fb-lock" type="button" title="Lock the filter so it stays when you change source"><span data-on hidden>${icon('lock', 14)}</span><span data-off>${icon('unlock', 14)}</span></button><button class="cv-btn cv-btn-ghost fl-fb-off" type="button">Filters Off</button></div>

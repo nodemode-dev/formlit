@@ -115,6 +115,7 @@ export class InspectPanels {
     pHist.body.append(this.hist.root, this.histInfo);
 
     const pQuick = new Panel('lib.quick', 'Quick Develop', { open: false });
+    pQuick.root.dataset.formextTarget = 'develop.set';
     pQuick.body.appendChild(this.quickDevelop());
 
     const pKw = new Panel('lib.keywording', 'Keywording');

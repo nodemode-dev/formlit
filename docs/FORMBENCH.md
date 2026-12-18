@@ -28,32 +28,33 @@ Event (formlit to FormBench): `{ "formbench": 1, "event": "<name>", "data": { ..
 
 ### bench.hello
 
-`{ "nonce": "<nonce>" }` returns `{ "product": "formlit", "version": "0.63.0", "protocol": 1, "targets": 82 }`. `version` is the window's version.
+`{ "nonce": "<nonce>" }` returns `{ "product": "formlit", "version": "0.63.0", "protocol": 1, "targets": 83 }`. `version` is the window's version.
 
 ### ui.targets
 
-`{}` returns every control formlit can point at: `[{ "id", "command"?, "label", "where" }]`. `command` is present when the control runs exactly one engine command, and then equals `id`; `where` is a plain path such as "Develop, Basic, Tone, Auto".
+`{}` returns every control formlit can point at: `[{ "id", "command"?, "commands"?, "label", "where" }]`. `command` is present when the control runs exactly one engine command, and then equals `id`; when it runs more than one, `command` is left out and `commands` lists them; `where` is a plain path such as "Develop, Basic, Tone, Auto".
 
 ### ui.highlight
 
 - `{ "target": "<id>" }` or `{ "command": "<engine command id>" }`, with an optional `"label"` shown beside the outline instead of the target's own label, returns `{ "shown": true, "target": "<id>" }`. A command finds the first target that runs it.
+- When the control exists but neither it nor an anchor for it is on screen and formlit cannot bring it there without changing your layout, the answer is `{ "shown": false, "target": "<id>", "reason": "<text>" }` and nothing is drawn.
 - `{ "clear": true }` removes the highlight and returns `{ "shown": false, "target": null }`.
 - An unknown target or a command no control runs fails with -32003; neither `target` nor `command`, or a value that is not a string, fails with -32602.
 
-formlit switches to the module that holds the control, opens the closed panels around it (without changing the panels you keep open), opens a Develop tool's options or the Library filter bar when the control lives there, and scrolls it into view. The outline and its label are one layer in the window's overlay layer, above menus and dialogs and below toasts; it takes no clicks and nothing in the window is rebuilt to draw it. It follows the control while the window scrolls, resizes or panels move. A control inside a menu or a right-click menu is outlined on the menu's title or the panel's head until the person opens that menu, then on the row itself.
+formlit switches to the module that holds the control, opens the closed panels around it (without changing the panels you keep open), opens a Develop tool's options or the Library filter bar when the control lives there, and scrolls it into view. It only ever opens: it never closes a panel, tool or bar that is open and never changes the Library view, so it opens the filter bar only in Grid and a Develop tool only when no other tool is open. When it cannot, it outlines the nearest thing on screen instead: the button that opens the tool, the panel's head or the menu's title. The outline and its label are one layer in the window's overlay layer, above menus and dialogs and below toasts; it takes no clicks and nothing in the window is rebuilt to draw it. It follows the control while the window scrolls, resizes or panels move. A control inside a menu or a right-click menu is outlined on the menu's title or the panel's head until the person opens that menu, then on the row itself.
 
 ### command.ran (event)
 
-`{ "command": "<engine command id>", "ok": true|false, "via": "window"|"shortcut"|"menu"|"agent", "at": "<ISO 8601 time>" }`, once for each engine command the window sends within 1.5 seconds of something the person did, while the bridge is on.
+`{ "command": "<engine command id>", "ok": true|false, "via": "window"|"shortcut"|"menu"|"agent", "at": "<ISO 8601 time>" }`, once for each engine command the window sends while the person is pressing (a pointer or a key held down) or within 1.5 seconds after they let go, while the bridge is on. A slider dragged for any length of time is reported when its value is saved after release.
 
 - `via` is how the person got there: a click or key in the window (window), a keyboard shortcut (shortcut), the menu bar, a right-click menu or the macOS menu (menu), the Assistant running a command it was asked for (agent). formlit has no command palette, so `palette` is never sent.
-- The reads a change sets off (`library.query`, `photo.get`) are reported too, with the same `via`; match the commands a test expects and ignore the rest.
+- Only commands that change something are reported, plus a read when the person used the control whose target names it (typing in the filter bar reports `library.query`). Reads set off as a side effect (`develop.info`, `preset.list`, `library.query`, `photo.get`, the Assistant's own turns, every command the engine lists with `mutates: false`) and the file check on window focus are left out.
 - Arguments are never sent: no paths, values or text.
 - Not reported: background work nobody started (refreshes, previews) and agents working through formlit's MCP server, which run commands in the engine rather than in the window.
 
 ## Framing
 
-The engine (`./formlit backend`, the desktop app) and the source-run servers (the dev server on 5390, the preview on 5391) send `Content-Security-Policy: frame-ancestors 'self' http://127.0.0.1:* http://localhost:* tauri://localhost http://tauri.localhost https://tauri.localhost`, so only loopback and Tauri pages may frame the window. They send no `X-Frame-Options`. The engine lets a frame's navigation to the window's own files through from those pages (the desktop FormBench is cross-site to `http://127.0.0.1`); everything under `/api/` still needs the window's origin and key.
+The engine (`./formlit backend`, the desktop app) and the source-run servers (the dev server on 5390, the preview on 5391) send `Content-Security-Policy: frame-ancestors 'self' http://127.0.0.1:* http://localhost:* tauri://localhost http://tauri.localhost https://tauri.localhost`, so only loopback and Tauri pages may frame the window. They send no `X-Frame-Options`. A response that already has a CSP without `frame-ancestors` (the extension files) gets the directive added to it, and error answers carry it too. The engine lets a frame's navigation to the window's own files through from those pages (the desktop FormBench is cross-site to `http://127.0.0.1`); everything under `/api/` still needs the window's origin and key.
 
 The framed window needs the window key like any browser window: start the engine with `FORMLIT_WINDOW_CLAIM_CODE=<code>` and open `http://127.0.0.1:<port>/#claim=<code>&formbench=<nonce>`. An engine hands its key to one window only, so a formlit that is already open with its own window cannot also be framed; FormBench starts its own engine for a test.
 
@@ -99,7 +100,8 @@ A target id is the engine command id when the control runs exactly one command, 
 | `develop.proofProfiles` | `develop.proofProfiles` | Develop, Toolbar, Soft Proofing |
 | `develop.auto` | `develop.auto` | Develop, Basic, Tone, Auto |
 | `develop.whiteBalancePick` | `develop.whiteBalancePick` | Develop, Toolbar, White Balance Selector |
-| `develop.set` | `develop.set` | Develop, Basic |
+| `develop.update` | `develop.update` | Develop, Basic |
+| `develop.set` | `develop.set` | Library, Quick Develop |
 | `develop.autoBw` | `develop.autoBw` | Develop, B&W, Auto |
 | `preset.import` | `preset.import` | File menu, Import Develop Profiles and Presets |
 | `preset.apply` | `preset.apply` | Develop, Presets |

@@ -41,6 +41,7 @@ export function formatKeys(combo: string): string {
 export class Commands {
   /** Called after each command runs, for Actions to record it. */
   onRun: ((cmd: Command) => void) | null = null;
+  onBeforeRun: ((cmd: Command) => void) | null = null;
   private readonly map = new Map<string, Command>();
   private readonly byKey = new Map<string, Command>();
   private readonly defaults = new Map<string, string[]>();
@@ -101,6 +102,7 @@ export class Commands {
   run(id: string): boolean {
     const cmd = this.map.get(id);
     if (!cmd || !this.enabled(cmd)) return false;
+    this.onBeforeRun?.(cmd);
     cmd.run();
     this.onRun?.(cmd);
     return true;
