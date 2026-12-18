@@ -12,6 +12,7 @@ from starlette.middleware.gzip import DEFAULT_EXCLUDED_CONTENT_TYPES
 
 from app import ffmpeg_fetch
 from app.core import agent_key, android_guard, config, keys, window_key
+from app.core.frame_guard import FrameGuard
 from app.core.local_guard import LocalGuard
 from app.core.window_key import WindowKeyGuard
 from app.engine import claude_code
@@ -40,6 +41,7 @@ app = FastAPI(title=config.APP_NAME, version=config.VERSION, lifespan=lifespan)
 app.add_middleware(WindowKeyGuard, tab_token=lambda headers: claude_code.is_inapp(headers.get("x-formlit-inapp", "")))
 app.add_middleware(CORSMiddleware, allow_origins=config.cors_origins(), allow_methods=["*"], allow_headers=["*"])
 app.add_middleware(LocalGuard, origins=config.cors_origins())
+app.add_middleware(FrameGuard)
 app.add_middleware(GZipMiddleware, minimum_size=4096, compresslevel=3,
                    exclude_content_types=DEFAULT_EXCLUDED_CONTENT_TYPES + ("application/octet-stream", "image/tiff", "application/pdf"))
 for router in ROUTERS:

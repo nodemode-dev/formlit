@@ -562,6 +562,13 @@ Colours only formlit needs (label colours, clipping, the map and page surfaces) 
 
 ## vite.config.ts {#vite-config}
 
+### vite.config.ts · framing for FormBench
+- refers-to: vite.config.ts :: framing, server.headers, preview.headers; backend/app/core/frame_guard.py
+- kind: rationale
+- logged: v0.63.0 · 2026-12-18
+
+A source run's window (the dev server on 5390, the preview on 5391) sends the same `frame-ancestors` the engine sends (`'self'`, `http://127.0.0.1:*`, `http://localhost:*`, `tauri://localhost`, `http://tauri.localhost`, `https://tauri.localhost`), so FormBench can frame it from a loopback or Tauri page and nothing else can. Before 0.63.0 neither server sent a framing rule, so any page could frame the window. No `X-Frame-Options`: it cannot name a list, and every engine formlit runs in honours `frame-ancestors`.
+
 ### vite.config.ts · devFontPreloads
 - refers-to: vite.config.ts :: devFontPreloads, plugins
 - kind: rationale
