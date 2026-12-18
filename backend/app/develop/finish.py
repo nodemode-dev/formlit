@@ -168,6 +168,8 @@ def prepare(lin: np.ndarray, planes: dict, dev: dict, frame, info: dict, out_w: 
     luts = [cv.point_lut(crv.get(ch)) if curve_on else None for ch in S.CURVE_CHANNELS]
     p.curves = luts
     p.ccurve = composite(luts[0], luts[1:])
+    p.mhue = luts[0] is not None
+    p.hcurve = composite(None, luts[1:]) if p.mhue else None
     p.refine = g("curve.refineSaturation") / 100.0
     p.mixer = co.mixer_table(dev)
     mt = p.mixer
@@ -638,12 +640,21 @@ def pixels(p: Plan, lin: np.ndarray, y0: int, y1: int) -> np.ndarray:
     if p.do_curve:
         before = rgb
         rgb = np.stack([_apply_comp(rgb[..., ch], p.ccurve[ch]) for ch in range(3)], axis=-1)
-        if p.refine < 1.0:
+        if p.refine < 1.0 or p.mhue:
             la, lb = co.to_lab(rgb), co.to_lab(before)
             ca, cb = np.sqrt(la[..., 1] ** 2 + la[..., 2] ** 2), np.sqrt(lb[..., 1] ** 2 + lb[..., 2] ** 2)
-            k = np.where(ca > 1e-9, (cb + ft(p.refine) * (ca - cb)) / np.maximum(ca, 1e-9), 1.0)
-            la[..., 1] *= k
-            la[..., 2] *= k
+            refine = ft(p.refine) if p.refine < 1.0 else ft(1.0)
+            k = np.where(ca > 1e-9, (cb + refine * (ca - cb)) / np.maximum(ca, 1e-9), 1.0)
+            if p.mhue:
+                ref = lb if p.hcurve is None else co.to_lab(np.stack([_apply_comp(before[..., ch], p.hcurve[ch]) for ch in range(3)], axis=-1))
+                cr = np.sqrt(ref[..., 1] ** 2 + ref[..., 2] ** 2)
+                own = cr <= 1e-9
+                g2 = np.where(own, k, ca * k / np.maximum(cr, 1e-9))
+                la[..., 1] = np.where(own, la[..., 1], ref[..., 1]) * g2
+                la[..., 2] = np.where(own, la[..., 2], ref[..., 2]) * g2
+            else:
+                la[..., 1] *= k
+                la[..., 2] *= k
             rgb = co.from_lab(la)
     if p.do_mcurve:
         for m in range(nm):

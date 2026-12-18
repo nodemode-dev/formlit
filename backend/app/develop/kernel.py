@@ -13,7 +13,8 @@ NP_ = 56
  P_GGAIN, P_GCELL, P_GA, P_GB, P_GK, P_OUTW, P_OUTH, P_RX, P_RY, P_GTS, P_GTH, P_GWD, P_EVSEL, P_GE) = range(49)
 NF = 40
 (F_HL, F_SH, F_CLA, F_TEX, F_DHZ, F_CON, F_WH, F_BL, F_SAT, F_HUE, F_TINT, F_DF, F_SOFT, F_NZ, F_RATIO, F_SHARP, F_PTS, F_MCURVE, F_CURVE, F_LAB,
- F_HUEMOD, F_PAR, F_M0, F_LWB, F_STINT, F_MIXER, F_BW, F_GRADE, F_VIB, F_LUT, F_VIG, F_GRAIN, F_TRC, F_NM, F_REFINE, F_GLOBPTS, F_NG) = range(37)
+ F_HUEMOD, F_PAR, F_M0, F_LWB, F_STINT, F_MIXER, F_BW, F_GRADE, F_VIB, F_LUT, F_VIG, F_GRAIN, F_TRC, F_NM, F_REFINE, F_GLOBPTS, F_NG, F_MHUE,
+ F_HCURVE) = range(39)
 NK = 72
 (K_LOGMID, K_VMIN, K_VSPAN, K_PIVOT, K_SLO, K_SHI, K_K1, K_K2, K_HLK, K_HLW, K_SHK, K_SHW, K_SHMAX, K_WHK, K_WHW, K_BLK, K_BLW, K_BLCLIP,
  K_CONK, K_CLAK, K_CLAW, K_CLANEG, K_TEXK, K_TEXPN, K_TEXNN, K_SHARPK, K_DHOM, K_DHTMIN, K_DHK, K_DHSAT, K_DHFLOOR, K_HZ0, K_HZ1, K_HZ2,
@@ -23,7 +24,8 @@ L_EXP, L_CON, L_HL, L_SH, L_WH, L_BL, L_TEX, L_CLA, L_DHZ, L_SAT, L_HUE, L_SHP, 
 NB = 72
 (B_R, B_G, B_B, B_E, B_CON, B_HL, B_SH, B_WH, B_BL, B_TEX, B_CLA, B_DHZ, B_SAT, B_HUE, B_SP, B_SA, B_NZ, B_MO, B_DF, B_TA, B_TB,
  B_W0, B_W1, B_W2, B_W3, B_W4, B_W5, B_W6, B_W7, B_W8, B_Y, B_LG, B_DL, B_V, B_E1, B_GM, B_S, B_L, B_A, B_BB, B_C, B_H, B_C0,
- B_T0, B_T1, B_T2, B_T3, B_T4, B_T5, B_T6, B_T7, B_SL, B_SC, B_SH2, B_O0, B_O1, B_O2, B_Q0, B_Q1, B_Q2, B_X0, B_X1, B_X2, B_TV) = range(64)
+ B_T0, B_T1, B_T2, B_T3, B_T4, B_T5, B_T6, B_T7, B_SL, B_SC, B_SH2, B_O0, B_O1, B_O2, B_Q0, B_Q1, B_Q2, B_X0, B_X1, B_X2, B_TV, B_P0, B_P1,
+ B_P2, B_PL, B_PA, B_PB) = range(70)
 ROW_FLAG = (F_CON, F_HL, F_SH, F_WH, F_BL, F_TEX, F_CLA, F_DHZ, F_SAT)
 TWO_PI = 2.0 * math.pi
 LOG2E = 1.0 / math.log(2.0)
@@ -711,16 +713,31 @@ def _row(y, B, BI, lin, out, P, FL, K, tone_e, tone_g, sat_lut, par_y, par_d, en
             R[x] = _lut1(X0[x], c0l) + (r - min(max(r, 0.0), 1.0))
             G[x] = _lut1(X1[x], c1l) + (g - min(max(g, 0.0), 1.0))
             Bc[x] = _lut1(X2[x], c2l) + (b - min(max(b, 0.0), 1.0))
-        if FL[F_REFINE]:
+        if FL[F_REFINE] or FL[F_MHUE]:
             L, A, Bb = B[B_L], B[B_A], B[B_BB]
             q0, q1, q2 = B[B_Q0], B[B_Q1], B[B_Q2]
             _to_lab(B, R, G, Bc, L, A, Bb, m1, m2, ti, n)
             _to_lab(B, o0, o1, o2, q0, q1, q2, m1, m2, ti, n)
+            ha, hb = q1, q2
+            if FL[F_HCURVE]:
+                p0, p1, p2 = B[B_P0], B[B_P1], B[B_P2]
+                h0l, h1l, h2l = ccurve[3], ccurve[4], ccurve[5]
+                for x in range(n):
+                    p0[x], p1[x], p2[x] = _comp(o0[x], h0l), _comp(o1[x], h1l), _comp(o2[x], h2l)
+                ha, hb = B[B_PA], B[B_PB]
+                _to_lab(B, p0, p1, p2, B[B_PL], ha, hb, m1, m2, ti, n)
+            refine = P[P_REFINE] if FL[F_REFINE] else 1.0
+            keep = FL[F_MHUE]
             for x in range(n):
                 ca = math.sqrt(A[x] * A[x] + Bb[x] * Bb[x])
                 cb = math.sqrt(q1[x] * q1[x] + q2[x] * q2[x])
-                k = (cb + P[P_REFINE] * (ca - cb)) / max(ca, 1e-9) if ca > 1e-9 else 1.0
-                R[x], G[x], Bc[x] = _from_lab(L[x], A[x] * k, Bb[x] * k, i2, i1)
+                k = (cb + refine * (ca - cb)) / max(ca, 1e-9) if ca > 1e-9 else 1.0
+                cr = math.sqrt(ha[x] * ha[x] + hb[x] * hb[x]) if keep else 0.0
+                if cr > 1e-9:
+                    g2 = ca * k / cr
+                    R[x], G[x], Bc[x] = _from_lab(L[x], ha[x] * g2, hb[x] * g2, i2, i1)
+                else:
+                    R[x], G[x], Bc[x] = _from_lab(L[x], A[x] * k, Bb[x] * k, i2, i1)
     if FL[F_MCURVE]:
         for m in range(nm):
             if not mcflag[m]:
@@ -1038,11 +1055,13 @@ def _pack(p, lin: np.ndarray) -> tuple:
     FL[F_REFINE] = p.do_curve and p.refine < 1.0
     FL[F_GLOBPTS] = p.points is not None
     FL[F_NG] = F.NG
+    FL[F_MHUE] = p.do_curve and p.mhue
+    FL[F_HCURVE] = FL[F_MHUE] and p.hcurve is not None
     nm = p.n_masks
     enc = cv.enc_lut("srgb")
     par_y, par_d = p.par if p.par is not None else (enc[:2], enc[:2])
-    ident = np.zeros((3, cv.NE), np.float32)
-    ccurve = np.stack(p.ccurve).astype(np.float32) if p.ccurve is not None else ident
+    ident = np.zeros((6, cv.NE), np.float32)
+    ccurve = np.concatenate([np.stack(p.ccurve), np.stack(p.hcurve) if p.hcurve is not None else ident[:3]]).astype(np.float32) if p.ccurve is not None else ident
     mixl = np.ascontiguousarray(p.mix_lut.T, np.float32) if p.mix_lut is not None else np.zeros((3, 2), np.float32)
     bwl = _f32(p.bw_lut) if p.bw_lut is not None else np.zeros(2, np.float32)
     m1, i1, m2, i2 = co.lab_mats()
@@ -1106,7 +1125,7 @@ def _probe() -> tuple:
     dev = {"light": {"exposure": 0.3, "contrast": 20, "highlights": -30, "shadows": 30, "whites": 10, "blacks": -10},
            "color": {"vibrance": 20, "saturation": 10}, "effects": {"clarity": 20, "texture": 20, "dehaze": 10},
            "mixer": {"blue": {"hue": 20, "sat": -10, "lum": -10}}, "grading": {"shadows": {"hue": 200, "sat": 20}},
-           "curve": {"lights": 10, "master": [[0, 0], [0.5, 0.55], [1, 1]], "refineSaturation": 80},
+           "curve": {"lights": 10, "master": [[0, 0], [0.5, 0.55], [1, 1]], "red": [[0, 0], [0.5, 0.45], [1, 1]], "refineSaturation": 80},
            "detail": {"sharpenAmount": 40, "sharpenMasking": 20}, "vignette": {"amount": -20, "roundness": -30}, "grain": {"amount": 20},
            "pointColors": [{"hue": 30, "chroma": 0.05, "lum": 0.5, "hueShift": 10, "satShift": 10, "lumShift": 0, "variance": 10, "range": 50}],
            "calibration": {"redHue": 10, "shadowsTint": 10}, "treatment": "bw"}
