@@ -5,7 +5,9 @@ import { mountSecondWindow } from './second';
 import { initLanguage } from './i18n';
 import { loadWindowKey } from './io/window-key';
 import { bootScale, syncScale } from './ui/ui-scale';
+import { attachBench, captureBench } from './ui/bench-bridge';
 
+captureBench();
 bootScale();
 const host = document.getElementById('app');
 void Promise.all([initLanguage().catch(() => undefined), loadWindowKey(), syncScale().catch(() => 1)]).then(() => {
@@ -14,5 +16,6 @@ void Promise.all([initLanguage().catch(() => undefined), loadWindowKey(), syncSc
   } else if (host) {
     const app = new App(host);
     app.start();
+    attachBench(app);
   }
 });

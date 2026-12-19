@@ -1,6 +1,7 @@
 import type { Commands } from './commands';
 import type { MenuDef, MenuItem } from './menu';
 import { t } from '../i18n';
+import { markVia } from './bench-bridge';
 
 /** Contract C4 on macOS: formlit's menus live in the system menu bar only, built from the same MenuDef list and command
  *  registry as the in-window menu bar (which the boot script hides before the first paint with `has-native-menus`).
@@ -101,7 +102,7 @@ export class NativeMenus {
   private run(id: string): void {
     const edit = FIELD_EDITS[id];
     if (edit && textFieldFocused()) document.execCommand(edit);
-    else this.commands.run(id);
+    else { markVia('menu'); this.commands.run(id); }
     this.refresh();
   }
 

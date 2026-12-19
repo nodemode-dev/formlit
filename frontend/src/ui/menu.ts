@@ -1,6 +1,8 @@
 import { el, q, setClass, setDisabled, setText } from './dom';
 import { icon } from './icons';
 import type { Commands } from './commands';
+import { benchTargetFor } from './bench-targets';
+import { markVia } from './bench-bridge';
 
 /** A command id, a separator, or a submenu of further items. */
 export type MenuItem = string | '-' | SubMenu;
@@ -67,9 +69,11 @@ export class PopupMenu {
       if (!cmd) continue;
       const node = el<HTMLButtonElement>(`<button class="cv-menu-item" role="menuitem" type="button"><span class="cv-menu-check">${icon('check', 14)}</span><span class="cv-menu-label"></span><span class="cv-menu-keys"></span></button>`);
       node.dataset.menuCmd = item;
+      const target = benchTargetFor(item);
+      if (target) node.dataset.formextTarget = target;
       setText(q(node, '.cv-menu-keys'), this.commands.keyLabel(cmd));
       node.addEventListener('pointerenter', () => this.closeSub());
-      node.addEventListener('click', () => { this.root().close(); this.commands.run(item); });
+      node.addEventListener('click', () => { this.root().close(); markVia('menu'); this.commands.run(item); });
       this.rows.push({ id: item, node });
       this.list.appendChild(node);
     }
@@ -186,6 +190,7 @@ export class MenuBar {
     defs.forEach((def, i) => {
       const btn = el<HTMLButtonElement>('<button class="cv-menu-btn" type="button" aria-haspopup="menu"></button>');
       btn.textContent = def.label;
+      btn.dataset.menu = def.label;
       host.appendChild(btn);
       const menu = new PopupMenu(commands);
       menu.setItems(itemsOf(def));

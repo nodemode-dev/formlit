@@ -211,12 +211,12 @@ class DevelopModule {
     const t = this.hosts.toolbar;
     const bar = el(`<div class="fl-tb">
 <button class="cv-icon-btn" type="button" data-cmd="develop.loupe" aria-label="Loupe">${icon('viewLoupe', 16)}</button>
-<div class="cv-seg fl-seg-sm fl-tb-compare"><button type="button" data-c="off" title="After only">After</button><button type="button" data-c="lr" title="Before and After, Left and Right (Y)">Left/Right</button><button type="button" data-c="tb" title="Before and After, Top and Bottom">Top/Bottom</button><button type="button" data-c="split" title="Split view">Split</button><button type="button" data-c="before" title="Before only (\\)">Before</button><button type="button" data-c="ref" title="Reference View: a fixed reference photo beside the one you edit (Shift+R)">Reference</button></div>
+<div class="cv-seg fl-seg-sm fl-tb-compare" data-formext-target="develop.before"><button type="button" data-c="off" title="After only">After</button><button type="button" data-c="lr" title="Before and After, Left and Right (Y)">Left/Right</button><button type="button" data-c="tb" title="Before and After, Top and Bottom">Top/Bottom</button><button type="button" data-c="split" title="Split view">Split</button><button type="button" data-c="before" title="Before only (\\)">Before</button><button type="button" data-c="ref" title="Reference View: a fixed reference photo beside the one you edit (Shift+R)">Reference</button></div>
 <span class="fl-tb-sep"></span>
 <button class="cv-icon-btn" type="button" data-cmd="develop.clipping" aria-label="Show Clipping (J)">${icon('clipHighlights', 16)}</button>
-<button class="cv-icon-btn" type="button" data-cmd="develop.wbPicker" aria-label="White Balance Selector (W)">${icon('eyeDropper', 16)}</button>
+<button class="cv-icon-btn" type="button" data-cmd="develop.wbPicker" data-formext-target="develop.whiteBalancePick" aria-label="White Balance Selector (W)">${icon('eyeDropper', 16)}</button>
 <span class="fl-tb-sep"></span>
-<button class="cv-icon-btn" type="button" data-cmd="develop.softProof" aria-label="Soft Proofing (S)">${icon('softProof', 16)}</button>
+<button class="cv-icon-btn" type="button" data-cmd="develop.softProof" data-formext-target="develop.proofProfiles" aria-label="Soft Proofing (S)">${icon('softProof', 16)}</button>
 <span class="fl-proof-opts" hidden><select class="cv-select fl-proof-profile" aria-label="Proof profile"><option value="srgb|screen">sRGB (web)</option><option value="p3|screen">Display P3</option><option value="adobergb|screen">Adobe RGB (1998)</option><option value="adobergb|matte">Print, matte paper</option><option value="adobergb|glossy">Print, glossy paper</option></select><button class="cv-icon-btn" type="button" data-cmd="develop.gamutWarning" aria-label="Destination Gamut Warning (Shift+S)">${icon('warning', 15)}</button><select class="cv-select fl-proof-intent" aria-label="Rendering intent" hidden><option value="perceptual">Perceptual</option><option value="relative">Relative</option><option value="saturation">Saturation</option><option value="absolute">Absolute</option></select><label class="fl-check-sm fl-proof-paper" hidden><input type="checkbox"> Paper and Ink</label><button class="cv-btn fl-btn-sm" type="button" data-cmd="develop.proofCopy">Create Proof Copy</button></span>
 <span class="fl-tb-spacer"></span>
 <span class="fl-tb-label fl-tb-zoom"></span>
@@ -260,8 +260,8 @@ class DevelopModule {
   }
 
   private foots(): void {
-    const l = el(`<div class="fl-foot-row"><button class="cv-btn" type="button" data-cmd="develop.copy">Copy...</button><button class="cv-btn" type="button" data-cmd="develop.paste">Paste</button></div>`);
-    const r = el(`<div class="fl-foot-row"><button class="fl-autosync" type="button" data-cmd="develop.autoSync" role="switch" aria-label="Auto Sync"><span></span></button><button class="cv-btn" type="button" data-cmd="develop.syncSettings">Sync...</button><button class="cv-btn" type="button" data-cmd="develop.reset">Reset</button></div>`);
+    const l = el(`<div class="fl-foot-row"><button class="cv-btn" type="button" data-cmd="develop.copy" data-formext-target="develop.copy">Copy...</button><button class="cv-btn" type="button" data-cmd="develop.paste" data-formext-target="develop.paste">Paste</button></div>`);
+    const r = el(`<div class="fl-foot-row"><button class="fl-autosync" type="button" data-cmd="develop.autoSync" role="switch" aria-label="Auto Sync"><span></span></button><button class="cv-btn" type="button" data-cmd="develop.syncSettings" data-formext-target="develop.sync">Sync...</button><button class="cv-btn" type="button" data-cmd="develop.reset" data-formext-target="develop.reset">Reset</button></div>`);
     this.hosts.leftFoot.appendChild(l);
     this.hosts.rightFoot.appendChild(r);
   }

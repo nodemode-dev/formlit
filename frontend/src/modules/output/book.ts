@@ -117,7 +117,7 @@ class BookModule extends OutputModule {
   }
 
   private buttons(items: Array<[string, string]>): HTMLElement {
-    const row = el(`<div class="fl-row fl-row-end">${items.map(([a, l]) => `<button class="cv-btn fl-btn-sm" type="button" data-act="${a}">${escapeHtml(l)}</button>`).join('')}</div>`);
+    const row = el(`<div class="fl-row fl-row-end">${items.map(([a, l]) => `<button class="cv-btn fl-btn-sm" type="button" data-act="${a}"${a === 'auto' ? ' data-formext-target="book.autoLayout"' : ''}>${escapeHtml(l)}</button>`).join('')}</div>`);
     row.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
       if (!b) return;
@@ -166,7 +166,7 @@ class BookModule extends OutputModule {
   }
 
   protected buildFoots(_left: HTMLElement, right: HTMLElement): void {
-    const row = el('<div class="fl-foot-row"><button class="cv-btn cv-btn-primary" type="button">Export Book...</button></div>');
+    const row = el('<div class="fl-foot-row"><button class="cv-btn cv-btn-primary" type="button" data-formext-target="book.export">Export Book...</button></div>');
     row.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('button')) void this.exportBook(); });
     right.appendChild(row);
   }

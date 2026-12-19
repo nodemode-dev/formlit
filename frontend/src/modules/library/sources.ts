@@ -111,7 +111,7 @@ export class SourcePanels {
     this.menu = new PopupMenu(ctx.commands, null, true);
     this.commands();
 
-    const add = el<HTMLButtonElement>(`<button class="cv-icon-btn" type="button" title="New Collection" aria-label="New Collection">${icon('plus', 14)}</button>`);
+    const add = el<HTMLButtonElement>(`<button class="cv-icon-btn" type="button" title="New Collection" aria-label="New Collection" data-formext-target="collection.create">${icon('plus', 14)}</button>`);
     add.addEventListener('click', (e) => { this.ctxNode = null; const r = add.getBoundingClientRect(); this.menu.setItems(['lib.colNew', 'lib.colNewSmart', 'lib.colNewSet']); this.menu.openAt(r.left, r.bottom + 4); e.stopPropagation(); });
     const addFolder = el<HTMLButtonElement>(`<button class="cv-icon-btn" type="button" data-cmd="library.import" aria-label="Add Folder">${icon('plus', 14)}</button>`);
 

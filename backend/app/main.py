@@ -12,6 +12,7 @@ from starlette.middleware.gzip import DEFAULT_EXCLUDED_CONTENT_TYPES
 
 from app import ffmpeg_fetch
 from app.core import agent_key, android_guard, config, keys, window_key
+from app.core.frame_guard import FrameGuard
 from app.core.local_guard import LocalGuard
 from app.core.window_key import WindowKeyGuard
 from app.engine import claude_code
@@ -42,6 +43,8 @@ app.add_middleware(CORSMiddleware, allow_origins=config.cors_origins(), allow_me
 app.add_middleware(LocalGuard, origins=config.cors_origins())
 app.add_middleware(GZipMiddleware, minimum_size=4096, compresslevel=3,
                    exclude_content_types=DEFAULT_EXCLUDED_CONTENT_TYPES + ("application/octet-stream", "image/tiff", "application/pdf"))
+_middleware_stack = app.build_middleware_stack
+app.build_middleware_stack = lambda: FrameGuard(_middleware_stack())
 for router in ROUTERS:
     app.include_router(router)
 

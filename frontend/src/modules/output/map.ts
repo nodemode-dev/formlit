@@ -272,7 +272,7 @@ class MapModule implements LitModule {
   private readonly coord = el('<div class="fl-form"></div>');
   private readonly trackInfo = el('<p class="cv-note">Load a GPX track log, then tag the photos taken along it.</p>');
   private readonly status = el('<span class="fl-tb-label fl-out-status"></span>');
-  private readonly search = el(`<div class="fl-map-search">${icon('search', 14)}<input class="cv-input" type="search" placeholder="Search Map" spellcheck="false" aria-label="Search Map"><div class="fl-map-results" hidden></div></div>`);
+  private readonly search = el(`<div class="fl-map-search">${icon('search', 14)}<input class="cv-input" type="search" placeholder="Search Map" spellcheck="false" aria-label="Search Map" data-formext-target="gps.search"><div class="fl-map-results" hidden></div></div>`);
   private locFilter = '';
   private lfTimer = 0;
 
@@ -388,7 +388,7 @@ class MapModule implements LitModule {
   }
 
   private panels(): void {
-    const add = el<HTMLButtonElement>(`<button class="cv-icon-btn" type="button" aria-label="Save Location">${icon('plus', 14)}</button>`);
+    const add = el<HTMLButtonElement>(`<button class="cv-icon-btn" type="button" aria-label="Save Location" data-formext-target="location.save">${icon('plus', 14)}</button>`);
     add.addEventListener('click', () => void this.editLocation(null));
     const pl = new Panel('map.locations', 'Saved Locations', { tools: [add] });
     pl.body.append(this.locList, this.locEmpty);
@@ -432,7 +432,7 @@ class MapModule implements LitModule {
     this.hosts.right.appendChild(pc.root);
     const pt = new Panel('map.tracklog', 'Track Log');
     const file = el<HTMLInputElement>('<input type="file" accept=".gpx,application/gpx+xml" hidden>');
-    const body = el(`<div class="fl-form"><div class="fl-row fl-row-end"><button class="cv-btn fl-btn-sm" type="button" data-t="load">Load GPX...</button></div><div class="fl-form-row"><span class="fl-form-label">Time offset</span><div class="fl-form-ctl"><input class="cv-input" type="number" step="0.5" value="0" data-t="offset"><span class="fl-form-unit">hours from UTC</span></div></div><div class="fl-row fl-row-end"><button class="cv-btn fl-btn-sm" type="button" data-t="tag">Auto-Tag Selected</button></div></div>`);
+    const body = el(`<div class="fl-form"><div class="fl-row fl-row-end"><button class="cv-btn fl-btn-sm" type="button" data-t="load" data-formext-target="gps.tracklog">Load GPX...</button></div><div class="fl-form-row"><span class="fl-form-label">Time offset</span><div class="fl-form-ctl"><input class="cv-input" type="number" step="0.5" value="0" data-t="offset"><span class="fl-form-unit">hours from UTC</span></div></div><div class="fl-row fl-row-end"><button class="cv-btn fl-btn-sm" type="button" data-t="tag">Auto-Tag Selected</button></div></div>`);
     body.prepend(this.trackInfo);
     body.appendChild(file);
     pt.body.appendChild(body);

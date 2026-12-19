@@ -92,7 +92,7 @@ class WebModule extends OutputModule {
     const l = el('<div class="fl-foot-row"><button class="cv-btn" type="button" data-x="browser">Preview in Browser</button></div>');
     l.addEventListener('click', () => this.openInBrowser());
     left.appendChild(l);
-    const r = el('<div class="fl-foot-row"><button class="cv-btn" type="button" data-x="export">Export...</button><button class="cv-btn cv-btn-primary" type="button" data-x="upload">Upload</button></div>');
+    const r = el('<div class="fl-foot-row" data-formext-target="web.export"><button class="cv-btn" type="button" data-x="export">Export...</button><button class="cv-btn cv-btn-primary" type="button" data-x="upload">Upload</button></div>');
     r.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-x]'); if (b) void this.exportSite(b.dataset.x === 'upload'); });
     right.appendChild(r);
   }

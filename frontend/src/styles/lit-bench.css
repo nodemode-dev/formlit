@@ -1,0 +1,4 @@
+#overlay-root > .fl-bench-hl { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: var(--z-fl-bench); pointer-events: none; border: 2px solid var(--accent-color); border-radius: var(--radius-sm); box-shadow: 0 0 0 var(--space-1) var(--accent-color-dim); box-sizing: border-box; will-change: transform; }
+#overlay-root > .fl-bench-hl[hidden] { display: none; }
+.fl-bench-hl-tag { position: absolute; left: -2px; bottom: calc(100% + var(--space-1)); padding: 2px var(--space-2); border-radius: var(--radius-sm); background: var(--accent-color); color: var(--text-on-accent); font: 500 var(--fs-11)/1.5 var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fl-bench-hl.is-below .fl-bench-hl-tag { bottom: auto; top: calc(100% + var(--space-1)); }

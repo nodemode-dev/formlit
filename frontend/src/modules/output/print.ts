@@ -76,6 +76,7 @@ class PrintModule extends OutputModule {
       { path: 'gapX', label: 'Horizontal gap', kind: 'range', min: 0, max: 2, step: 0.05, unit: ' in', show: () => style() === 'grid' },
     ]);
     const pc = new Panel('print.cells', 'Cells');
+    pc.root.dataset.formextTarget = 'print.layout';
     pc.body.appendChild(this.cellsBox);
     right.appendChild(pc.root);
     this.cellsBox.addEventListener('click', (e) => this.onCellsClick(e));
@@ -124,7 +125,7 @@ class PrintModule extends OutputModule {
   }
 
   protected buildFoots(_left: HTMLElement, right: HTMLElement): void {
-    const row = el('<div class="fl-foot-row"><button class="cv-btn" type="button" data-act="one">Print One</button><button class="cv-btn cv-btn-primary" type="button" data-act="print">Print...</button></div>');
+    const row = el('<div class="fl-foot-row"><button class="cv-btn" type="button" data-act="one">Print One</button><button class="cv-btn cv-btn-primary" type="button" data-act="print" data-formext-target="print.run">Print...</button></div>');
     row.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
       if (b) void this.print(b.dataset.act === 'one');

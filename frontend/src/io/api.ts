@@ -27,6 +27,7 @@ export interface CommandResult<T = unknown> { ok: boolean; result: T; revision: 
 
 export class Api {
   base = '';
+  onCmd: ((id: string) => ((ok: boolean) => void) | undefined) | null = null;
 
   url(path: string): string { return this.base + signedUrl(path); }
 
@@ -49,7 +50,10 @@ export class Api {
   }
 
   async cmd<T = unknown>(id: string, params: Record<string, unknown> = {}): Promise<T> {
-    const r = await this.post<CommandResult<T>>(`/api/commands/${encodeURIComponent(id)}`, params);
+    const ran = this.onCmd?.(id);
+    let r: CommandResult<T>;
+    try { r = await this.post<CommandResult<T>>(`/api/commands/${encodeURIComponent(id)}`, params); } catch (err) { ran?.(false); throw err; }
+    ran?.(r.ok !== false);
     return r.result;
   }
 
