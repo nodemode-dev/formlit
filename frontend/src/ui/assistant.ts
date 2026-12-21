@@ -28,7 +28,7 @@ class AssistantDialog extends Dialog {
     head.append(this.note, this.toPrefs);
     this.body.append(head, this.log, this.input);
     this.ask = this.button('Ask', 'primary', () => void this.send());
-    this.toPrefs.addEventListener('click', () => { this.close(); openPreferences(this.ctx); });
+    this.toPrefs.addEventListener('click', () => { this.close(); openPreferences(this.ctx, 'providers'); });
     this.input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void this.send(); } });
   }
 

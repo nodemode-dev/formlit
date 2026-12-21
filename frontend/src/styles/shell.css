@@ -12,7 +12,8 @@ body { font-size: var(--fs-12); line-height: 1.35; }
 .cv-brand-name { color: var(--text-primary); font-size: var(--fs-13); font-weight: 600; letter-spacing: 0.2px; }
 .cv-menubar { display: flex; align-items: center; gap: 2px; }
 .cv-menu-btn { height: var(--ctl-md); padding: 0 var(--space-2); border: 0; border-radius: var(--radius); background: transparent; color: var(--text-secondary); font-size: var(--fs-12); cursor: default; }
-.cv-menu-btn:hover, .cv-menu-btn.is-open { background: var(--bg-tertiary); color: var(--text-primary); }
+.cv-menu-btn:hover, .cv-menu-btn.is-open, .cv-menu-btn:focus-visible { outline: none; background: var(--bg-tertiary); color: var(--text-primary); }
+.is-menu-mnemonics .cv-menu-btn::first-letter { text-decoration: underline; }
 
 .cv-tabs { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
 .cv-tab-strip { display: flex; align-items: center; gap: var(--space-1); min-width: 0; overflow-x: auto; scrollbar-width: none; }

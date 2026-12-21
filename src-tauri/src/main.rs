@@ -8,6 +8,7 @@ mod reveal;
 mod system_wayland;
 mod titlebar;
 mod ui_scale;
+mod window_store;
 #[cfg(windows)]
 mod win_job;
 
@@ -236,6 +237,7 @@ fn open_main(handle: &tauri::AppHandle, port: u16, key: Option<&str>) -> bool {
         .min_inner_size(MIN_LOGICAL.0, MIN_LOGICAL.1)
         .center()
         .decorations(titlebar::decorated(handle))
+        .initialization_script(window_store::script(handle, &origin))
         .initialization_script(titlebar::script(handle));
     let builder = match key {
         Some(value) => builder.initialization_script(format!(
@@ -295,7 +297,7 @@ fn main() {
     #[cfg(target_os = "linux")]
     let builder = builder.manage(desktop_entry::DesktopEntry::default());
     let app = builder
-        .invoke_handler(tauri::generate_handler![reveal::app_ready, app_restart, desktop_entry_status, desktop_entry_set, ui_scale::ui_scale_get, ui_scale::ui_scale_set, titlebar::titlebar_get, titlebar::titlebar_set])
+        .invoke_handler(tauri::generate_handler![reveal::app_ready, app_restart, desktop_entry_status, desktop_entry_set, ui_scale::ui_scale_get, ui_scale::ui_scale_set, titlebar::titlebar_get, titlebar::titlebar_set, window_store::window_store_set])
         .on_page_load(|webview, _| ui_scale::apply(webview))
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())

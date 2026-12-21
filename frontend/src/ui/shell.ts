@@ -2,6 +2,7 @@ import { el, mountOnce, pendingClass, q, setClass, setHidden, setStyleVar, setTe
 import { icon } from './icons';
 import { brandMark } from './brand';
 import { CaptionButtons, chrome } from './caption-buttons';
+import { fitTitlebar } from './titlebar-fit';
 import type { ModuleHosts } from '../modules/registry';
 
 const SHELL = `<div class="fl-app">
@@ -16,15 +17,17 @@ const SHELL = `<div class="fl-app">
 <button class="cv-tt-btn" type="button" data-cmd="agent.claude" title="Claude Code" aria-label="Claude Code">${icon('agent', 16)}</button>
 <button class="cv-tt-btn" type="button" data-cmd="view.terminal" title="Show Terminal" aria-label="Show Terminal">${icon('terminal', 16)}</button>
 <button class="cv-tt-btn" type="button" data-cmd="app.lights" title="Lights Out (L)" aria-label="Lights Out">${icon('lightsOut', 16)}</button>
-<button class="cv-tt-btn" type="button" data-cmd="app.preferences" title="Preferences" aria-label="Preferences">${icon('settings', 16)}</button>
+<button class="cv-tt-btn" type="button" data-cmd="app.preferences" data-prefs-open title="Preferences" aria-label="Preferences" aria-haspopup="dialog" aria-expanded="false">${icon('settings', 16)}</button>
 </div>
 </header>
 <div class="fl-main">
 <aside class="fl-col fl-left" aria-label="Left panels"><div class="fl-col-pages"></div><div class="fl-col-foots"></div></aside>
-<div class="fl-rsz fl-rsz-left" role="separator" aria-orientation="vertical" aria-label="Resize the left panels"></div>
+<div class="fl-rsz fl-rsz-left" role="separator" aria-orientation="vertical" aria-label="Resize the left panels" tabindex="0" title="Drag to resize, double-click to reset"></div>
 <section class="fl-center"><div class="fl-stage"></div><div class="fl-toolbar"></div></section>
-<div class="fl-rsz fl-rsz-right" role="separator" aria-orientation="vertical" aria-label="Resize the right panels"></div>
+<div class="fl-rsz fl-rsz-right" role="separator" aria-orientation="vertical" aria-label="Resize the right panels" tabindex="0" title="Drag to resize, double-click to reset"></div>
 <aside class="fl-col fl-right" aria-label="Right panels"><div class="fl-col-pages"><div class="fl-col-page fl-ext-page" aria-label="Extensions" hidden></div></div><div class="fl-col-foots"></div></aside>
+<button class="fl-edge fl-edge-left" type="button" data-cmd="view.toggleLeft" aria-label="Show Left Panels">${icon('chevronLeft', 14)}</button>
+<button class="fl-edge fl-edge-right" type="button" data-cmd="view.toggleRight" aria-label="Show Right Panels">${icon('chevronRight', 14)}</button>
 </div>
 <div class="fl-filmstrip"><div class="fl-strip-rsz" role="separator" aria-orientation="horizontal" aria-label="Resize the filmstrip"></div></div>
 <footer class="cv-status fl-status">
@@ -33,6 +36,7 @@ const SHELL = `<div class="fl-app">
 </div>`;
 
 const WIDTH_KEY = 'formlit_cols';
+const COL_MIN = 200, COL_MAX = 520, COL_COLLAPSE = 120;
 const LAYOUT_KEY = 'formlit_layout';
 const STRIP_KEY = 'formlit_filmstrip_h';
 const MODULES_KEY = 'formlit_modules_hidden';
@@ -79,6 +83,7 @@ export class Shell {
     this.rightFoots = q(host, '.fl-right .fl-col-foots');
     this.extPage = q(host, '.fl-ext-page');
     if (chrome() === 'own' || chrome() === 'desktop') new CaptionButtons(q(host, '.fl-titlebar'));
+    fitTitlebar(q(host, '.fl-titlebar'));
     this.restoreWidths();
     try {
       const saved = JSON.parse(localStorage.getItem(LAYOUT_KEY) || '{}') as Record<string, boolean>;
@@ -274,7 +279,26 @@ export class Shell {
     } catch { return; }
   }
 
+  private saveWidth(prop: string, dir: 1 | -1): void {
+    try {
+      const w = JSON.parse(localStorage.getItem(WIDTH_KEY) || '{}') as Record<string, number>, set = parseFloat(this.app.style.getPropertyValue(prop)), side = dir === 1 ? 'left' : 'right';
+      if (set) w[side] = set; else delete w[side];
+      localStorage.setItem(WIDTH_KEY, JSON.stringify(w));
+    } catch { return; }
+  }
+
   private resizer(handle: HTMLElement, prop: string, dir: 1 | -1): void {
+    const width = (): number => parseFloat(getComputedStyle(this.app).getPropertyValue(prop)) || COL_MIN;
+    handle.addEventListener('dblclick', () => { this.app.style.removeProperty(prop); this.saveWidth(prop, dir); });
+    handle.addEventListener('keydown', (e) => {
+      const step = (e.shiftKey ? 32 : 8) * dir;
+      const to = e.key === 'ArrowRight' ? width() + step : e.key === 'ArrowLeft' ? width() - step : e.key === 'Home' ? COL_MIN : e.key === 'End' ? COL_MAX : e.key === 'Enter' ? 0 : NaN;
+      if (Number.isNaN(to)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (to) setStyleVar(this.app, prop, `${Math.round(Math.max(COL_MIN, Math.min(COL_MAX, to)))}px`); else this.app.style.removeProperty(prop);
+      this.saveWidth(prop, dir);
+    });
     handle.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
       const start = e.clientX;
@@ -282,18 +306,20 @@ export class Shell {
       handle.setPointerCapture(e.pointerId);
       setClass(handle, 'is-dragging', true);
       const move = (ev: PointerEvent) => {
-        const w = Math.round(Math.max(200, Math.min(520, from + (ev.clientX - start) * dir)));
-        setStyleVar(this.app, prop, `${w}px`);
+        const raw = from + (ev.clientX - start) * dir;
+        if (raw < COL_COLLAPSE) {
+          setStyleVar(this.app, prop, `${from}px`);
+          up();
+          this.toggle(dir === 1 ? 'is-left-hidden' : 'is-right-hidden', true);
+          return;
+        }
+        setStyleVar(this.app, prop, `${Math.round(Math.max(COL_MIN, Math.min(COL_MAX, raw)))}px`);
       };
       const up = () => {
         handle.removeEventListener('pointermove', move);
         handle.removeEventListener('pointerup', up);
         setClass(handle, 'is-dragging', false);
-        try {
-          const w = JSON.parse(localStorage.getItem(WIDTH_KEY) || '{}') as Record<string, number>;
-          w[dir === 1 ? 'left' : 'right'] = parseFloat(getComputedStyle(this.app).getPropertyValue(prop));
-          localStorage.setItem(WIDTH_KEY, JSON.stringify(w));
-        } catch { return; }
+        this.saveWidth(prop, dir);
       };
       handle.addEventListener('pointermove', move);
       handle.addEventListener('pointerup', up);

@@ -1,25 +1,27 @@
 import { el, setHidden, setText } from './dom';
 import { icon } from './icons';
 
+const SEARCH_FROM = 15;
+
 /** A native <select> shown as the target's menu (Phase 21, UI_SPEC.md; s21's blend modes, s23's workspaces): a button
  *  with the chosen label and a chevron; a rounded list with an optional search, the <optgroup>s as small grey headings,
  *  a tick on the chosen item; arrows, Enter and Esc. The <select> stays underneath and stays the truth: a choice sets its
  *  value and fires its change event, so the code that owns it is unchanged; values it is given show on the button. */
 export function enhanceSelect(select: HTMLSelectElement, opts: { search?: string } = {}): void {
   const btn = el<HTMLButtonElement>(`<button class="cv-dd-btn" type="button" aria-haspopup="listbox"><span class="cv-dd-label"></span>${icon('chevronDown', 12)}</button>`);
-  const pop = el(`<div class="cv-dd-pop" role="listbox" hidden>${opts.search ? '<input class="cv-dd-search" type="search">' : ''}<div class="cv-dd-list"></div></div>`);
-  const list = pop.querySelector('.cv-dd-list') as HTMLElement, search = pop.querySelector('.cv-dd-search') as HTMLInputElement | null;
-  if (search) { search.placeholder = opts.search as string; search.setAttribute('aria-label', opts.search as string); }
+  const pop = el(`<div class="cv-dd-pop" role="listbox" hidden><input class="cv-dd-search" type="search"><div class="cv-dd-list"></div></div>`);
+  const list = pop.querySelector('.cv-dd-list') as HTMLElement, search = pop.querySelector('.cv-dd-search') as HTMLInputElement;
+  search.placeholder = opts.search ?? 'Search';
+  search.setAttribute('aria-label', opts.search ?? 'Search');
   btn.setAttribute('aria-label', select.getAttribute('aria-label') ?? '');
   // The select's own classes size the button as they sized the select.
   for (const c of Array.from(select.classList)) if (c !== 'cv-dd-native') btn.classList.add(c);
   // Options replaced in code (a live list) show on the button too.
-  new MutationObserver(() => label()).observe(select, { childList: true, subtree: true });
+  new MutationObserver(() => { setHidden(btn, select.hidden === true); label(); }).observe(select, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
+  setHidden(btn, select.hidden === true);
   btn.title = select.title;
   select.classList.add('cv-dd-native');
   select.after(btn);
-  const host = document.getElementById('overlay-root');
-  if (host) host.appendChild(pop); else document.body.appendChild(pop);
   let picked = 0;
   const label = (): void => { setText(btn.querySelector('.cv-dd-label') as HTMLElement, select.selectedOptions[0]?.textContent ?? ''); btn.disabled = select.disabled; };
   // Values set in code (not only by the user) show on the button.
@@ -29,7 +31,7 @@ export function enhanceSelect(select: HTMLSelectElement, opts: { search?: string
   Object.defineProperty(select, 'disabled', { configurable: true, get() { return disabled.get?.call(select); }, set(v) { disabled.set?.call(select, v); label(); } });
   select.addEventListener('change', label);
   const fill = (): void => {
-    const q = search?.value.trim().toLowerCase() ?? '';
+    const q = search.value.trim().toLowerCase();
     list.textContent = '';
     for (const node of Array.from(select.children)) {
       const group = node instanceof HTMLOptGroupElement ? node : null, options = group ? Array.from(group.children) as HTMLOptionElement[] : [node as HTMLOptionElement];
@@ -52,28 +54,41 @@ export function enhanceSelect(select: HTMLSelectElement, opts: { search?: string
     mark();
   };
   const mark = (): void => { list.querySelectorAll<HTMLElement>('.cv-dd-item').forEach((i, n) => i.classList.toggle('is-picked', n === picked)); };
-  const close = (): void => { setHidden(pop, true); btn.setAttribute('aria-expanded', 'false'); };
+  const outside = (e: PointerEvent): void => { if (!pop.contains(e.target as Node) && !btn.contains(e.target as Node)) close(); };
+  const close = (): void => {
+    if (pop.hidden) return;
+    const inside = pop.contains(document.activeElement);
+    setHidden(pop, true);
+    pop.remove();
+    document.removeEventListener('pointerdown', outside, true);
+    btn.setAttribute('aria-expanded', 'false');
+    if (inside && btn.isConnected) btn.focus();
+  };
   const open = (): void => {
-    if (search) search.value = '';
+    search.value = '';
+    setHidden(search, !opts.search && select.options.length <= SEARCH_FROM);
     fill();
+    (document.getElementById('overlay-root') ?? document.body).appendChild(pop);
+    document.addEventListener('pointerdown', outside, true);
     setHidden(pop, false);
     btn.setAttribute('aria-expanded', 'true');
     const r = btn.getBoundingClientRect(), h = pop.offsetHeight;
     pop.style.minWidth = `${Math.round(r.width)}px`;
     pop.style.left = `${Math.round(Math.min(r.left, window.innerWidth - pop.offsetWidth - 4))}px`;
     pop.style.top = `${Math.round(r.bottom + 4 + h <= window.innerHeight - 4 ? r.bottom + 4 : Math.max(4, r.top - 4 - h))}px`;
-    (search ?? (list.querySelector('.is-chosen') as HTMLElement | null) ?? btn).focus();
+    (search.hidden ? list.querySelector<HTMLElement>('.is-chosen') ?? list.querySelector<HTMLElement>('.cv-dd-item') ?? btn : search).focus();
     (list.querySelector('.is-chosen') as HTMLElement | null)?.scrollIntoView({ block: 'nearest' });
   };
   btn.addEventListener('click', () => (pop.hidden ? open() : close()));
-  search?.addEventListener('input', fill);
+  btn.addEventListener('keydown', (e) => { if (pop.hidden && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); e.stopPropagation(); open(); } });
+  search.addEventListener('input', fill);
   pop.addEventListener('keydown', (e) => {
+    e.stopPropagation();
     const items = Array.from(list.querySelectorAll<HTMLElement>('.cv-dd-item'));
     if (e.key === 'Escape') { e.preventDefault(); close(); btn.focus(); return; }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (items.length) { picked = (picked + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length; mark(); items[picked].scrollIntoView({ block: 'nearest' }); } return; }
     if (e.key === 'Enter') { e.preventDefault(); items[picked]?.click(); }
   });
-  document.addEventListener('pointerdown', (e) => { if (!pop.hidden && !pop.contains(e.target as Node) && !btn.contains(e.target as Node)) close(); }, true);
   label();
 }
 

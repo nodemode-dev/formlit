@@ -99,6 +99,7 @@ export const LIT_ICONS: Record<string, string> = {
   capMin: S('<path d="M6 12h12"/>', 1.6),
   capMax: S('<rect x="6" y="6" width="12" height="12"/>', 1.6),
   capRestore: S('<rect x="5" y="9" width="10" height="10"/><path d="M9 9V5h10v10h-4"/>', 1.6),
+  collapseRail: S('<path d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/>', 1.6),
   capClose: S('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>', 1.6),
 };
 
