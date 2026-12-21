@@ -16,8 +16,14 @@ fi
 windowed=()
 if [ "$(fl_os)" = windows ] && [ "${FORMLIT_ENGINE_WINDOWED:-1}" != 0 ]; then windowed=(--noconsole); fi
 rm -rf build/pyinstaller dist-engine
+layout=(--onefile)
+made="dist-engine/formlit-engine${ext}"
+if [ "$(fl_os)" = windows ]; then
+  layout=(--onedir --contents-directory formlit-engine-files)
+  made="dist-engine/formlit-engine/formlit-engine${ext}"
+fi
 export PYTHONPATH="$FORMLIT_ROOT/backend${PYTHONPATH:+${sep}$PYTHONPATH}"
-pyinstaller --noconfirm --clean --onefile ${windowed[@]+"${windowed[@]}"} --name formlit-engine \
+pyinstaller --noconfirm --clean "${layout[@]}" ${windowed[@]+"${windowed[@]}"} --name formlit-engine \
   --distpath dist-engine --workpath build/pyinstaller --specpath build/pyinstaller --paths "$FORMLIT_ROOT/backend" \
   --add-data "$FORMLIT_ROOT/frontend/dist${sep}frontend_dist" \
   --add-data "$FORMLIT_ROOT/shared${sep}shared" \
@@ -29,8 +35,12 @@ pyinstaller --noconfirm --clean --onefile ${windowed[@]+"${windowed[@]}"} --name
   --collect-submodules app --collect-submodules paramiko --collect-all pikepdf --collect-submodules keyring \
   --exclude-module pillow_heif \
   "$FORMLIT_ROOT/backend/formlit_engine.py"
-"dist-engine/formlit-engine${ext}" --selfcheck || fl_die "the frozen engine failed its selfcheck; nothing was copied to src-tauri/binaries"
+"$made" --selfcheck || fl_die "the frozen engine failed its selfcheck; nothing was copied to src-tauri/binaries"
 mkdir -p "$FORMLIT_ROOT/src-tauri/binaries"
 out="$FORMLIT_ROOT/src-tauri/binaries/formlit-engine-${triple}${ext}"
-cp "dist-engine/formlit-engine${ext}" "$out"
+cp "$made" "$out"
+if [ "$(fl_os)" = windows ]; then
+  rm -rf "$FORMLIT_ROOT/src-tauri/binaries/formlit-engine-files"
+  cp -R dist-engine/formlit-engine/formlit-engine-files "$FORMLIT_ROOT/src-tauri/binaries/formlit-engine-files"
+fi
 fl_say "sidecar ready: $out"
