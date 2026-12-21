@@ -95,7 +95,8 @@ Language models of your choice drive the Assistant (Window, Assistant), off unti
 ./formlit cli list                                  # every engine command
 ./formlit cli library.import 'paths=["/path/to/photos"]' mode=add   # import a folder
 ./formlit cli photo.rate ids=[1,2] rating=5         # rate photos
-./formlit mcp                                       # MCP server on stdio for Claude Code, Codex, Cursor, Antigravity and Grok Build
+./formlit run mcp                                   # MCP server on stdio for Claude Code, Codex, Cursor, Antigravity and Grok Build
+./formlit run mcp --check                           # one line: the server's version and how many tools it lists
 ```
 
 The command line counts as an outside agent: with Agent access on Ask me (the default, in Preferences, AI agents), formlit's window asks you to Allow the first command you run with `./formlit cli <id>` or the first tool call, and Blocked refuses it. Only the window can change formlit's settings or that choice.

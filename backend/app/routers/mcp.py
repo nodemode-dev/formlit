@@ -697,7 +697,7 @@ def _refuse_service_change(cid: str, params: dict) -> None:
     except (TypeError, ValueError) as exc:
         raise CommandError(SERVICE_REFUSED, 403) from exc
     given = params["settings"]
-    if not isinstance(given, dict) or publish_sdk.SECRET & set(given) or not publish_sdk.same_address(given, stored):
+    if not isinstance(given, dict) or publish_sdk.PRIVATE & set(given) or not publish_sdk.same_address(given, stored):
         raise CommandError(SERVICE_REFUSED, 403)
 
 

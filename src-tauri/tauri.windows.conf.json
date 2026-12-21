@@ -1,0 +1,7 @@
+{
+  "bundle": {
+    "resources": {
+      "binaries/formlit-engine-files": "formlit-engine-files"
+    }
+  }
+}

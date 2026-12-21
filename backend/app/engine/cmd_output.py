@@ -14,7 +14,7 @@ from app.engine import catalog as catalog_mod
 from app.engine import agents, events, tasks
 from app.engine.commands import CommandError, command, resolve_ids
 from app.engine.records import aspect, loads
-from app.output import encode, export, layout, pages, publish, publish_sdk, slideshow, web
+from app.output import encode, export, layout, pages, passwords, publish, publish_sdk, slideshow, web
 from app.services import rename
 
 
@@ -506,6 +506,8 @@ def web_export(ids: Any = None, collection: int | None = None, settings: dict | 
                upload: bool = False, wait: bool = False) -> dict:
     pids = _ids(ids, collection)
     s = web.merged(settings)
+    if upload:
+        s["upload"] = passwords.open_web(s["upload"])
     dest = Path(folder).expanduser() if folder else rename.unique(_out_dir("Web") / rename.safe(name))
 
     def job(progress):
@@ -560,6 +562,7 @@ def proof_import(path: str = "", text: str = "", flags: bool = True, ratings: bo
 
 @command("publish.services", "Publish Services", mutates=False)
 def publish_services() -> dict:
+    passwords.seal_plain(cat())
     return {"services": publish.services(), "kinds": publish_sdk.kinds()}
 
 
@@ -567,8 +570,9 @@ def publish_services() -> dict:
 def publish_create_service(kind: str, name: str, settings: dict | None = None) -> dict:
     if kind not in publish.KINDS and publish_sdk.get(kind) is None:
         raise CommandError(f"No publish service kind {kind}; see publish.plugins")
+    settings = passwords.keep_service(settings or {})
     with cat().change("New Publish Service") as ch:
-        sid = ch.insert("publish_services", kind=kind, name=name.strip() or publish_sdk.label(kind), settings=settings or {})
+        sid = ch.insert("publish_services", kind=kind, name=name.strip() or publish_sdk.label(kind), settings=settings)
     return {"id": sid}
 
 
@@ -606,22 +610,26 @@ def publish_update_service(id: int, name: str | None = None, settings: dict | No
     fields: dict = {}
     if name is not None:
         fields["name"] = name.strip()
+    old = loads(cat().scalar("SELECT settings FROM publish_services WHERE id=?", (int(id),)), {})
     if settings is not None:
-        old = loads(cat().scalar("SELECT settings FROM publish_services WHERE id=?", (int(id),)), {})
-        fields["settings"] = publish_sdk.keep_secrets(settings, old)
+        fields["settings"] = passwords.keep_service(settings, old)
     with cat().change("Edit Publish Service") as ch:
         ch.update("publish_services", int(id), **fields)
+    if settings is not None:
+        passwords.forget_service(old, fields["settings"])
     return {"id": int(id)}
 
 
 @command("publish.deleteService", "Remove Publish Service", {"id": {"type": "integer"}})
 def publish_delete_service(id: int) -> dict:
+    old = loads(cat().scalar("SELECT settings FROM publish_services WHERE id=?", (int(id),)), {})
     with cat().change("Remove Publish Service") as ch:
         for r in cat().rows("SELECT id FROM collections WHERE kind IN ('published', 'publishedSet') AND service_id=?", (int(id),)):
             ch.delete("published", collection_id=int(r["id"]))
             ch.delete("collection_photos", collection_id=int(r["id"]))
             ch.delete("collections", id=int(r["id"]))
         ch.delete("publish_services", id=int(id))
+    passwords.forget_service(old)
     return {"deleted": int(id)}
 
 
@@ -902,6 +910,8 @@ def prefs_get() -> dict:
 
 @command("prefs.set", "Set Preferences", {"values": {"type": "object"}})
 def prefs_set(values: dict) -> dict:
+    if "templates" in values:
+        values = {**values, "templates": passwords.keep_templates(values["templates"])}
     out = prefs.update(values)
     if {"autoWriteXmp", "xmpIntoFiles"} & set(values):
         from app.services import xmpwrite

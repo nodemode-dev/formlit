@@ -13,6 +13,7 @@ from app.engine import catalog as catalog_mod
 from app.engine import query, records, tasks
 from app.engine.catalog import LABELS, now_iso
 from app.engine.commands import SESSION, CommandError, command, resolve_ids
+from app.output import passwords
 from app.services import codes, importer, metadata, previews, rename
 
 FLAG_NAMES = {"pick": 1, "reject": -1, "none": 0, "unflag": 0, "unflagged": 0}
@@ -894,7 +895,7 @@ def collection_create(name: str, kind: str = "collection", parent: int | None = 
     with c.change(f"New {COLLECTION_KINDS[kind]}") as ch:
         pos = int(c.db.execute("SELECT COALESCE(MAX(position), 0) FROM collections").fetchone()[0]) + 1
         cid = ch.insert("collections", name=name.strip() or "Untitled", kind=kind, parent_id=parent, rules=rules or ({"match": "all", "rules": []} if kind == "smart" else None), position=pos,
-                        settings=settings, service_id=service)
+                        settings=passwords.keep_web(settings), service_id=service)
         if target:
             for o in c.db.execute("SELECT id FROM collections WHERE target=1").fetchall():
                 ch.update("collections", int(o["id"]), target=0)
@@ -931,7 +932,7 @@ def collection_update(id: int, name: str | None = None, parent: int | None = -1,
         query.validate_rules(rules)
         fields["rules"] = rules
     if settings is not None:
-        fields["settings"] = settings
+        fields["settings"] = passwords.keep_web(settings)
     if cover is not None:
         fields["cover_id"] = cover
     with c.change("Edit Collection") as ch:

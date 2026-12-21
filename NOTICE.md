@@ -96,7 +96,7 @@ The lens profile database ships with formlit (`shared/lensfun/`, above) and can 
 
 ## Python packages frozen into the engine, beyond the tables above
 
-The engine is frozen with PyInstaller `--onefile` (`setup/freeze_backend`). These packages are installed in `backend/venv` from `backend/requirements.txt` and are collected by the freeze (directly or as dependencies of fastapi, uvicorn[standard], httpx, paramiko, pikepdf and onnxruntime); each licence is read from the package's installed metadata. "Frozen in" is inferred from the freeze flags and imports, not from a built bundle.
+The engine is frozen with PyInstaller, `--onefile` on macOS and Linux (`setup/freeze_backend`) and `--onedir` on Windows (`setup/freeze_backend.bat`). These packages are installed in `backend/venv` from `backend/requirements.txt` and are collected by the freeze (directly or as dependencies of fastapi, uvicorn[standard], httpx, paramiko, pikepdf and onnxruntime); each licence is read from the package's installed metadata. "Frozen in" is inferred from the freeze flags and imports, not from a built bundle.
 
 | Package | Licence |
 | --- | --- |

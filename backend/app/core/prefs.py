@@ -22,6 +22,7 @@ DEFAULTS: dict = {
     "modelsFolder": "",
     "providers": {},
     "assistant": {"enabled": False},
+    "dockTourSeen": False,
 }
 CHOICES: dict[str, tuple] = {"outsideAgents": ("ask", "allowed", "blocked")}
 _lock = threading.Lock()

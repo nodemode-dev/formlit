@@ -18,7 +18,8 @@ usage: ./formlit [command] [options]
   freeze              freeze the engine into the Tauri sidecar binary
   desktop dev|build   run the desktop app, or build it start to finish (same as ./build_app)
   claude [args]       Claude Code in this terminal with formlit's MCP tools attached
-  mcp                 the MCP server over stdio for agents (starts the engine if needed)
+  run mcp [--check]   the MCP server over stdio for agents (starts the engine if needed; --check prints one line and stops)
+  mcp                 the same as run mcp
   agents install|sync register formlit with Claude Code, Codex, Cursor, Antigravity and Grok, or refresh the skill
   cli <command> ...   run any engine command from the terminal (./formlit cli list)
   doctor              check the toolchain, installs and ports
@@ -28,6 +29,14 @@ usage: ./formlit [command] [options]
   clean [--all]       remove build output (--all also venv and node_modules)
   help                this text
 EOF
+}
+mcp_server() {
+  if [ "${1:-}" = --check ]; then
+    py=python3
+    [ -x backend/venv/bin/python ] && py=backend/venv/bin/python
+    exec "$py" backend/formlit_engine.py run mcp --check
+  fi
+  exec python3 setup/mcp_stdio.py "$@"
 }
 cmd="${1:-boot}"
 [ $# -gt 0 ] && shift
@@ -52,7 +61,11 @@ case "$cmd" in
   claude)
     command -v claude >/dev/null 2>&1 || { printf '[formlit] Claude Code is not installed: https://claude.com/claude-code\n' >&2; exit 1; }
     exec claude --mcp-config "{\"mcpServers\":{\"formlit\":{\"type\":\"stdio\",\"command\":\"$PWD/formlit\",\"args\":[\"mcp\"]}}}" --allowedTools mcp__formlit "$@" ;;
-  mcp) exec python3 setup/mcp_stdio.py "$@" ;;
+  mcp) mcp_server "$@" ;;
+  run)
+    [ "${1:-}" = mcp ] || { printf '[formlit] unknown command: run %s\n\n' "${1:-}"; usage; exit 2; }
+    shift
+    mcp_server "$@" ;;
   agents)
     py=python3
     [ -x backend/venv/bin/python ] && py=backend/venv/bin/python

@@ -136,6 +136,13 @@ def templates_reference() -> str:
     return "\n".join(out)
 
 
+def packaged_launch() -> dict:
+    bins = json.loads((ROOT / "src-tauri" / "tauri.conf.json").read_text(encoding="utf-8"))["bundle"]["externalBin"]
+    entry = (ROOT / "backend" / "formlit_engine.py").read_text(encoding="utf-8")
+    engine = next((Path(b).name for b in bins if Path(b).name == f"{APP}-engine"), None)
+    return {"launch": {"binary": engine, "args": ["run", "mcp"]}} if engine and "engine_start.prepare()" in entry else {}
+
+
 def manifest_reference() -> str:
     sys.path.insert(0, str(ROOT / "backend"))
     from app.routers import mcp
@@ -146,7 +153,7 @@ def manifest_reference() -> str:
     skills = [{"name": s.name, "sub_skills": sorted(p.parent.name for p in (s / "sub-skills").glob("*/SUB-SKILL.md"))}
               for s in sorted(SKILLS.iterdir()) if (s / "SKILL.md").is_file()]
     data = {"format": "form-agent-manifest", "version": 1, "app": APP,
-            "mcp": {"tools": names, "read_only": [t["name"] for t in tools if t["annotations"]["readOnlyHint"]], "approval_gated": [t["name"] for t in tools if not t["annotations"]["readOnlyHint"]], "transports": transports},
+            "mcp": {"tools": names, "read_only": [t["name"] for t in tools if t["annotations"]["readOnlyHint"]], "approval_gated": [t["name"] for t in tools if not t["annotations"]["readOnlyHint"]], "transports": transports, **packaged_launch()},
             "skills": skills, "dock": DOCK, "extensions": {"host_api": formext_host.API}}
     return json.dumps(data, indent=2) + "\n"
 
