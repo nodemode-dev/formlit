@@ -196,6 +196,8 @@ The tour's flag was only in this address's localStorage and only set when the to
 
 A tab with an arrow at mid-height on each seam hides or shows that side; dragging a seam under 120 px hides the side and keeps its width; a double click resets the width; the seams take focus and answer to the arrows, Home, End and Enter. The tabs run the View menu's own commands. A width set by dragging is an inline value and won over `.is-left-hidden`, so a hidden side left its empty column; the hidden width is now `!important`. formlit has no home page and opens on its library.
 
+Translations. The new strings of 0.64.0 are in `keys19.json` with all 25 languages in `locales19/`.
+
 ---
 
 ## src/ui/bench-bridge.ts, src/ui/bench-targets.ts · the FormBench test bridge {#bench-bridge}
