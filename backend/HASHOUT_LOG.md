@@ -36,7 +36,7 @@ Publish service passwords and keys lay in the catalog in plain text, and a web g
 - refers-to: app/core/key_index.py (new, the family's shared file); app/core/keys.py :: get, put, summary, adopt, kept, where; app/services/providers.py :: key_views; app/engine/cmd_providers.py :: _view; app/core/prefs.py :: DEFAULTS (dockTourSeen)
 - kind: fix
 
-Opening Preferences read every provider's key to show its last four characters, which on a Mac with an engine the Keychain does not know can raise a password prompt. Status now comes from `keys.json` (names and last four characters, 0600), and a key is read only when a request uses it. `adopt` lists keys saved before keys.json existed, once, without their last four.
+Opening Preferences read every provider's key to show its last four characters, which on a Mac with an engine the Keychain does not know can raise a password prompt. Status now comes from `keys.json` (names and last four characters, 0600), and a key is read only when a request uses it. `adopt` lists keys saved before keys.json existed, once per install, without their last four. It runs at the first status question of a run and goes by a marker in the file, not by the file's existence: another key's first use can create the file before.
 
 `dockTourSeen` in preferences.json says whether the agent dock's tour was shown (frontend #dock-tour).
 
