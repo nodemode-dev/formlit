@@ -2,6 +2,35 @@
 
 All notable changes to formlit. Versions are `v*.*.*`; each release lists what it added, what it fixed and what is not verified yet.
 
+## v0.64.0 · 2026-12-21
+
+### Added
+
+- formlit opens on Home: a card to import photos (or drop them anywhere on the page), your newest imports, your collections, the catalogs you opened lately, and the demos. Click a photo to open it in the Library. The panel on the left can be sized and hidden. Home is in the module picker, in the Window menu and on Alt+Ctrl+0 (Alt+Cmd+0 on a Mac). To start in the module you used last, turn off "Show Home when formlit starts" in Preferences.
+- An AI agent can use formlit while its window is closed: `formlit-engine run mcp` answers with the list of tools at once, and opens formlit when a tool needs it. `formlit run mcp` does the same from a source copy, and `run mcp --check` prints one line that says it works.
+- Menus open from the keyboard: Alt goes to the menu bar, Alt with a letter opens a menu, the arrow keys move, Enter chooses and Escape closes. Long lists scroll inside themselves and get a search box from 15 options.
+- Arrow tabs on the two side panels hide and show them. Drag a panel's edge to size it, or double-click the edge to reset it.
+- Preferences: "Show agent dock tour again".
+
+### Changed
+
+- Preferences opens as two floating panels joined by a wire, with a search box, and you can drag them.
+- The agent dock's tour shows once, the first time you open the dock. Finish it, skip it or close the dock, and it stays away after restarts and updates.
+- Passwords for publish services and for web galleries are kept in the same protected key store as your AI keys. The ones you already saved are moved there and removed from the old place.
+- The title row fits narrow windows without moving the page.
+
+### Fixed
+
+- Windows: two ways a start could hang are closed. The engine no longer asks the system information service (WMI), which may never answer, and nothing it loads or starts can wait on the pipe to its window, which stopped FormWav on one PC. Neither was reported for formlit.
+- Windows: the engine is installed as a folder and no longer unpacks itself at every start, which antivirus programs could hold up.
+- Hiding the left or right panel after you had changed its width left an empty column.
+- Window settings such as panel widths are kept when the engine starts on another port.
+
+### Under the hood
+
+- Linux packages in the build checks come from the fastest mirror, and the test browser is kept between runs.
+- Not verified: the Windows engine folder and the start fix on a real Windows PC, macOS, and an installed package.
+
 ## v0.63.0 · 2026-12-18
 
 ### Added
