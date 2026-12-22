@@ -4,12 +4,20 @@ This manual is for the person using FormLit to organize, develop and deliver pho
 
 FormLit keeps your photos in a **catalog**. Importing adds photos to it without changing the files; every edit is stored as settings in the catalog (and, if you choose, in XMP sidecars), so your originals are never touched. Every change can be undone with Edit > Undo, including changes an agent made.
 
+## Home
+
+FormLit opens on Home. The card at the top imports photos (you can also drop them anywhere on the page), opens the Library or sets up your agent. Under it are your newest imports and three demos; click a photo to open it in the Library.
+
+The panel on the left has your Library, Recent photos and Collections with their counts, the commands that start something new, the catalogs you opened lately, agent setup, and Preferences at the foot. Drag its edge to make it 180 to 420 pixels wide, double-click the edge to reset it, or hide it with the arrow tab. FormLit remembers both.
+
+The Home button in the module picker, Window > Home and Alt+Mod+0 bring you back; Back at the top of the page returns to where you were. To start in the module you used last, turn off "Show Home when formlit starts" in Preferences > Appearance.
+
 ## The window
 
 | Part | What it does |
 | --- | --- |
 | Menu bar | File, Edit, Library, Photo, Metadata, Develop, View, Window, Extensions, Help. On macOS these are in the system menu bar; on Windows and Linux FormLit draws them in its own titlebar |
-| Module picker | Library, Develop, Map, Book, Slideshow, Print, Web. Right-click it to hide modules you do not use (they stay in the Window menu) |
+| Module picker | Home, Library, Develop, Map, Book, Slideshow, Print, Web. Right-click it to hide modules you do not use (they stay in the Window menu) |
 | Left panels | Sources and presets: Navigator, Session, Catalog, Folders, Collections, People and Publish Services in Library; Navigator, Presets, Snapshots and History in Develop |
 | Center | The grid, the photo, the map or the page you are working on, with a toolbar under it (View > Show Toolbar, T) |
 | Right panels | Information and controls: Histogram, Quick Develop, Keywording, Keyword List, Metadata, Comments in Library; Basic to Calibration in Develop |

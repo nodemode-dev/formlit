@@ -89,7 +89,7 @@ function termuxTab(): DockAppTab {
 
 export function windowContext(ctx: Ctx): string {
   const ids = library.targets();
-  const where = `formlit window: ${ctx.module()} module${library.active !== null ? `, active photo id ${library.active}` : ''}`;
+  const where = `formlit window: ${ctx.module() ? `${ctx.module()} module` : 'Home page'}${library.active !== null ? `, active photo id ${library.active}` : ''}`;
   if (!ids.length) return where;
   return `${where}; selection: photo ${ids.length === 1 ? 'id' : 'ids'} ${ids.slice(0, 200).join(', ')}${ids.length > 200 ? ` and ${ids.length - 200} more` : ''}`;
 }
@@ -162,6 +162,7 @@ export function formlitDock(ctx: Ctx, dock: () => Dock<FormlitAgent>): DockAdapt
   const chatPane = (host: HTMLElement): DockOwnChat => {
     const pane = new ChatPane(api);
     pane.onFail = (err) => ctx.fail(err);
+    pane.onPick = () => ctx.leaveHome();
     pane.onHandoff = (session) => void dock().claude(undefined, session);
     setHidden(pane.root, false);
     host.appendChild(pane.root);

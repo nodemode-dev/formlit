@@ -102,7 +102,7 @@ Refused with -32004 because they stay with the person: deleting files and folder
 |---|---|
 | `document.changed` | `{ revision, photos: [ids], lists: ["keywords", "collections", ...], label }` after any catalog change, undo or redo (coalesced, at most one per animation frame) |
 | `selection.changed` | `{ selection: [ids], active }` |
-| `module.changed` | `{ module }` (library, develop, map, book, slideshow, print, web) |
+| `module.changed` | `{ module }` (library, develop, map, book, slideshow, print, web, or home while Home is shown) |
 
 `ext.theme` follows every theme or accent change in Preferences.
 

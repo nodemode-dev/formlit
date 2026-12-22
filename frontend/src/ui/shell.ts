@@ -251,6 +251,8 @@ export class Shell {
     setClass(this.app, 'is-lights-off', this.lights === 2);
   }
 
+  lightsOn(): void { while (this.lights) this.cycleLights(); }
+
   setCatalogName(name: string): void { setText(q(this.app, '.fl-catalog-name'), name); }
   setCount(text: string): void { setText(q(this.app, '.fl-st-count'), text); }
   setSelection(text: string): void { setText(q(this.app, '.fl-st-sel'), text); }

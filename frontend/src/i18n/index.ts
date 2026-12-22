@@ -17,6 +17,7 @@ import keys16 from './keys16.json';
 import keys17 from './keys17.json';
 import keys18 from './keys18.json';
 import keys19 from './keys19.json';
+import keys20 from './keys20.json';
 
 export const LANGUAGES: Array<[string, string]> = [
   ['en', 'English'], ['es', 'Español (España)'], ['es-MX', 'Español (México)'], ['pt-BR', 'Português (Brasil)'], ['fr', 'Français (France)'],
@@ -46,6 +47,7 @@ const loaders16 = import.meta.glob('./locales16/*.json');
 const loaders17 = import.meta.glob('./locales17/*.json');
 const loaders18 = import.meta.glob('./locales18/*.json');
 const loaders19 = import.meta.glob('./locales19/*.json');
+const loaders20 = import.meta.glob('./locales20/*.json');
 
 let code = 'en';
 const exact = new Map<string, string>();
@@ -169,8 +171,8 @@ export async function initLanguage(): Promise<void> {
   const more11 = loaders11[`./locales11/${want}.json`], more12 = loaders12[`./locales12/${want}.json`], more13 = loaders13[`./locales13/${want}.json`];
   const more14 = loaders14[`./locales14/${want}.json`], more15 = loaders15[`./locales15/${want}.json`], more16 = loaders16[`./locales16/${want}.json`], more17 = loaders17[`./locales17/${want}.json`];
   const [mod11, mod12, mod13, mod14, mod15, mod16, mod17] = (await Promise.all([more11 ? more11() : none, more12 ? more12() : none, more13 ? more13() : none, more14 ? more14() : none, more15 ? more15() : none, more16 ? more16() : none, more17 ? more17() : none])) as Array<{ default: Record<string, string> }>;
-  const more18 = loaders18[`./locales18/${want}.json`], more19 = loaders19[`./locales19/${want}.json`];
-  const [mod18, mod19] = (await Promise.all([more18 ? more18() : none, more19 ? more19() : none])) as Array<{ default: Record<string, string> }>;
+  const more18 = loaders18[`./locales18/${want}.json`], more19 = loaders19[`./locales19/${want}.json`], more20 = loaders20[`./locales20/${want}.json`];
+  const [mod18, mod19, mod20] = (await Promise.all([more18 ? more18() : none, more19 ? more19() : none, more20 ? more20() : none])) as Array<{ default: Record<string, string> }>;
   const fixes = () => {
     (keys7 as string[]).forEach((en, i) => add(en, mod7.default[String(i)]));
     (keys8 as string[]).forEach((en, i) => add(en, mod8.default[String(i)]));
@@ -202,6 +204,7 @@ export async function initLanguage(): Promise<void> {
   (keys17 as string[]).forEach((en, i) => add(en, mod17.default[String(i)]));
   (keys18 as string[]).forEach((en, i) => add(en, mod18.default[String(i)]));
   (keys19 as string[]).forEach((en, i) => add(en, mod19.default[String(i)]));
+  (keys20 as string[]).forEach((en, i) => add(en, mod20.default[String(i)]));
   fixes();
   patterns.sort((a, b) => b[0].source.length - a[0].source.length);
   document.title = t(document.title);

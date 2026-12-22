@@ -42,6 +42,7 @@ class Preferences extends WiredDialog {
   private readonly models = el('<div class="fl-models"></div>');
   private readonly modelsFolder = el('<div class="fl-meta-row fl-models-folder"><span class="fl-meta-key">Folder</span><span class="fl-meta-val fl-models-path"></span><button class="cv-btn fl-btn-sm" type="button" data-models="pick">Browse...</button><button class="cv-btn cv-btn-ghost fl-btn-sm" type="button" data-models="default">Use Default</button></div>');
   private readonly modelsNote = el('<p class="cv-note fl-fp-status" role="status" aria-live="polite"></p>');
+  private readonly homeStart = el('<label class="fl-check"><input type="checkbox"> Show Home when formlit starts</label>');
   private readonly autoXmp = el('<label class="fl-check"><input type="checkbox"> Automatically write changes into XMP</label>');
   private readonly intoFiles = el('<label class="fl-check"><input type="checkbox"> Write metadata into JPEG, TIFF and DNG files instead of sidecars</label>');
   private readonly identity: Record<'creator' | 'email' | 'url', HTMLInputElement> = {
@@ -71,6 +72,8 @@ class Preferences extends WiredDialog {
     lang.value = language();
     lang.addEventListener('change', () => setLanguage(lang.value));
     this.field('Language', lang);
+    this.body.appendChild(this.homeStart);
+    q<HTMLInputElement>(this.homeStart, 'input').addEventListener('change', (e) => void this.ctx.api.cmd('prefs.set', { values: { homeAtStart: (e.target as HTMLInputElement).checked } }).catch((err) => this.ctx.fail(err)));
     const bar = el('<label class="fl-check" hidden><input type="checkbox"> Use the desktop\'s titlebar (the menus then sit in their own row under it)</label>');
     const barBox = q<HTMLInputElement>(bar, 'input');
     this.body.appendChild(bar);
@@ -207,6 +210,7 @@ class Preferences extends WiredDialog {
     setText(this.agents, JSON.stringify({ mcpServers: { formlit: { type: 'http', url: `${this.ctx.api.base || origin}/mcp` } } }, null, 2));
     this.openAt(section);
     void this.ctx.api.cmd<Record<string, unknown>>('prefs.get').then((p) => {
+      q<HTMLInputElement>(this.homeStart, 'input').checked = p.homeAtStart !== false;
       q<HTMLInputElement>(this.autoXmp, 'input').checked = !!p.autoWriteXmp;
       q<HTMLInputElement>(this.intoFiles, 'input').checked = p.xmpIntoFiles !== false;
       setValue(this.access, typeof p.outsideAgents === 'string' ? p.outsideAgents : 'ask');

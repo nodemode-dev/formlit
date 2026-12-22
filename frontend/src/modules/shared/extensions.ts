@@ -145,8 +145,8 @@ class Extensions {
     };
     for (const t of ['photos.changed', 'photos.added', 'photos.removed', 'list.changed', 'undo', 'redo']) events.on(t, note);
     library.listen('selection', () => this.host.broadcast('selection.changed', { selection: library.selected(), active: library.active }));
-    let module = this.ctx.module();
-    new MutationObserver(() => { const m = this.ctx.module(); if (m !== module) { module = m; this.host.broadcast('module.changed', { module: m }); } })
+    let module = this.ctx.module() || 'home';
+    new MutationObserver(() => { const m = this.ctx.module() || 'home'; if (m !== module) { module = m; this.host.broadcast('module.changed', { module: m }); } })
       .observe(this.ctx.shell.app, { attributes: true, attributeFilter: ['data-module'] });
     events.on('extensions.request', (e) => void this.answer(e));
   }
@@ -335,7 +335,7 @@ class Extensions {
   private read(what: string | undefined): Promise<unknown> {
     const w = what ?? 'summary';
     if (!WHAT.includes(w)) return Promise.reject(new HostError(ERR.INVALID, `what is one of ${WHAT.join(', ')}`));
-    return this.engine('extensions.document', { what: w, ids: library.selected(), ...(library.active !== null ? { active: library.active } : {}), module: this.ctx.module(), source: library.source });
+    return this.engine('extensions.document', { what: w, ids: library.selected(), ...(library.active !== null ? { active: library.active } : {}), module: this.ctx.module() || 'home', source: library.source });
   }
 
   private async commands(): Promise<unknown[]> {

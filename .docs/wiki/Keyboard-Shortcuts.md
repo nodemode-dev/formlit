@@ -6,6 +6,7 @@ Mod is Command on macOS and Ctrl elsewhere. Help > Keyboard Shortcuts (Mod+/) li
 
 | Keys | Action |
 | --- | --- |
+| Alt+Mod+0 | Home. Single-letter photo keys do nothing there; the module and view keys leave it |
 | Alt+Mod+1 | Library |
 | D | Develop |
 | Alt+Mod+3 to Alt+Mod+7 | Map, Book, Slideshow, Print, Web |

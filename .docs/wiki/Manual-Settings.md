@@ -10,6 +10,7 @@ File > Preferences... (Mod+,) opens one dialog with every setting, in sections. 
 | Accent and Accent strength | The highlight color and how strongly it shows |
 | Interface size | Preset percentages or Custom. View > Interface Size also has Zoom In, Zoom Out and Actual Size |
 | Language | 26 languages, English by default. The engine's messages and preset names are translated too. Choosing a language reloads the window at once |
+| Show Home when formlit starts | On by default. Off, FormLit opens in the module you used last |
 | Use the desktop's titlebar | Linux only: keep the desktop's own titlebar, with the menus in their own row under it. Shown only where it applies |
 | Add to the applications menu (AppImage) | Linux AppImage only: adds FormLit to the desktop's applications menu |
 

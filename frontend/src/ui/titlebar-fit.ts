@@ -12,7 +12,8 @@ export function fitTitlebar(bar: HTMLElement): void {
     busy = true;
     let n = 0;
     step(0);
-    while (bar.scrollWidth > bar.clientWidth && n < STEPS) step(++n);
+    const menu = bar.querySelector('.cv-menubar');
+    while (n < STEPS && (bar.scrollWidth > bar.clientWidth || (menu !== null && menu.scrollWidth > menu.clientWidth))) step(++n);
     busy = false;
   };
   const watch = new ResizeObserver(fit);
