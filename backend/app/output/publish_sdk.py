@@ -12,6 +12,8 @@ API_VERSION = 1
 BUILTIN = ("webdav", "s3")
 RESERVED = {"folder": "Hard Drive", "ftp": "FTP Server"}
 SECRET = {"password", "secret", "secretKey", "token", "apiKey"}
+REF = "secretRef"
+PRIVATE = SECRET | {REF}
 PLACEMENT = {"prefix", "publicRead"}
 
 _lock = threading.Lock()
@@ -114,22 +116,12 @@ def plugins() -> dict:
 
 
 def public(settings: dict) -> dict:
-    return {k: v for k, v in settings.items() if k not in SECRET}
+    return {k: v for k, v in settings.items() if k not in PRIVATE}
 
 
 def same_address(new: dict, old: dict) -> bool:
-    keys = (set(new) | set(old)) - SECRET - PLACEMENT
+    keys = (set(new) | set(old)) - PRIVATE - PLACEMENT
     return all(new.get(k) == old.get(k) for k in keys)
-
-
-def keep_secrets(new: dict, old: dict) -> dict:
-    out = dict(new)
-    if not same_address(new, old):
-        return out
-    for k in SECRET:
-        if k not in out and k in old:
-            out[k] = old[k]
-    return out
 
 
 class Session:

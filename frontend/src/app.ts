@@ -7,6 +7,7 @@ import { applyTheme } from './ui/themes';
 import { revealApp, setClass, setDisabled, setTitle } from './ui/dom';
 import { anyDialogOpen } from './ui/dialogs';
 import { openAbout } from './ui/about-dialog';
+import { Home } from './ui/home';
 import { engineStatus } from './ui/engine-lost';
 import { toast } from './ui/toast';
 import { api, errorText, type Api } from './io/api';
@@ -44,12 +45,19 @@ export interface Ctx {
   commands: Commands;
   module(): string;
   toModule(id: string): void;
+  leaveHome(): void;
+  showImport(): void;
   run(id: string): void;
   fail(err: unknown, what?: string): void;
   menus: MenuDef[];
 }
 
 const MODULE_KEY = 'formlit_module';
+export const PLACE_KEY = 'formlit_place';
+const HOME = 'home';
+const HOME_KEY = 'Alt+Mod+0';
+const HOME_STAYS = /^(app\.(?!lights)|module\.|agent\.|help\.|demo\.|preset\.|workflow\.|ext\.(reload|manage)|view\.(grid|loupe|compare|survey|cull|find|describe|terminal|newTerminal|second|uiZoom)|library\.(import|importCatalog|newCatalog|openCatalog|autoImport|autoImportSettings|proofImport)$)/;
+const HOME_LEAVES = /^(workspace\.|session\.(new|open|close)|lib\.colNew|template\.smart|ext\.(?!(reload|manage)$)|view\.(toggle|filmstrip|filterBar)|library\.(tether|cull|syncFolder|checkFiles|findMissing|labelSet)$)/;
 
 export class App implements Ctx {
   readonly api = api;
@@ -57,12 +65,17 @@ export class App implements Ctx {
   readonly commands = new Commands();
   readonly menus: MenuDef[] = [];
   private current = '';
+  private last = '';
+  private readonly home: Home;
   private readonly mounted = new Set<string>();
 
   constructor(host: HTMLElement) {
     applyTheme();
     this.shell = new Shell(host);
-    this.shell.onModule = (id) => this.toModule(id);
+    this.shell.onModule = (id) => { if (id === HOME) this.goHome(); else this.toModule(id); };
+    this.home = new Home(this, () => this.leaveHome());
+    this.commands.gate = (c) => !this.home.shown || HOME_STAYS.test(c.id) || HOME_LEAVES.test(c.id);
+    this.commands.onAsk = (c) => { if (this.home.shown && HOME_LEAVES.test(c.id)) this.leaveHome(); };
     this.globalCommands();
   }
 
@@ -81,6 +94,7 @@ export class App implements Ctx {
   }
 
   start(): void {
+    this.shell.addModuleTab(HOME, 'Home', 'home', `Home (${this.keyText({ key: HOME_KEY })})`);
     for (const m of modules()) this.shell.addModuleTab(m.id, m.label, m.icon, `${m.label} (${this.keyText(m)})`);
     registerPhotoActions(this);
     registerTemplateActions(this);
@@ -107,7 +121,7 @@ export class App implements Ctx {
     followPlatform();
     events.on('task', (e) => saveExports(e));
     if (onAndroid()) void import('./io/infer').then((m) => m.startInfer());
-    listenAndroid((paths) => void this.api.cmd('library.import', { paths, mode: 'add' }).then(() => toast(paths.length === 1 ? 'Added 1 photo from another app' : `Added ${paths.length} photos from another app`), (err) => this.fail(err)));
+    listenAndroid((paths) => void this.api.cmd('library.import', { paths, mode: 'add' }).then(() => { this.showImport(); toast(paths.length === 1 ? 'Added 1 photo from another app' : `Added ${paths.length} photos from another app`); }, (err) => this.fail(err)));
     document.addEventListener('keydown', (e) => this.onKey(e));
     document.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-cmd]');
@@ -115,7 +129,12 @@ export class App implements Ctx {
     });
     let first = modules()[0]?.id ?? '';
     try { const saved = localStorage.getItem(MODULE_KEY); if (saved && moduleById(saved)) first = saved; } catch { first = modules()[0]?.id ?? ''; }
-    if (first) this.toModule(first);
+    this.last = first;
+    let place: string | null = null;
+    try { place = sessionStorage.getItem(PLACE_KEY); } catch { place = null; }
+    const homeReady = this.home.load();
+    if (place === 'work') this.toModule(first); else this.goHome();
+    const opened = homeReady.then(() => { if (!place && !this.home.atStart && this.home.shown) this.toModule(first); });
     this.syncButtons();
     let queued = 0;
     const sync = (): void => { if (!queued) queued = requestAnimationFrame(() => { queued = 0; this.syncButtons(); }); };
@@ -129,7 +148,7 @@ export class App implements Ctx {
     document.addEventListener('pointerup', sync, true);
     document.addEventListener('keyup', sync, true);
     const tree = new Promise<void>((done) => { const off = catalog.listen(() => { off(); done(); }); window.setTimeout(done, 2500); });
-    void Promise.all([document.fonts.ready, tree]).then(() => { revealApp(); void announceEntry(); });
+    void Promise.all([document.fonts.ready, tree, opened]).then(() => { revealApp(); void announceEntry(); });
   }
 
   toModule(id: string): void {
@@ -143,9 +162,31 @@ export class App implements Ctx {
     prev?.deactivate?.();
     this.current = id;
     this.shell.show(id);
+    if (this.home.shown) { this.home.hide(); setClass(this.shell.app, 'is-home', false); }
     m.activate?.();
-    try { localStorage.setItem(MODULE_KEY, id); } catch { this.syncButtons(); }
+    try { localStorage.setItem(MODULE_KEY, id); sessionStorage.setItem(PLACE_KEY, 'work'); } catch { this.syncButtons(); }
     this.syncButtons();
+  }
+
+  goHome(): void {
+    if (this.home.shown) return;
+    moduleById(this.current)?.deactivate?.();
+    if (this.current) this.last = this.current;
+    this.current = '';
+    this.shell.lightsOn();
+    this.home.show(moduleById(this.last)?.label ?? 'Library');
+    setClass(this.shell.app, 'is-home', true);
+    this.shell.show(HOME);
+    try { sessionStorage.setItem(PLACE_KEY, HOME); } catch { this.syncButtons(); }
+    this.syncButtons();
+  }
+
+  leaveHome(): void { if (this.home.shown) this.toModule(this.last || 'library'); }
+
+  showImport(): void {
+    if (!this.home.shown) return;
+    library.setSource({ kind: 'all', label: 'All Photographs' });
+    this.toModule('library');
   }
 
   private engineStatus(): void {
@@ -171,6 +212,7 @@ export class App implements Ctx {
       agentTimer = window.setTimeout(() => this.shell.setHint(''), 4000);
     });
     events.on('agent.show', (e) => {
+      if (e.module || e.source || e.photo || e.reference) this.leaveHome();
       if (typeof e.module === 'string' && moduleById(e.module)) this.toModule(e.module);
       if (e.source && typeof e.source === 'object') library.setSource(e.source as Source);
       if (typeof e.photo === 'number') library.setActive(e.photo, false);
@@ -181,7 +223,7 @@ export class App implements Ctx {
     events.start();
   }
 
-  private keyText(m: LitModule): string {
+  private keyText(m: Pick<LitModule, 'key'>): string {
     return m.key.replace('Mod', /Mac|iPhone|iPad/.test(navigator.platform) ? 'Cmd' : 'Ctrl').split('+').join('+');
   }
 
@@ -195,7 +237,7 @@ export class App implements Ctx {
     const m = moduleById(this.current);
     if (m?.onKey?.(e, combo)) { e.preventDefault(); this.syncButtons(); return; }
     const cmd = this.commands.forCombo(combo);
-    if (cmd) {
+    if (cmd && (!this.home.shown || HOME_STAYS.test(cmd.id))) {
       e.preventDefault();
       this.run(cmd.id);
     }
@@ -217,6 +259,7 @@ export class App implements Ctx {
     const s = this.shell;
     const add = (...c: Command[]) => this.commands.add(...c);
     add(
+      { id: 'app.home', label: 'Home', keys: [HOME_KEY], run: () => this.goHome(), checked: () => this.home.shown },
       { id: 'view.toggleLeft', label: 'Show Left Panels', keys: ['Shift+Tab'], run: () => s.toggle('is-left-hidden'), checked: () => !s.app.classList.contains('is-left-hidden') },
       { id: 'view.togglePanels', label: 'Show Side Panels', keys: ['Tab'], run: () => s.togglePanels() },
       { id: 'view.toggleRight', label: 'Show Right Panels', run: () => s.toggle('is-right-hidden'), checked: () => !s.app.classList.contains('is-right-hidden') },
@@ -249,7 +292,7 @@ export class App implements Ctx {
       { label: 'Metadata', items: () => tidy(['photo.saveMetadata', 'photo.readMetadata', '-', 'template.metadata', 'template.keywords', '-', 'metadata.codes', 'metadata.codesChoose', 'metadata.codesImport', 'metadata.required', 'metadata.checkRequired', '-', 'library.syncMetadata', 'library.captureTime', 'library.rename', '-', 'library.labelSet']) },
       { label: 'Develop', items: () => tidy(['develop.auto', 'develop.copy', 'develop.paste', 'develop.pastePrevious', 'develop.syncSettings', 'develop.reset', '-', 'develop.profileBrowser', 'develop.snapshot', 'develop.beforeAfter', 'develop.preset', '-', 'develop.copyAfterToBefore', 'develop.copyBeforeToAfter', 'develop.swapBeforeAfter', 'develop.resetBefore', '-', 'develop.referenceView', 'develop.setReference', 'develop.matchReference', '-', 'develop.matchExposure', 'develop.noiseByIso', 'develop.autoBw']) },
       { label: 'View', items: () => [...tidy(['view.grid', 'view.loupe', 'view.compare', 'view.survey', 'view.cull', '-', 'view.zoomToggle', 'view.zoomIn', 'view.zoomOut', 'view.info', 'view.faceRegions', 'photo.controlMaps', '-', 'view.togglePanels', 'view.toggleLeft', 'view.toggleRight', 'view.toggleFilmstrip', 'view.filmstripCollapse', 'view.filmstripTop', 'view.toggleToolbar', 'view.toggleAll', '-', 'app.lights', 'app.screen']), '-', SCALE_MENU] },
-      { label: 'Window', items: () => [workspaceMenu(this), '-', ...tidy([...modules().map((m) => `module.${m.id}`), '-', 'view.secondWindow', 'view.second.grid', 'view.second.loupe', 'view.second.compare', 'view.second.survey', 'view.second.slideshow', '-', 'library.impromptuSlideshow', '-', 'view.terminal', 'view.newTerminal', 'agent.claude', 'agent.chat', 'app.assistant'])] },
+      { label: 'Window', items: () => [workspaceMenu(this), '-', ...tidy(['app.home', ...modules().map((m) => `module.${m.id}`), '-', 'view.secondWindow', 'view.second.grid', 'view.second.loupe', 'view.second.compare', 'view.second.survey', 'view.second.slideshow', '-', 'library.impromptuSlideshow', '-', 'view.terminal', 'view.newTerminal', 'agent.claude', 'agent.chat', 'app.assistant'])] },
       { label: 'Extensions', items: () => extensionMenuItems() },
       { label: 'Help', items: () => tidy(['app.shortcuts', '-', 'help.demos', 'demo.library', 'demo.develop', 'demo.share', '-', 'agent.chat', 'agent.claude', 'app.agents', 'app.about']) },
     ];

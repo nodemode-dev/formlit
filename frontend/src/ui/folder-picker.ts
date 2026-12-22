@@ -53,7 +53,7 @@ class FolderPicker extends Dialog {
         key: (x) => x.path,
         create: (x) => {
           const note = driveNote(x);
-          return el(`<button class="fl-imp-row" type="button" data-path="${escapeHtml(x.path)}" title="${escapeHtml(x.path)}">${icon(x.kind === 'volume' || x.kind === 'drive' ? 'drive' : 'folder', 14)}<span>${escapeHtml(x.label || x.name)}</span>${note ? `<span class="fl-muted fl-fp-note">${escapeHtml(note)}</span>` : ''}</button>`);
+          return el(`<button class="fl-imp-row" type="button" data-path="${escapeHtml(x.path)}" title="${escapeHtml(x.path)}">${icon(x.kind === 'volume' || x.kind === 'drive' ? 'drive' : 'folder', 14)}<span${x.kind === 'home' ? ' translate="no"' : ''}>${escapeHtml(x.label || x.name)}</span>${note ? `<span class="fl-muted fl-fp-note">${escapeHtml(note)}</span>` : ''}</button>`);
         },
         update: () => undefined,
       });

@@ -28,6 +28,7 @@ COMMAND_MODULES = [
     "app.engine.agent_programs",
     "app.engine.cmd_extensions",
     "app.engine.cmd_demos",
+    "app.engine.cmd_home",
     "app.engine.cmd_providers",
 ]
 

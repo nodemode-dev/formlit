@@ -6,7 +6,7 @@ from typing import Any, Callable
 from app.engine import catalog as catalog_mod
 from app.engine.catalog import now_iso
 from app.engine.records import loads
-from app.output import export, publish_sdk, web
+from app.output import export, passwords, publish_sdk, web
 
 KINDS = publish_sdk.RESERVED
 
@@ -106,7 +106,7 @@ def _service(cid: int) -> tuple[dict, dict]:
 def run(cid: int, progress: Callable[..., Any] | None = None) -> dict:
     cat = catalog_mod.get()
     svc, col = _service(cid)
-    st = loads(svc["settings"], {})
+    st = passwords.open_service(loads(svc["settings"], {}))
     todo_state = status(cid)
     todo = todo_state["new"] + todo_state["modified"]
     settings = export.merged(st.get("export") or {})
@@ -198,7 +198,7 @@ def comments(pid: int) -> list[dict]:
             continue
         entry: dict = {"collection": int(r["collection_id"]), "name": f"{s['name']}: {r['name']}", "comments": [], "error": ""}
         try:
-            sess = publish_sdk.Session(s["kind"], loads(s["settings"], {}))
+            sess = publish_sdk.Session(s["kind"], passwords.open_service(loads(s["settings"], {})))
             try:
                 entry["comments"] = sess.comments(r["remote"])
             finally:
@@ -215,7 +215,7 @@ def add_comment(cid: int, pid: int, text: str) -> None:
     remote = cat.scalar("SELECT remote FROM published WHERE collection_id=? AND photo_id=?", (cid, pid))
     if not remote:
         raise RuntimeError("Publish the photo before commenting on it")
-    sess = publish_sdk.Session(svc["kind"], loads(svc["settings"], {}))
+    sess = publish_sdk.Session(svc["kind"], passwords.open_service(loads(svc["settings"], {})))
     try:
         sess.comment(str(remote), text)
     finally:

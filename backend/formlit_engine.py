@@ -4,6 +4,9 @@ import os
 import sys
 from pathlib import Path
 
+import engine_mcp
+import engine_start
+
 if sys.stdin is None:
     sys.stdin = open(os.devnull, encoding="utf-8")
 if sys.stdout is None:
@@ -92,6 +95,7 @@ def serve() -> int:
         print(f"formlit cannot use its data folder: {err}", file=sys.stderr)
         return 5
     startup.keep_errors(logs)
+    starting = engine_start.watch_start("formlit")
     runtime.keep_crashes(logs)
     log = logging.getLogger("formlit")
     if startup.alone():
@@ -128,6 +132,7 @@ def serve() -> int:
     runtime.note_port(data, port)
     server = uvicorn.Server(uvicorn.Config(fastapi_app, host="127.0.0.1", port=port, log_level="info"))
     runtime.start_logging(data)
+    starting.set()
     try:
         server.run()
     finally:
@@ -135,7 +140,20 @@ def serve() -> int:
     return 0 if server.started else 3
 
 
+def mcp() -> int:
+    from app.core import startup
+
+    def route():
+        from app.routers import mcp
+
+        return mcp.router
+
+    return engine_mcp.serve("FormLit", route, startup)
+
+
 def main() -> int:
+    if engine_start.prepare():
+        return mcp()
     if "--selfcheck" in sys.argv:
         return selfcheck()
     try:

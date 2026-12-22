@@ -6,7 +6,7 @@ so there is nothing earlier to move into the store.
 
 from typing import Optional
 
-from app.core import config, form_secrets
+from app.core import config, form_secrets, key_index
 
 APP_ID = "formlit"
 SecretsError = form_secrets.SecretsError
@@ -28,22 +28,33 @@ def ready() -> None:
 
 def get(name: str) -> Optional[str]:
     ready()
-    return form_secrets.get(name)
+    return key_index.get(name)
 
 
 def put(name: str, value: str) -> None:
     ready()
     if value:
-        form_secrets.set(name, value)
+        key_index.put(name, value)
     else:
-        form_secrets.delete(name)
+        key_index.delete(name)
+
+
+def summary(name: str) -> tuple[bool, str]:
+    ready()
+    return key_index.summary(name)
+
+
+def adopt() -> None:
+    ready()
+    key_index.adopt()
 
 
 def kept() -> str:
     ready()
-    return "keychain" if form_secrets.where()["store"] == "system" else "file"
+    return "keychain" if key_index.store() == "system" else "file"
 
 
 def where() -> str:
-    ready()
+    if kept() == "keychain":
+        return "your system's password store"
     return str(form_secrets.where()["backend"])

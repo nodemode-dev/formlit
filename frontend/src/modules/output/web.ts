@@ -76,7 +76,7 @@ class WebModule extends OutputModule {
       { path: 'upload.host', label: 'FTP server', kind: 'text', placeholder: 'ftp.example.com' },
       { path: 'upload.port', label: 'Port', kind: 'number', min: 1, max: 65535 },
       { path: 'upload.user', label: 'Username', kind: 'text' },
-      { path: 'upload.password', label: 'Password', kind: 'password' },
+      { path: 'upload.password', label: 'Password', kind: 'password', placeholder: 'kept after the first upload' },
       { path: 'upload.path', label: 'Server path', kind: 'text', placeholder: '/public_html/gallery' },
       { path: 'upload.tls', label: 'Use FTPS (TLS)', kind: 'check' },
     ], false);

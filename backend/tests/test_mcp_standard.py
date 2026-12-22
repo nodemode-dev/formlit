@@ -317,8 +317,9 @@ def _stored(sid):
     import json as jsonlib
 
     from app.engine import catalog
+    from app.output import passwords
 
-    return jsonlib.loads(catalog.get().scalar("SELECT settings FROM publish_services WHERE id=?", (sid,)))
+    return passwords.open_service(jsonlib.loads(catalog.get().scalar("SELECT settings FROM publish_services WHERE id=?", (sid,))))
 
 
 S3 = {"endpoint": "https://s3.example.com", "region": "us-east-1", "bucket": "photos", "prefix": "a/", "accessKey": "AK", "secretKey": "stored-secret", "style": "path"}

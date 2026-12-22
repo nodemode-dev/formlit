@@ -6,7 +6,7 @@ export const anyDialogOpen = (): boolean => openCount > 0;
 
 export class Dialog {
   readonly scrim: HTMLElement;
-  readonly body: HTMLElement;
+  body: HTMLElement;
   readonly foot: HTMLElement;
   private readonly titleEl: HTMLElement;
   private lastFocus: HTMLElement | null = null;

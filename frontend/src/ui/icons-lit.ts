@@ -4,6 +4,8 @@ const S = (body: string, w = 1.75): string => `<svg viewBox="0 0 24 24" fill="no
 const F = (body: string): string => `<svg viewBox="0 0 24 24" fill="currentColor">${body}</svg>`;
 
 export const LIT_ICONS: Record<string, string> = {
+  home: S('<path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-6h4v6"/>'),
+  localOnly: S('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><path d="M9.2 10.2l2 2 3.6-3.8"/>'),
   modLibrary: S('<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/>'),
   modDevelop: S('<circle cx="12" cy="12" r="9"/><path d="M12 3l3.5 6.5M21 12l-6.5 0.5M16.5 19.8L13 13.8M7.5 19.8L11 13.8M3 12l6.5-0.5M7.5 4.2L11 10.2"/>'),
   modMap: S('<path d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>'),
@@ -99,6 +101,7 @@ export const LIT_ICONS: Record<string, string> = {
   capMin: S('<path d="M6 12h12"/>', 1.6),
   capMax: S('<rect x="6" y="6" width="12" height="12"/>', 1.6),
   capRestore: S('<rect x="5" y="9" width="10" height="10"/><path d="M9 9V5h10v10h-4"/>', 1.6),
+  collapseRail: S('<path d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/>', 1.6),
   capClose: S('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>', 1.6),
 };
 

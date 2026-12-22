@@ -1,6 +1,6 @@
 # Manual: Library
 
-The Library module is where photos come in and get organized. Open it with Alt+Mod+1 or the module picker.
+The Library module is where photos come in and get organized. Open it with Alt+Mod+1, the module picker or Library on Home.
 
 ## Catalogs
 

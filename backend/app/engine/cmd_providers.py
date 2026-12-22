@@ -14,6 +14,7 @@ def _view() -> dict:
     data = providers.load()
     from app.core import keys
     try:
+        keys.adopt()
         where = keys.where()
     except keys.SecretsError as exc:
         where = str(exc)

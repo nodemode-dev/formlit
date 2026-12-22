@@ -26,6 +26,7 @@ export class ChatPane {
   onBusy: (busy: boolean) => void = () => undefined;
   onFail: (err: unknown) => void = () => undefined;
   onHandoff: (session: string) => void = () => undefined;
+  onPick: () => void = () => undefined;
   private readonly log: HTMLElement;
   private readonly empty: HTMLElement;
   private readonly meter: HTMLElement;
@@ -233,6 +234,7 @@ export class ChatPane {
   private pick(ids: number[]): void {
     const shown = ids.filter((id) => library.photo(id));
     if (!shown.length) return;
+    this.onPick();
     library.select(shown[0], 'only');
     for (const id of shown.slice(1)) library.select(id, 'add');
     library.setActive(shown[0]);

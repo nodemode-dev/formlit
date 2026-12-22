@@ -1,4 +1,4 @@
-import type { Ctx } from '../../app';
+import { PLACE_KEY, type Ctx } from '../../app';
 import { events } from '../../io/events';
 import { catalog } from '../../state/catalog';
 import { library, type Photo } from '../../state/library';
@@ -98,7 +98,7 @@ export function registerCatalogCommands(ctx: Ctx): void {
     else if (e.count) toast(`Auto imported ${String(e.count)} ${Number(e.count) === 1 ? 'photo' : 'photos'}`);
   });
   events.on('catalog.changed', () => {
-    try { localStorage.removeItem('formlit_library_view'); } finally { window.location.reload(); }
+    try { localStorage.removeItem('formlit_library_view'); sessionStorage.setItem(PLACE_KEY, 'work'); } finally { window.location.reload(); }
   });
   let lastCheck = 0;
   const checkFiles = (force = false) => {
@@ -271,6 +271,6 @@ export function registerCatalogCommands(ctx: Ctx): void {
     { id: 'view.second.survey', label: 'Second Window: Survey', keys: ['Shift+N'], run: () => void openSecondWindow('survey') },
     { id: 'view.second.slideshow', label: 'Second Window: Slideshow', run: () => void openSecondWindow('slideshow') },
     { id: 'app.shortcuts', label: 'Keyboard Shortcuts', keys: ['Mod+/'], run: () => { shortcuts ??= new ShortcutsDialog(ctx); shortcuts.show(); } },
-    { id: 'app.agents', label: 'AI Agents...', run: () => openPreferences(ctx) },
+    { id: 'app.agents', label: 'AI Agents...', run: () => openPreferences(ctx, 'agents') },
   );
 }

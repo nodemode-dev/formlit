@@ -1,5 +1,7 @@
 import type { Ctx } from '../app';
-import { Dialog } from './dialogs';
+import { WiredDialog } from './wired-dialog';
+import { dockOpen, tourAgain } from '../modules/shared/terminal';
+import { onAndroid } from '../io/android';
 import { entryKnown, setEntry } from './desktop-entry';
 import { setDesktopTitlebar, titlebarState } from './caption-buttons';
 import { ProvidersSection } from './providers';
@@ -12,7 +14,7 @@ import { LANGUAGES, language, setLanguage } from '../i18n';
 
 interface Caps { version: string; platform: string; desktop: boolean; raw: boolean; heic: boolean; onnx: boolean; pdf: boolean; ffmpeg: boolean; workers: number; dataDir: string; catalog: string; modelsDir?: string; modelsChosen?: string; android?: Array<{ package: string; message: string }> }
 
-class Preferences extends Dialog {
+class Preferences extends WiredDialog {
   private readonly swatches = el('<div class="nm-theme-grid"></div>');
   private readonly accent = el<HTMLInputElement>('<input class="fl-color" type="color">');
   private readonly intensity = el<HTMLInputElement>('<input class="cv-slider" type="range" min="0" max="1.5" step="0.05">');
@@ -23,6 +25,7 @@ class Preferences extends Dialog {
   private readonly agents = el('<pre class="fl-code"></pre>');
   private readonly access = el<HTMLSelectElement>('<select class="cv-select"><option value="ask">Ask me</option><option value="allowed">Allowed</option><option value="blocked">Blocked</option></select>');
   private readonly sealNote = el('<p class="cv-note fl-seal-note"></p>');
+  private readonly tourNote = el('<p class="cv-note" role="status">The short tour of the agent dock shows once, the first time you open the dock.</p>');
   private readonly seen = el('<div class="fl-meta-row"><span class="fl-meta-key">Seen</span><span class="fl-meta-val fl-agents-seen">none yet</span></div>');
   private readonly claude: Record<'claudeFolder' | 'claudeBin' | 'codexBin' | 'cursorBin' | 'antigravityBin' | 'grokBin' | 'opencodeBin' | 'ollamaBin' | 'claudeFirstMessage', HTMLInputElement> = {
     claudeFolder: el<HTMLInputElement>('<input class="cv-input" type="text" spellcheck="false" placeholder="Agent folder in your formlit folder">'),
@@ -39,6 +42,7 @@ class Preferences extends Dialog {
   private readonly models = el('<div class="fl-models"></div>');
   private readonly modelsFolder = el('<div class="fl-meta-row fl-models-folder"><span class="fl-meta-key">Folder</span><span class="fl-meta-val fl-models-path"></span><button class="cv-btn fl-btn-sm" type="button" data-models="pick">Browse...</button><button class="cv-btn cv-btn-ghost fl-btn-sm" type="button" data-models="default">Use Default</button></div>');
   private readonly modelsNote = el('<p class="cv-note fl-fp-status" role="status" aria-live="polite"></p>');
+  private readonly homeStart = el('<label class="fl-check"><input type="checkbox"> Show Home when formlit starts</label>');
   private readonly autoXmp = el('<label class="fl-check"><input type="checkbox"> Automatically write changes into XMP</label>');
   private readonly intoFiles = el('<label class="fl-check"><input type="checkbox"> Write metadata into JPEG, TIFF and DNG files instead of sidecars</label>');
   private readonly identity: Record<'creator' | 'email' | 'url', HTMLInputElement> = {
@@ -50,9 +54,9 @@ class Preferences extends Dialog {
   private readonly providers: ProvidersSection;
 
   constructor(private readonly ctx: Ctx) {
-    super('Preferences', 620);
+    super('Preferences', 'settings');
     this.providers = new ProvidersSection(ctx.api, (err) => ctx.fail(err));
-    this.body.appendChild(el('<div class="fl-sub">Appearance</div>'));
+    this.section('appearance', 'Appearance', 'theme');
     const themeRow = el('<div class="fl-prefs-theme"></div>');
     themeRow.append(this.swatches, this.themeName);
     this.field('Theme', themeRow);
@@ -68,6 +72,8 @@ class Preferences extends Dialog {
     lang.value = language();
     lang.addEventListener('change', () => setLanguage(lang.value));
     this.field('Language', lang);
+    this.body.appendChild(this.homeStart);
+    q<HTMLInputElement>(this.homeStart, 'input').addEventListener('change', (e) => void this.ctx.api.cmd('prefs.set', { values: { homeAtStart: (e.target as HTMLInputElement).checked } }).catch((err) => this.ctx.fail(err)));
     const bar = el('<label class="fl-check" hidden><input type="checkbox"> Use the desktop\'s titlebar (the menus then sit in their own row under it)</label>');
     const barBox = q<HTMLInputElement>(bar, 'input');
     this.body.appendChild(bar);
@@ -81,7 +87,7 @@ class Preferences extends Dialog {
       box.addEventListener('change', () => void setEntry(box.checked).then((s) => { box.checked = s?.enabled ?? box.checked; }));
       this.body.appendChild(row);
     }
-    this.body.appendChild(el('<div class="fl-sub">Metadata</div>'));
+    this.section('metadata', 'Metadata', 'tag');
     this.body.append(this.autoXmp, this.intoFiles);
     for (const [box, key] of [[this.autoXmp, 'autoWriteXmp'], [this.intoFiles, 'xmpIntoFiles']] as Array<[HTMLElement, string]>) {
       q<HTMLInputElement>(box, 'input').addEventListener('change', (e) => void this.ctx.api.cmd('prefs.set', { values: { [key]: (e.target as HTMLInputElement).checked } }).catch((err) => this.ctx.fail(err)));
@@ -96,14 +102,23 @@ class Preferences extends Dialog {
         void this.ctx.api.cmd('prefs.set', { values: { identity: values } }).catch((err) => this.ctx.fail(err));
       });
     }
-    this.body.appendChild(el('<div class="fl-sub">Providers</div>'));
+    this.section('providers', 'Providers', 'lock');
     this.body.appendChild(this.providers.root);
-    this.body.appendChild(el('<div class="fl-sub">AI agents</div>'));
+    this.section('agents', 'AI agents', 'agent');
     this.body.appendChild(el('<p class="cv-note">Claude and other AI agents can work in formlit through its plugin: add the formlit plugin from the Form marketplace in Claude (Customize, Plugins), keep formlit open, and ask in plain words. Agents use the same commands as this window and every change can be undone. Deleting files and switching catalogs always stay with you.</p>'));
     this.field('Agent access', this.access);
     this.body.appendChild(this.sealNote);
     this.body.appendChild(this.seen);
-    this.body.appendChild(el('<div class="fl-sub">Claude Code in formlit</div>'));
+    if (!onAndroid()) {
+      const again = el<HTMLButtonElement>('<button class="cv-btn" type="button">Show agent dock tour again</button>');
+      this.field('Agent dock tour', again);
+      this.body.appendChild(this.tourNote);
+      again.addEventListener('click', () => {
+        if (dockOpen()) this.close();
+        if (!tourAgain()) setText(this.tourNote, 'The tour starts the next time you open the agent dock.');
+      });
+    }
+    this.section('claude', 'Claude Code in formlit', 'terminal');
     this.body.appendChild(this.claudeState);
     this.field('Starts in folder', this.claude.claudeFolder);
     this.field('Claude Code program', this.claude.claudeBin);
@@ -119,9 +134,9 @@ class Preferences extends Dialog {
     }
     this.body.appendChild(el('<p class="cv-note">For developers: point an MCP client at this endpoint, or run <code>./formlit agents install</code> in the formlit repository to register it with Claude Code, Codex, Cursor and Antigravity.</p>'));
     this.body.appendChild(this.agents);
-    this.body.appendChild(el('<div class="fl-sub">Engine</div>'));
+    this.section('engine', 'Engine', 'info');
     this.body.appendChild(this.engine);
-    this.body.appendChild(el('<div class="fl-sub">AI Models</div>'));
+    this.section('models', 'AI Models', 'sparkle');
     this.body.appendChild(el('<p class="cv-note">Masks, Remove, Super Resolution, depth and faces run on this computer. Each model downloads once, is checked against its published SHA-256, and stays in the folder below, which can be on an external drive. Choosing another folder moves the installed models there.</p>'));
     this.body.append(this.modelsFolder, this.modelsNote, this.models);
     this.modelsFolder.addEventListener('click', (e) => {
@@ -189,12 +204,13 @@ class Preferences extends Dialog {
     }
   }
 
-  async show(): Promise<void> {
+  async show(section?: string): Promise<void> {
     this.sync();
     const origin = window.location.origin.startsWith('http') ? window.location.origin : 'http://127.0.0.1:8390';
     setText(this.agents, JSON.stringify({ mcpServers: { formlit: { type: 'http', url: `${this.ctx.api.base || origin}/mcp` } } }, null, 2));
-    this.open();
+    this.openAt(section);
     void this.ctx.api.cmd<Record<string, unknown>>('prefs.get').then((p) => {
+      q<HTMLInputElement>(this.homeStart, 'input').checked = p.homeAtStart !== false;
       q<HTMLInputElement>(this.autoXmp, 'input').checked = !!p.autoWriteXmp;
       q<HTMLInputElement>(this.intoFiles, 'input').checked = p.xmpIntoFiles !== false;
       setValue(this.access, typeof p.outsideAgents === 'string' ? p.outsideAgents : 'ask');
@@ -225,13 +241,13 @@ class Preferences extends Dialog {
       const ms = await this.ctx.api.cmd<{ models: Array<{ id: string; name: string; license: string; sizeMB: number; ready: boolean; downloading: boolean; for?: string; recommended?: boolean }> }>('ai.models');
       const role = (m: { for?: string; recommended?: boolean }): string => (m.for ? `<span class="fl-muted fl-model-role">${m.recommended ? 'Recommended' : 'Small and fast'}</span>` : '');
       this.models.innerHTML = ms.models.map((m) => `<div class="fl-meta-row fl-model-row"><span class="fl-meta-key">${escapeHtml(m.name)}${role(m)}</span><span class="fl-meta-val">${m.sizeMB} MB · ${escapeHtml(m.license)} ${m.ready ? '<em class="fl-ok">Installed</em>' : `<button class="cv-btn fl-btn-sm" type="button" data-model="${m.id}"${m.downloading ? ' disabled' : ''}>${m.downloading ? 'Installing...' : 'Install'}</button>`}</span></div>`).join('');
-    } catch { setText(q(this.body, '.fl-prefs-engine'), 'The engine is not reachable.'); }
+    } catch { setText(this.engine, 'The engine is not reachable.'); }
   }
 }
 
 let dialog: Preferences | null = null;
 
-export function openPreferences(ctx: Ctx): void {
+export function openPreferences(ctx: Ctx, section?: string): void {
   dialog ??= new Preferences(ctx);
-  void dialog.show();
+  void dialog.show(section);
 }

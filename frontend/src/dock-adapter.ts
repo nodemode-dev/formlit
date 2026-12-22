@@ -14,8 +14,8 @@ import { el, isMac, patchList, q, setHidden, setText } from './ui/dom';
 import { onAndroid, termuxAllow, termuxCheck, termuxRun, type TermuxState } from './io/android';
 import { openPreferences } from './ui/preferences';
 import { toast } from './ui/toast';
+import { DOCK_KEY, dockTourDue, loadDockTour, setDockTourSeen } from './dock-tour';
 
-export const DOCK_KEY = 'formlit.dock';
 export const DOCK_OLD_HEIGHT_KEY = 'formlit_dock_h';
 const WORDS = { app: 'formlit', noun: 'photos', start: './formlit boot' } as const;
 const SCOPE = 'It can search your catalog, develop photos and export files on this computer with the same commands you use here, and every change can be undone. Deleting files and switching catalogs stay with you. Always allow covers this one tool, for any outside agent, until formlit restarts; files outside the folders agents may use are asked about every time.';
@@ -36,7 +36,7 @@ function providersTab(ctx: Ctx): DockAppTab {
     mount(host) {
       const pane = el('<div class="fl-dock-providers"><p class="cv-note" aria-live="polite"></p><button type="button" class="cv-btn">Preferences, Providers...</button> <button type="button" class="cv-btn" data-assistant>Assistant...</button></div>');
       const said = q(pane, '.cv-note');
-      q(pane, '.cv-btn').addEventListener('click', () => openPreferences(ctx));
+      q(pane, '.cv-btn').addEventListener('click', () => openPreferences(ctx, 'providers'));
       q(pane, '[data-assistant]').addEventListener('click', () => ctx.run('app.assistant'));
       host.appendChild(pane);
       void loadProviders(ctx.api).then((st) => {
@@ -89,7 +89,7 @@ function termuxTab(): DockAppTab {
 
 export function windowContext(ctx: Ctx): string {
   const ids = library.targets();
-  const where = `formlit window: ${ctx.module()} module${library.active !== null ? `, active photo id ${library.active}` : ''}`;
+  const where = `formlit window: ${ctx.module() ? `${ctx.module()} module` : 'Home page'}${library.active !== null ? `, active photo id ${library.active}` : ''}`;
   if (!ids.length) return where;
   return `${where}; selection: photo ${ids.length === 1 ? 'id' : 'ids'} ${ids.slice(0, 200).join(', ')}${ids.length > 200 ? ` and ${ids.length - 200} more` : ''}`;
 }
@@ -162,6 +162,7 @@ export function formlitDock(ctx: Ctx, dock: () => Dock<FormlitAgent>): DockAdapt
   const chatPane = (host: HTMLElement): DockOwnChat => {
     const pane = new ChatPane(api);
     pane.onFail = (err) => ctx.fail(err);
+    pane.onPick = () => ctx.leaveHome();
     pane.onHandoff = (session) => void dock().claude(undefined, session);
     setHidden(pane.root, false);
     host.appendChild(pane.root);
@@ -195,6 +196,7 @@ export function formlitDock(ctx: Ctx, dock: () => Dock<FormlitAgent>): DockAdapt
       consentAlwaysAll: 'Always allow this tool, for any outside agent, until {app} restarts',
       consentChanged: 'The saved agent permission was changed outside formlit, so it is back to "Ask me".',
       outsideAgents: 'AI agents',
+      tourClose: 'Skip',
       tourAskBody: 'If another AI program on this computer wants to use {app}, {app} asks you first in a box in the middle of the window. Choose Deny, Allow once or Always allow. You can change your answer later under AI agents in the menu here.',
       tourMissingBody: "For Chat and the bigger jobs, {app} uses a program called Claude Code. To add it, copy the line below, open your computer's command window, paste it and press Enter.",
     },
@@ -218,7 +220,11 @@ export function formlitDock(ctx: Ctx, dock: () => Dock<FormlitAgent>): DockAdapt
     onTheme: (handler) => { document.addEventListener('nm:ui-settings-changed', handler); },
     keyHeaders,
     errors: { message: (err) => (err instanceof EngineError ? err.message : null), kind: errorKind },
-    firstRun: () => !anyDialogOpen(),
+    firstRun: () => {
+      if (anyDialogOpen() || !dockTourDue()) return false;
+      setDockTourSeen(true);
+      return true;
+    },
     terminal: {
       list: async () => (await api.cmd<{ terminals: EngineTerminal[] }>('terminal.list')).terminals.map(record),
       open: async (kind, o) => {
@@ -278,6 +284,6 @@ export function formlitDock(ctx: Ctx, dock: () => Dock<FormlitAgent>): DockAdapt
       },
       set: async (value) => { await api.cmd('prefs.set', { values: { outsideAgents: value } }); },
     },
-    openSettings: () => openPreferences(ctx),
+    openSettings: () => openPreferences(ctx, 'agents'),
   };
 }

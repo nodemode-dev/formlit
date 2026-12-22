@@ -221,7 +221,7 @@ class ImportDialog extends Dialog {
       key: (r) => r.path,
       create: (r) => {
         const note = driveNote(r);
-        return el(`<button class="fl-imp-row" type="button" data-path="${escapeHtml(r.path)}" title="${escapeHtml(r.path)}">${icon(r.kind === 'camera' ? 'tether' : r.kind === 'volume' || r.kind === 'drive' ? 'drive' : 'folder', 14)}<span>${escapeHtml(r.label || r.name)}</span>${note ? `<span class="fl-muted fl-fp-note">${escapeHtml(note)}</span>` : ''}</button>`);
+        return el(`<button class="fl-imp-row" type="button" data-path="${escapeHtml(r.path)}" title="${escapeHtml(r.path)}">${icon(r.kind === 'camera' ? 'tether' : r.kind === 'volume' || r.kind === 'drive' ? 'drive' : 'folder', 14)}<span${r.kind === 'home' ? ' translate="no"' : ''}>${escapeHtml(r.label || r.name)}</span>${note ? `<span class="fl-muted fl-fp-note">${escapeHtml(note)}</span>` : ''}</button>`);
       },
       update: () => undefined,
     });
@@ -353,6 +353,7 @@ class ImportDialog extends Dialog {
     this.close();
     try {
       await this.ctx.api.cmd('library.import', params);
+      this.ctx.showImport();
       toast(`Importing ${paths.length} photo${paths.length === 1 ? '' : 's'}`);
     } catch (err) { this.ctx.fail(err, 'Import'); }
   }
@@ -372,6 +373,7 @@ export async function importDropped(ctx: Ctx, files: FileList): Promise<void> {
     const r = await ctx.api.upload<{ paths: string[]; skipped: string[] }>('/api/files/upload', form);
     if (!r.paths.length) { toast('No supported photos in what was dropped', 'error'); return; }
     await ctx.api.cmd('library.import', { paths: r.paths, mode: 'add' });
+    ctx.showImport();
     toast(`Importing ${r.paths.length} photo${r.paths.length === 1 ? '' : 's'}`);
   } catch (err) { ctx.fail(err, 'Import'); }
 }
