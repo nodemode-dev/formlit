@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod browser_menu;
 #[cfg(target_os = "linux")]
 mod desktop_entry;
 mod engine_start;
@@ -238,7 +239,8 @@ fn open_main(handle: &tauri::AppHandle, port: u16, key: Option<&str>) -> bool {
         .center()
         .decorations(titlebar::decorated(handle))
         .initialization_script(window_store::script(handle, &origin))
-        .initialization_script(titlebar::script(handle));
+        .initialization_script(titlebar::script(handle))
+        .initialization_script_for_all_frames(browser_menu::FRAMES);
     let builder = match key {
         Some(value) => builder.initialization_script(format!(
             "if (window.location.origin === {origin:?}) {{ window.__FORMLIT_WINDOW_KEY = {value:?}; }}"
