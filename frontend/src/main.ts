@@ -7,7 +7,9 @@ import { loadWindowKey } from './io/window-key';
 import { bootScale, syncScale } from './ui/ui-scale';
 import { enhanceAllSelects } from './ui/dropdown';
 import { attachBench, captureBench } from './ui/bench-bridge';
+import { hideBrowserMenu } from './ui/browser-menu';
 
+hideBrowserMenu();
 captureBench();
 bootScale();
 const host = document.getElementById('app');
