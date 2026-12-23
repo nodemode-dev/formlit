@@ -28,7 +28,7 @@ Event (formlit to FormBench): `{ "formbench": 1, "event": "<name>", "data": { ..
 
 ### bench.hello
 
-`{ "nonce": "<nonce>" }` returns `{ "product": "formlit", "version": "0.64.0", "protocol": 1, "targets": 83 }`. `version` is the window's version.
+`{ "nonce": "<nonce>" }` returns `{ "product": "formlit", "version": "0.64.1", "protocol": 1, "targets": 83 }`. `version` is the window's version.
 
 ### ui.targets
 

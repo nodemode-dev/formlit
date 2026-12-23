@@ -2,6 +2,17 @@
 
 All notable changes to formlit. Versions are `v*.*.*`; each release lists what it added, what it fixed and what is not verified yet.
 
+## v0.64.1 · 2026-12-23
+
+### Fixed
+
+- Right-clicking the window no longer opens the browser's menu (Back, Refresh, Save as, Print). Text fields and the terminal keep Cut, Copy and Paste, and formlit's own right-click menus work as before.
+- In the desktop app the same holds inside the Web module's gallery preview and inside the pages that extensions draw. In a browser tab those two keep the browser's menu.
+
+### Under the hood
+
+- Not verified: the installed app on Windows, macOS and Linux.
+
 ## v0.64.0 · 2026-12-21
 
 ### Added
