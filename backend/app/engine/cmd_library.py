@@ -1570,6 +1570,7 @@ def _switch_catalog(path: Path, publish: bool = True) -> dict:
 
 def _become_catalog(path: Path) -> dict:
     import sqlite3
+    from app.ai import semantic
     from app.core import prefs
     from app.develop import render as render_mod
     from app.services import drives
@@ -1585,9 +1586,16 @@ def _become_catalog(path: Path) -> dict:
     catalog_mod.notice = ""
     with previews._sources_lock:
         previews._sources.clear()
+    with previews._inflight_lock:
+        previews._inflight.clear()
     with render_mod._stages_lock:
         render_mod._stages.clear()
+    with render_mod._auto_lock:
+        render_mod._auto_wb.clear()
+    semantic.reset()
+    WATCH.clear()
     with SESSION.lock:
+        SESSION.previous_photo = None
         SESSION.selection.clear()
         SESSION.active = None
     c = catalog_mod.adopt(fresh)

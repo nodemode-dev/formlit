@@ -2695,6 +2695,15 @@ The catalog's journal comes from `drives.journal_mode` and is kept on `Catalog.j
 
 `_switch_catalog` opens the new catalog before it touches the environment, the caches or the session, so a refused catalog leaves everything as it was; OSError goes through `drives.explain`, and an sqlite3 error is explained by a write check of its folder or named as not a catalog or damaged. `catalog.open` refuses a drive that is not connected with a sentence and skips dot files (`._` AppleDouble) when given a folder. `catalog.create` checks the folder first and, when the open fails, removes the database, its `-wal`, `-shm` and `-journal`, and the folder it made, unless the new catalog did become current. `catalog.recent` adds `offline` (recent catalogs whose drive is not connected) and `notice`. On Windows a volume in the Folders panel carries the drive's label (`drives.info`) instead of Local Disk. `library.tree` gives an offline volume `movedTo`. `volume.reconnect` repoints each top folder of the offline mount to the same relative place under the new root in one undoable change ("Reconnect Drive"), then rechecks their photos; folders not found there stay as they were and are listed in `missing`. `files.newFolder` makes a folder for the picker after a write check; window only.
 
+### app/engine/cmd_library.py · _switch_catalog, what the old catalog left in memory
+- refers-to: app/engine/cmd_library.py :: _switch_catalog; app/ai/semantic.py :: reset; app/services/previews.py :: source; app/core/signed_urls.py :: renew; app/routers/system.py :: _another_catalog
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+Photo ids start at 1 in every catalog, so anything kept by id belongs to the wrong photo after a switch. Cleared now besides the decoded sources and stages: the Auto white balances, the search vectors, the previews being made (a request for photo 5 joined the old catalog's photo 5), the files watched after Edit In and the photo that Previous copies from. A decode that began before the switch no longer goes into the source cache. The mask bitmap and Remove patch caches go by file path and stay, and so do copied settings: pasting them into another catalog is useful.
+
+A thumbnail address is the same in two catalogs and is kept by the browser for good, within the fifteen minutes of its signature. `catalog.changed` therefore renews the signing key, before the event reaches the windows; they reload, fetch the new key and ask for every picture under a new address. The alternative, a catalog mark in the address made by the window, has to be known before Home shows its first picture.
+
 ### app/engine/commands.py · dispatch, WINDOW_IDS, WINDOW_PREFS · app/engine/tasks.py · start
 - refers-to: app/engine/commands.py :: dispatch, WINDOW_IDS, WINDOW_PREFS · app/engine/tasks.py :: start.run
 - kind: fix

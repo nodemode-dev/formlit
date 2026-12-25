@@ -38,6 +38,11 @@ def signing_key() -> str:
     return base64.urlsafe_b64encode(SIGNING_KEY).decode("ascii").rstrip("=")
 
 
+def renew() -> None:
+    global SIGNING_KEY
+    SIGNING_KEY = secrets.token_bytes(32)
+
+
 def signed(path: str, query: str = "") -> str:
     expires = (int(time.time()) // STEP_SECONDS + 2) * STEP_SECONDS
     joined = f"{query}&" if query else ""
