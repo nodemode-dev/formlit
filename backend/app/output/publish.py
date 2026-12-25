@@ -3,6 +3,7 @@ import logging
 import posixpath
 from pathlib import Path
 from typing import Any, Callable
+from urllib.parse import unquote
 
 from app.engine import catalog as catalog_mod
 from app.engine.catalog import now_iso
@@ -126,11 +127,20 @@ def run(cid: int, progress: Callable[..., Any] | None = None) -> dict:
         web._mkdirs(ftp, remote_root)
     holders: dict[str, set[int]] = {}
 
-    def hold(remote: str, pid: int) -> None:
-        holders.setdefault(Path(remote).name.casefold(), set()).add(pid)
+    def keys(remote: str) -> set[str]:
+        name = Path(remote).name
+        return {k.casefold() for k in (remote, name, unquote(name))}
 
-    def shared(remote: str, pid: int) -> bool:
-        return bool(holders.get(Path(remote).name.casefold(), set()) - {pid})
+    def hold(remote: str, pid: int) -> None:
+        for k in keys(remote):
+            holders.setdefault(k, set()).add(pid)
+
+    def let_go(remote: str, pid: int) -> None:
+        for k in keys(remote):
+            holders[k].discard(pid)
+
+    def shared(key: str, pid: int) -> bool:
+        return bool(holders.get(key.casefold(), set()) - {pid})
 
     for k, r in pub.items():
         if r["remote"]:
@@ -155,8 +165,11 @@ def run(cid: int, progress: Callable[..., Any] | None = None) -> dict:
                 elif plug:
                     remote = plug.upload(path, names, _photo(pid), old["remote"] if old is not None else "")
                     path.unlink(missing_ok=True)
-                if old is not None and old["remote"] and old["remote"] != remote and not shared(old["remote"], pid):
-                    _delete(ftp, old["remote"], plug)
+                if old is not None and old["remote"] and old["remote"] != remote:
+                    if not shared(old["remote"], pid):
+                        _delete(ftp, old["remote"], plug)
+                    let_go(old["remote"], pid)
+                hold(remote, pid)
                 rev = int(cat.scalar("SELECT develop_rev FROM photos WHERE id=?", (pid,)) or 0)
                 with cat.change("Publish", undoable=False) as ch:
                     ch.delete("published", collection_id=cid, photo_id=pid)
@@ -167,14 +180,16 @@ def run(cid: int, progress: Callable[..., Any] | None = None) -> dict:
             if progress is not None:
                 progress(i + 1, len(todo), f"Publishing {i + 1} of {len(todo)}")
         for pid in todo_state["removed"]:
+            if getattr(progress, "cancelled", False):
+                break
             old = pub.get(pid)
             try:
                 if old is not None and old["remote"]:
                     if not shared(old["remote"], pid):
                         _delete(ftp, old["remote"], plug)
-                    holders[Path(old["remote"]).name.casefold()].discard(pid)
+                    let_go(old["remote"], pid)
             except Exception as exc:
-                failed.append({"id": pid, "error": str(exc)})
+                failed.append({"id": pid, "error": str(exc) or type(exc).__name__})
                 continue
             with cat.change("Unpublish", undoable=False) as ch:
                 ch.delete("published", collection_id=cid, photo_id=pid)
@@ -191,6 +206,7 @@ def run(cid: int, progress: Callable[..., Any] | None = None) -> dict:
 
 
 def _delete(ftp: ftplib.FTP | None, remote: str, plug: publish_sdk.Session | None = None) -> None:
+    refusal = RuntimeError if plug is not None else ftplib.error_perm if ftp is not None else OSError
     try:
         if plug is not None:
             plug.delete(remote)
@@ -198,7 +214,7 @@ def _delete(ftp: ftplib.FTP | None, remote: str, plug: publish_sdk.Session | Non
             ftp.delete(remote)
         elif not export.is_original(Path(remote)):
             Path(remote).unlink(missing_ok=True)
-    except (OSError, RuntimeError, *ftplib.all_errors) as exc:
+    except refusal as exc:
         logging.getLogger("formlit").warning("publish: the old file %s was not deleted: %s", remote, exc)
 
 

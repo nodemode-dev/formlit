@@ -1242,13 +1242,13 @@ Private locations look at the coordinates in the file as well as the ones in the
 With the drive unplugged `previews.source(full=True)` answers with the 2560 px Intelligent Preview and the original's full size beside it, and `render_photo` enlarged the one to the other: a file with the right pixel count and a preview's detail, reported as done. The answer now carries `fromPreview` (on the copy that is returned, not in the cache, or the mark would outlive the drive's return). An export larger than the preview, Edit In and DNG are refused with what does work; a size that fits is exported as before. Pages, slideshows and galleries pass `soft`: one unplugged photo should not stop a book, so there the picture is limited to the preview, or drawn into its cell as before. The sums for photos whose original is there are unchanged.
 
 ### app/output/export.py · place, two photos with one name
-- refers-to: app/output/export.py :: place, export_one, run (made); app/output/publish.py :: run (holders, hold, shared)
+- refers-to: app/output/export.py :: place, export_one, run (made); app/output/publish.py :: run (holders, keys, hold, let_go, shared)
 - kind: fix
 - logged: v0.64.2 · 2026-12-25
 
 Overwrite is for files of an earlier export, but it also let a photo replace one written a moment before in the same run, and Skip left that photo out. A name used in this run now counts as taken and the next free `-1`, `-2` is used; the same export run again gives the same names and overwrites them, where `rename.unique` would have added a new file each time. Names are compared without case, and only while the file is there, so `a.jpg` and `A.jpg` stay apart on a disk that keeps them apart.
 
-A published collection always writes with Overwrite, so two photos of one name shared one file on the server: the second replaced the first, and taking either out deleted the file of both. `holders` knows which photo of the collection has which name, from earlier runs too. A photo that shares a file from an earlier version gets its own at its next publish, and the shared file stays as long as another photo is listed with it.
+A published collection always writes with Overwrite, so two photos of one name shared one file on the server: the second replaced the first, and taking either out deleted the file of both. `holders` knows which photo of the collection has which name, from earlier runs too. A photo that shares a file from an earlier version gets its own at its next publish, and the shared file stays as long as another photo is listed with it. A new name is compared with the last part of every remote id, also as it reads without URL escapes (WebDAV stores `IMG%201.jpg`); whether a file may be deleted is asked with the whole id, because a plug-in's ids can all end alike (`albums/12/photo`).
 
 ### app/engine/cmd_output.py · export_run, web_export after Cancel
 - refers-to: app/engine/cmd_output.py :: export_run, web_export; app/output/web.py :: _sftp_send, send_files, upload; app/output/publish.py :: run; frontend/src/modules/output/web.ts :: exportSite
@@ -1345,7 +1345,7 @@ Comments are read live from each comment-capable service the photo is published 
 - kind: fix
 - logged: v0.64.2 · 2026-12-25
 
-`ftplib.all_errors` is a tuple, and inside another tuple in an `except` Python refuses it when it compares the raised error, so a server that said no to a delete ended the whole Publish with a TypeError. It is unpacked now. A refused delete is still not a failure for the person: the photo leaves the collection's list and the file's name goes to the engine log. An error of another kind (no connection to a WebDAV or S3 server, a plug-in's own exception) keeps the photo in the list to be removed, counts it as failed and goes on with the next one; `removed` holds only what was removed.
+`ftplib.all_errors` is a tuple, and inside another tuple in an `except` Python refuses it when it compares the raised error, so a server that said no to a delete ended the whole Publish with a TypeError. It is unpacked now. A refused delete is still not a failure for the person: the photo leaves the collection's list and the file's name goes to the engine log. `refusal` says what counts as one: a permanent FTP answer (550), a plug-in's RuntimeError, a file on this computer that cannot be deleted. Any other error (a lost connection, a busy server, a plug-in's own exception) keeps the photo in the list to be removed, counts it as failed and goes on with the next one; `removed` holds only what was removed. Cancel stops between two removals as well.
 
 ---
 
