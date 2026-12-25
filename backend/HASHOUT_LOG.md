@@ -1157,6 +1157,13 @@ Saved locations store a radius in kilometres. A photo whose GPS falls within the
 
 A DNG original is copied with fresh XMP; other raws are written as a CFA DNG with `dng.write_cfa_dng` (uncompressed), falling back to a linear DNG when the mosaic cannot be read.
 
+### app/engine/cmd_output.py · export_run, web_export after Cancel
+- refers-to: app/engine/cmd_output.py :: export_run, web_export; app/output/web.py :: _sftp_send, send_files, upload; app/output/publish.py :: run; frontend/src/modules/output/web.ts :: exportSite
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+`export.run` and `write_site` stop at Cancel and hand back what is finished, and the job then went on to send, import, open or upload it. The job now ends there: the files stay on disk and nothing else is done with them. Sending and uploading look at the flag after each file too, and Publish, which never looked at it, before each photo; photos taken out of the collection then stay on the server until the next Publish.
+
 ---
 
 ## app/output/encode.py {#output-encode}

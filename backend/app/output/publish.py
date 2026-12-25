@@ -126,6 +126,8 @@ def run(cid: int, progress: Callable[..., Any] | None = None) -> dict:
     done, failed = [], []
     try:
         for i, pid in enumerate(todo):
+            if getattr(progress, "cancelled", False):
+                return {"published": done, "failed": failed, "removed": []}
             try:
                 old = pub.get(pid)
                 path = export.export_one(pid, settings, i + 1, None)

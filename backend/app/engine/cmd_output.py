@@ -109,6 +109,9 @@ def export_run(ids: Any = None, settings: dict | None = None, preset: str | None
 
     def job(progress):
         res = export.run(pids, s, progress)
+        if progress.cancelled:
+            res.pop("settings", None)
+            return res
         post = res["settings"]["post"]
         paths = [Path(p) for p in res["paths"]]
         if res["settings"]["destination"].get("addToCatalog") and paths:
@@ -513,7 +516,9 @@ def web_export(ids: Any = None, collection: int | None = None, settings: dict | 
     def job(progress):
         index = web.write_site(pids, s, dest, progress)
         res: dict = {"path": str(index), "folder": str(dest), "photos": len(pids)}
-        if upload:
+        if progress.cancelled:
+            res["photos"] = len(list((dest / "images" / "large").glob("*.jpg")))
+        elif upload:
             res["uploaded"] = web.upload(dest, s["upload"], progress)
         return res
     return _wait(tasks.start("web", "Uploading web gallery" if upload else "Exporting web gallery", job), wait)

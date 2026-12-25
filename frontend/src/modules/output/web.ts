@@ -127,7 +127,7 @@ class WebModule extends OutputModule {
     if (!ids.length) { toast('Add photos to the filmstrip first'); return; }
     if (upload && !this.get('upload.host')) { toast('Fill in Upload Settings first', 'error'); return; }
     const name = String(this.get('site.collection') || this.get('site.title') || 'Web Gallery');
-    await runOutput(this.ctx, 'web.export', { ids, settings: this.settings, name, upload }, (r) => upload ? `Uploaded ${String(r.uploaded ?? '')} files` : `Exported a gallery of ${String(r.photos ?? ids.length)} photos`);
+    await runOutput(this.ctx, 'web.export', { ids, settings: this.settings, name, upload }, (r) => r.uploaded !== undefined ? `Uploaded ${String(r.uploaded)} files` : `Exported a gallery of ${String(r.photos ?? ids.length)} photos`);
   }
 }
 
