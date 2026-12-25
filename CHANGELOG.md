@@ -2,6 +2,51 @@
 
 All notable changes to formlit. Versions are `v*.*.*`; each release lists what it added, what it fixed and what is not verified yet.
 
+## v0.64.2 · 2026-12-25
+
+### Added
+
+- The import dialog says when it has listed only part of a folder, and List All brings in the rest. Before, photos past the first 5000, or past six seconds on a slow drive, were left out without a word. Synchronize Folder lists everything too.
+- Move Photos and Move Folder can be undone, also between two drives.
+- Intelligent collections can ask for JPEG, PNG, HEIC and the other file types, and the search field understands `date>=` and `date<=`.
+
+### Changed
+
+- Another catalog cannot be opened while formlit is importing, exporting or busy with the open one. A sentence names the work; wait for it or cancel it.
+- Export of a photo whose drive is unplugged stops when the size asked for is more than its Intelligent Preview holds, and says which size works. Books, prints, slideshows and galleries go on with the preview.
+- A file whose location formlit cannot take out is not exported when the location has to go, and the message says so.
+- A preset with a name its group already has is refused with a hint, and the dialog keeps what you typed.
+
+### Fixed
+
+- Photos were lost when another catalog was opened during an import with Move: they had left the card and were in no catalog.
+- Import from Another Catalog in copy mode keeps two photos with one file name apart. Before, one was lost and the other took its settings. Importing the same catalog again updates its virtual copies instead of adding them once more, and copies you made yourself are left alone.
+- What Remove took out of a photo stays out after Export as Catalog and Import from Another Catalog.
+- Delete from Disk keeps a file that another copy of the photo in the catalog still uses, and says so. The number on a stack goes away at once when only one photo of it is left.
+- Update Folder Location and Reconnect Drive keep the Intelligent Previews of photos that are still offline.
+- Saving or importing a preset no longer replaces another one with a similar name, or with any name in Japanese, Chinese, Cyrillic, Greek or Arabic.
+- Two files with one name, such as a Live Photo's HEIC and MOV, no longer overwrite each other's metadata.
+- Renaming a numbered set of photos can be undone. Before, Undo refused, and every older step was stuck behind it. An extension's change that fails is taken back completely, however many steps came before it.
+- Locations set in the Map module are written to the file or sidecar and read back on import. Remove Location, followed by Save Metadata to Files, also takes the camera's location out of a JPEG, TIFF or DNG.
+- Remove location info and private places hold for Original and DNG exports and for videos.
+- Rotate Left and Rotate Right turn the crop, masks, retouching and perspective with the photo.
+- Cancelling an export or a gallery upload no longer sends, opens or imports the part that was finished, and Cancel stops a transfer and Publish as well.
+- With Overwrite, two photos with the same export name are two files, in exports and in published collections.
+- Publish goes on when a server refuses to delete an old file, and tries again at the next Publish when the connection was lost.
+- formlit starts when its own catalog is damaged: it opens a new one beside it and leaves the damaged file as it was.
+- Another catalog no longer shows the last one's thumbnails, Auto white balance or search results.
+- At 1:1, an Edge Range mask covers the same edges as in the fit view and the export, and a heal or clone spot is filled from the right place.
+- Find Faces does not add named faces a second time. A person whose keyword was deleted gets it back at the next naming instead of another keyword, and renaming a person to a name in use says so.
+- Intelligent collections: date rules include the last day, and File Type is Image finds your photos.
+- Previous Import, and commands on a selection, work with more than 32766 photos.
+- A session in a linked folder saves its settings.
+- Windows: folder commands on a drive or a network share itself include its subfolders.
+
+### Under the hood
+
+- The new sentences are translated in all 25 languages.
+- Not verified: the installed app on Windows, macOS, Linux and Android; real FTP, WebDAV and S3 servers; undo of renames on a disk that ignores upper and lower case; folder commands on a real Windows drive; masks that a model has to make again after a turn.
+
 ## v0.64.1 · 2026-12-23
 
 ### Fixed
