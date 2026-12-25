@@ -132,6 +132,13 @@ def _flag_value(v: Any) -> int:
     return FLAGS.get(str(v).lower(), 0)
 
 
+_DAY = re.compile(r"\d{4}(-\d{2}){0,2}")
+
+
+def _through(value: Any) -> Any:
+    return f"{value.strip()}~" if isinstance(value, str) and _DAY.fullmatch(value.strip()) else value
+
+
 def compile_rule(rule: dict, args: list) -> str | None:
     field = rule.get("field", "")
     op = rule.get("op", "=")
@@ -161,6 +168,8 @@ def compile_rule(rule: dict, args: list) -> str | None:
         return f"({col} IS NULL OR {col} = '')"
     if op == "notEmpty":
         return f"({col} IS NOT NULL AND {col} != '')"
+    if field == "kind" and str(value).lower() == "image":
+        return f"{col} {'IN' if op in ('!=', 'isNot', 'notContains') else 'NOT IN'} ('raw', 'video', 'other')"
     if typ == "flag":
         value = _flag_value(value)
     if typ == "bool":
@@ -171,7 +180,7 @@ def compile_rule(rule: dict, args: list) -> str | None:
         args.append(time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(time.time() - days * 86400)))
         return f"{col} >= ?"
     if op == "between" and isinstance(value, (list, tuple)) and len(value) == 2:
-        args.extend(value)
+        args.extend([value[0], _through(value[1])] if typ == "date" else value)
         return f"{col} BETWEEN ? AND ?"
     if op in ("contains", "notContains", "startsWith", "endsWith"):
         pat = {"contains": "%{}%", "notContains": "%{}%", "startsWith": "{}%", "endsWith": "%{}"}[op].format(value)
@@ -183,7 +192,10 @@ def compile_rule(rule: dict, args: list) -> str | None:
     if typ == "text" and sql_op in ("=", "!="):
         args.append(value)
         return f"COALESCE({col}, '') {sql_op} ? COLLATE NOCASE"
-    args.append(value)
+    if typ == "date" and sql_op in ("=", "!=") and _through(value) != value:
+        args.append(f"{value.strip()}%")
+        return f"COALESCE({col}, '') {'NOT ' if sql_op == '!=' else ''}LIKE ?"
+    args.append(_through(value) if typ == "date" and sql_op == "<=" else value)
     return f"{col} {sql_op} ?"
 
 
@@ -257,7 +269,7 @@ def parse_text(text: str) -> dict:
             val: Any = m.group(3)
             typ = RULE_FIELDS[field][1]
             if field == "captureTime":
-                rules.append({"field": field, "op": "startsWith", "value": val})
+                rules.append({"field": field, "op": "startsWith" if op == "=" else op, "value": val})
                 continue
             if typ in ("text", "keyword") and op == "=":
                 op = "contains"

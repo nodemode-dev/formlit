@@ -567,6 +567,13 @@ The Library toolbar was 955 px of content in an 838 px bar at 1440 px with both 
 
 v0.2.0 sized the box to each photo's aspect ratio (`--fl-nav-ar`, capped at 180 px). That still moved the panels below it whenever a landscape photo followed a portrait one, and a tall photo overflowed the cap. Since v0.3.0 the box is one fixed 3:2 shape for every photo (`aspect-ratio: 3 / 2`, a single 100% grid cell, the image limited to the cell's height), so nothing below it ever moves, and the picture is letterboxed inside it. `navSync` places the view rectangle against the picture's own rectangle (its offset and size within the box, read with `getBoundingClientRect`), not against the box, so it lines up on portrait and landscape photos alike. The picture's `load` event re-runs `navSync`, so after switching photos while zoomed, or after a preset preview, the rectangle follows the new picture's shape as soon as it is shown.
 
+### src/modules/library/smart.ts · CHOICES.kind
+- refers-to: src/modules/library/smart.ts :: CHOICES; backend app/engine/query.py :: compile_rule; backend app/services/decode.py :: kind_of
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+File Type offered Image, a value no photo has. The list now holds the kinds the engine stores, and Image stays as the word for all of them but raw and video, which the engine works out, so collections saved with it start to work and still show their rule. Format names are the same in every language and have no entry in the tables.
+
 ---
 
 ## src/modules/output/book.ts {#output-book}

@@ -691,6 +691,20 @@ Removing the top photo of a stack left the others hidden behind a missing top. R
 
 From the command sweep: a keyword could be renamed to blank or to a sibling's name (an IntegrityError), moved under a keyword that does not exist or under itself or a child (which made the recursive queries loop while holding the catalog lock), and merged into a keyword that does not exist or into its own child. All are now refused with a sentence, and every recursive keyword and collection query uses `UNION` rather than `UNION ALL`, so a cycle already in a catalog ends instead of looping. Stacking photos that were already stacked left one-photo stacks behind and accepted duplicates and missing ids; `stack.group` now de-duplicates, keeps only existing photos and tidies the stacks they left. Folder subtree queries matched `_` and `%` in folder names as wildcards (removing a folder `a_b` also removed `aXb`); `like_under` escapes them. A cancelled task now ends as `cancelled`, not `done`, and the interface treats both as finished.
 
+### app/engine/query.py · _through, compile_rule (dates), parse_text
+- refers-to: app/engine/query.py :: _DAY, _through, compile_rule, parse_text
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+Dates are text, so `2026-05-31T10:00:00` sorts after `2026-05-31`, and "is before" or "is in the range" left out the whole last day. An upper bound that names a day, a month or a year now gets a `~`, which sorts after every character a stored time can hold, so it takes everything that begins with the bound: also the last month of `2026-01` to `2026-05`, fractions of a second and a time zone. A bound with a time stays as it is. Lower bounds were right. `<` and `>` keep their meaning (`< 2026-06-01` is still May and earlier), and "is" with a bare day means that day. In the search field `date>=2026-05-01` was read as `date:2026-05-01`; it compares now.
+
+### app/engine/query.py · compile_rule, File Type is Image
+- refers-to: app/engine/query.py :: compile_rule; frontend src/modules/library/smart.ts :: CHOICES.kind
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+The editor offered Image, a value `decode.kind_of` never stores, so such a collection stayed empty and "is not Image" held everything. Collections saved with it exist, so `image` keeps a meaning instead of being dropped: every kind that is not raw, video or other. The editor also lists the stored kinds one by one; a new kind in `kind_of` needs a line there.
+
 ### app/engine/cmd_library.py · collection rules and parents, photo.readMetadata
 - refers-to: app/engine/cmd_library.py :: collection_create, collection_update, _collection_descendants; query.py :: validate_rules, compile_rules, RULE_OPS
 - kind: rationale
