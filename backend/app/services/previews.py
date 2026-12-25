@@ -216,6 +216,8 @@ def rendered(pid: int, size: str) -> Path:
             if out.is_file():
                 return out
             rgb8 = render_rgb8(pid, long)
+    if catalog_mod.get() is not cat:
+        raise FileNotFoundError(f"Photo {pid} belongs to a catalog that was closed")
     write_atomic(out, encode_jpeg(rgb8, {"t": 82, "p": 88}.get(size, 92)))
     for old in cache_dir(pid).glob(f"{pid}-*-{size}.jpg"):
         if old != out:
