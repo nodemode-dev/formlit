@@ -753,7 +753,7 @@ def read_metadata(ids: Any = None) -> dict:
                 continue
             x = metadata.read_xmp(p)
             cols: dict = {}
-            r = c.row("SELECT kind, camera, capture_time, file_mtime, gps_lat, gps_lon, gps_alt, gps_dir FROM photos WHERE id=?", (pid,))
+            r = c.row("SELECT kind, camera, capture_time, file_mtime, gps_lat, gps_lon, gps_alt, gps_dir, exif FROM photos WHERE id=?", (pid,))
             e = metadata.read_exif(p) if r and not r["camera"] and r["kind"] != "video" else {}
             if e.get("camera"):
                 cols.update(camera=e["camera"], lens=e.get("lens", ""), focal=e.get("focal"), aperture=e.get("aperture"), shutter=e.get("shutter"),
@@ -763,6 +763,12 @@ def read_metadata(ids: Any = None) -> dict:
                 fallback = time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(r["file_mtime"])) if r["file_mtime"] else None
                 if e.get("captureTime") and r["capture_time"] in (None, "", fallback):
                     cols["capture_time"] = e["captureTime"]
+            if "gps" in x:
+                known = {key: r[col] for key, col in metadata.GPS_FIELDS.items() if r[col] is not None}
+                place = metadata.placed(known, x)
+                cols.update({col: place.get(key) for key, col in metadata.GPS_FIELDS.items()})
+                exif = cols.get("exif") or records.loads(r["exif"], {})
+                cols["exif"] = {**{k: v for k, v in exif.items() if k not in metadata.GPS_FIELDS}, **place}
             if "rating" in x:
                 cols["rating"] = max(0, min(5, int(x["rating"])))
             if "label" in x and x["label"].lower() in LABELS:

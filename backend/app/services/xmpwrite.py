@@ -7,7 +7,7 @@ from app.engine import catalog as catalog_mod
 from app.engine import events, records
 from app.services import metadata, xmpembed
 
-WATCH = {"rating", "flag", "label", "meta", "develop", "capture_time", "gps_lat", "gps_lon", "keywords"}
+WATCH = {"rating", "flag", "label", "meta", "develop", "capture_time", "gps_lat", "gps_lon", "gps_alt", "keywords"}
 _lock = threading.Lock()
 _pending: set[int] = set()
 _timer: threading.Timer | None = None
@@ -24,7 +24,8 @@ def record_of(pid: int) -> tuple[Path, dict] | None:
     d = records.detail(catalog_mod.get(), pid)
     if d is None or d.get("masterId"):
         return None
-    rec = {"rating": d["r"], "label": d["l"], "meta": d["meta"], "keywords": d["keywords"], "captureTime": d["captureTime"],
+    rec = {"rating": d["r"], "label": d["l"], "meta": d["meta"], "keywords": d["keywords"], "captureTime": d["captureTime"], **{k: d[k] for k in metadata.GPS_FIELDS},
+           "gpsRemoved": d["gpsLat"] is None and d["exif"].get("gpsLat") is not None,
            "develop": json.dumps(d["develop"], separators=(",", ":")) if d["develop"] else "", "aspect": (d["w"] / d["h"]) if d.get("w") and d.get("h") else 1.5}
     return Path(d["path"]), rec
 

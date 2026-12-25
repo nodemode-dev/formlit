@@ -2499,6 +2499,15 @@ Exporting an original, or a DNG whose metadata cannot go into the file, wrote `<
 
 Only files that can hold XMP themselves (JPEG, TIFF, DNG) ever gave way to another file of the same name; a HEIC and the MOV of its Live Photo, or a raw and a PNG, both owned `IMG_7.xmp`, and the one saved last wiped the other's rating, title and develop settings. `_sidecar_rank` puts every kind in one order, so exactly one file of a name owns the sidecar: raw, then photos that cannot hold XMP, then video, then DNG, TIFF and JPEG, which have a place of their own. A JPEG still gives way to a video, as before: the video has nowhere else to go, and a sidecar it wrote earlier stays its own. The clip of a Live Photo can no longer save its metadata; `write` says so and suggests a rename. Save Metadata to Files goes on past a photo that cannot be saved and names it at the end, because one such clip in a selection had stopped the rest, and the window no longer says "Metadata saved" after an error.
 
+### app/services/metadata.py · the location in XMP, _place_of, _place_attrs, placed, merge_xmp
+- refers-to: app/services/metadata.py :: _GPS, GPS_FIELDS, _degrees, _place_of, _place_attrs, placed, parse_xmp, build_xmp, merge_xmp, probe; app/services/xmpwrite.py :: record_of, WATCH; app/engine/cmd_library.py :: read_metadata; app/output/encode.py :: xmp_packet
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+A location set in the Map module marked the photo as changed, but `build_xmp` never wrote it and `parse_xmp` never read it, so saving cleared the badge and the place stayed in the catalog alone. Latitude and longitude are now written as XMP wants them (`48,6.000000N`, degrees and minutes), with altitude and direction; `_degrees` also reads seconds and the plain decimals of formlit's own older exports, whose packet now comes from the same place. On import and Read Metadata the XMP location wins over the one in EXIF, because EXIF keeps what the camera wrote; altitude and direction from EXIF stay only when the place is the same.
+
+`fl:location` says whose the location is. `set`: formlit wrote it, so it may replace or remove it later. `removed`: the person took it away, so the camera's EXIF location does not come back on the next import. Without the mark, and with no location in the catalog, a location in an existing sidecar stays: earlier versions never read it, so the catalog cannot know that it was removed. A location the catalog did know (in the photo's `exif`) and that is gone from it counts as removed.
+
 ### app/engine/agent_lookup.py at 1.1.0 · setup/agents.py · LOOKUP_HASHES
 - refers-to: app/engine/agent_lookup.py :: plain_name, batch_file, shim_target, cmd_safe, start_argv, CommandLineRefused; setup/agents.py :: LOOKUP_HASHES; tests/test_agent_start_windows.py
 - kind: fix

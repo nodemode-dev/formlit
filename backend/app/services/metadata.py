@@ -240,6 +240,47 @@ _SIMPLE_R = {_clark(v): k for k, v in SIMPLE.items()}
 _ALT_R = {_clark(v): k for k, v in ALT.items()}
 _BAG_R = {_clark(v): k for k, v in BAG.items()}
 _CONTACT_R = {_q("Iptc4xmpCore", v): k for k, v in CONTACT.items()}
+_GPS = {_q("exif", n) for n in ("GPSLatitude", "GPSLongitude", "GPSAltitude", "GPSAltitudeRef", "GPSImgDirection", "GPSImgDirectionRef")}
+GPS_FIELDS = {"gpsLat": "gps_lat", "gpsLon": "gps_lon", "gpsAlt": "gps_alt", "gpsDir": "gps_dir"}
+
+
+def _degrees(text: str, limit: float) -> float | None:
+    m = re.fullmatch(r"\s*([+-]?)(\d+(?:\.\d+)?)(?:\s*,\s*(\d+(?:\.\d+)?))?(?:\s*,\s*(\d+(?:\.\d+)?))?\s*([NSEW]?)\s*", text, re.IGNORECASE)
+    if not m:
+        return None
+    v = float(m[2]) + float(m[3] or 0) / 60 + float(m[4] or 0) / 3600
+    if v > limit:
+        return None
+    return -v if m[1] == "-" or m[5].upper() in ("S", "W") else v
+
+
+def _place_of(raw: dict[str, str]) -> dict | None:
+    lat, lon = _degrees(raw.get(_q("exif", "GPSLatitude"), ""), 90.0), _degrees(raw.get(_q("exif", "GPSLongitude"), ""), 180.0)
+    if lat is None or lon is None:
+        return None
+    out = {"gpsLat": lat, "gpsLon": lon}
+    alt, turn = _num(raw.get(_q("exif", "GPSAltitude"))), _num(raw.get(_q("exif", "GPSImgDirection")))
+    if alt is not None:
+        out["gpsAlt"] = -alt if raw.get(_q("exif", "GPSAltitudeRef"), "").strip() == "1" else alt
+    if turn is not None:
+        out["gpsDir"] = turn
+    return out
+
+
+def _place_attrs(record: dict) -> list[str]:
+    lat, lon = record.get("gpsLat"), record.get("gpsLon")
+    if lat is None or lon is None:
+        return ['fl:location="removed"'] if record.get("gpsRemoved") else []
+
+    def dm(v: float, plus: str, minus: str) -> str:
+        whole, millionths = divmod(round(abs(float(v)) * 60_000_000), 60_000_000)
+        return f"{whole},{millionths / 1_000_000:.6f}{plus if v >= 0 else minus}"
+    out = ['fl:location="set"', f'exif:GPSLatitude="{dm(lat, "N", "S")}"', f'exif:GPSLongitude="{dm(lon, "E", "W")}"']
+    if record.get("gpsAlt") is not None:
+        out += [f'exif:GPSAltitude="{round(abs(float(record["gpsAlt"])) * 100)}/100"', f'exif:GPSAltitudeRef="{0 if record["gpsAlt"] >= 0 else 1}"']
+    if record.get("gpsDir") is not None:
+        out.append(f'exif:GPSImgDirection="{round(float(record["gpsDir"]) * 100)}/100"')
+    return out
 
 
 def parse_xmp(text: str) -> dict:
@@ -250,10 +291,15 @@ def parse_xmp(text: str) -> dict:
         return out
     meta: dict[str, Any] = {}
     crs: dict[str, str] = {}
+    gps: dict[str, str] = {}
     for desc in root.iter(_q("rdf", "Description")):
         for k, v in desc.attrib.items():
             if k.startswith("{" + NS["crs"]):
                 crs[k.split("}")[1]] = v
+            elif k in _GPS:
+                gps[k] = v
+            elif k == _q("fl", "location") and v == "removed":
+                out["gps"] = None
             elif k == _q("xmp", "Rating"):
                 try:
                     out["rating"] = max(-1, min(5, int(float(v))))
@@ -277,6 +323,8 @@ def parse_xmp(text: str) -> dict:
                 meta[_BAG_R[tag]] = ", ".join(_bag(child))
             elif tag in _SIMPLE_R:
                 meta[_SIMPLE_R[tag]] = (child.text or "").strip()
+            elif tag in _GPS:
+                gps[tag] = (child.text or "").strip()
             elif tag == _q("xmpRights", "Marked"):
                 meta["copyrightStatus"] = "Copyrighted" if (child.text or "").strip().lower() == "true" else "Public Domain"
             elif tag == _q("Iptc4xmpCore", "CreatorContactInfo"):
@@ -311,6 +359,9 @@ def parse_xmp(text: str) -> dict:
                     crs[name] = ET.tostring(child, encoding="unicode")
                 else:
                     crs[name] = "|".join(_bag(child))
+    place = _place_of(gps)
+    if place:
+        out["gps"] = place
     if meta:
         out["meta"] = {k: v for k, v in meta.items() if v}
     if crs:
@@ -331,6 +382,14 @@ def read_xmp(path: Path) -> dict:
     return parse_xmp(text) if text else {}
 
 
+def placed(exif: dict, xmp: dict) -> dict:
+    if "gps" not in xmp:
+        return exif
+    place = xmp["gps"] or {}
+    here = place and all(abs(exif.get(k, 999.0) - place[k]) < 1e-4 for k in ("gpsLat", "gpsLon"))
+    return {**{k: v for k, v in exif.items() if here or k not in GPS_FIELDS}, **place}
+
+
 def _esc(s: str) -> str:
     return html.escape(str(s), quote=True)
 
@@ -349,6 +408,7 @@ def build_xmp(record: dict) -> str:
         attrs.append(f'xmpRights:Marked="{"True" if status == "copyrighted" else "False"}"')
     if record.get("captureTime"):
         attrs.append(f'photoshop:DateCreated="{_esc(record["captureTime"])}"')
+    attrs.extend(_place_attrs(record))
     if record.get("develop"):
         attrs.append(f'fl:develop="{_esc(record["develop"])}"')
         try:
@@ -420,9 +480,14 @@ def merge_xmp(new: str, old: str | None) -> str:
     if desc is None:
         return new
     about = _q("rdf", "about")
-    attrs = {k: v for d in old_root.iter(_q("rdf", "Description")) for k, v in d.attrib.items() if k != about and not _written(k)}
-    kids = [c for d in old_root.iter(_q("rdf", "Description")) for c in d if not _written(c.tag)]
-    if not attrs and not kids:
+    own_place = any(_q("fl", "location") in d.attrib for r in (old_root, new_root) for d in r.iter(_q("rdf", "Description")))
+    gone = own_place and _q("exif", "GPSLatitude") not in desc.attrib
+    if gone:
+        desc.set(_q("fl", "location"), "removed")
+    ours = lambda name: _written(name) or (own_place and name in _GPS)
+    attrs = {k: v for d in old_root.iter(_q("rdf", "Description")) for k, v in d.attrib.items() if k != about and not ours(k)}
+    kids = [c for d in old_root.iter(_q("rdf", "Description")) for c in d if not ours(c.tag)]
+    if not attrs and not kids and not gone:
         return new
     _register_prefixes(old)
     present = set(desc.attrib) | {c.tag for c in desc}
@@ -457,8 +522,8 @@ def probe(path: Path) -> dict:
     exif = read_exif(path) if info["kind"] != "video" else {}
     w, h = decode.dimensions(path)
     info.update(width=w, height=h)
-    info["exif"] = exif
     xmp = read_xmp(path)
+    info["exif"] = placed(exif, xmp)
     info["xmp"] = xmp
     capture = exif.get("captureTime") or xmp.get("captureTime")
     if not capture:
