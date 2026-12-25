@@ -2492,6 +2492,13 @@ On Windows a `.cmd` or `.bat` program went through `cmd.exe /c`, which reads per
 
 Exporting an original, or a DNG whose metadata cannot go into the file, wrote `<stem>.xmp` in the export folder even when a raw file of the same name there owns it. Such a file now takes its metadata in the file (or keeps what it has), and the other sidecar stays. Exporting photos into a new catalog copies a sidecar only beside the photo that owns it, so a JPEG copied without its raw no longer takes the raw's settings with it.
 
+### app/services/metadata.py · owns_sidecar, _sidecar_rank · app/services/xmpwrite.py · write · app/engine/cmd_library.py · save_metadata
+- refers-to: app/services/metadata.py :: _sidecar_rank, owns_sidecar, own_sidecar; app/services/xmpwrite.py :: write; app/engine/cmd_library.py :: save_metadata; frontend/src/modules/shared/actions.ts :: act, photo.saveMetadata
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+Only files that can hold XMP themselves (JPEG, TIFF, DNG) ever gave way to another file of the same name; a HEIC and the MOV of its Live Photo, or a raw and a PNG, both owned `IMG_7.xmp`, and the one saved last wiped the other's rating, title and develop settings. `_sidecar_rank` puts every kind in one order, so exactly one file of a name owns the sidecar: raw, then photos that cannot hold XMP, then video, then DNG, TIFF and JPEG, which have a place of their own. A JPEG still gives way to a video, as before: the video has nowhere else to go, and a sidecar it wrote earlier stays its own. The clip of a Live Photo can no longer save its metadata; `write` says so and suggests a rename. Save Metadata to Files goes on past a photo that cannot be saved and names it at the end, because one such clip in a selection had stopped the rest, and the window no longer says "Metadata saved" after an error.
+
 ### app/engine/agent_lookup.py at 1.1.0 · setup/agents.py · LOOKUP_HASHES
 - refers-to: app/engine/agent_lookup.py :: plain_name, batch_file, shim_target, cmd_safe, start_argv, CommandLineRefused; setup/agents.py :: LOOKUP_HASHES; tests/test_agent_start_windows.py
 - kind: fix

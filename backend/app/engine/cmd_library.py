@@ -679,15 +679,20 @@ def find_missing() -> dict:
 def save_metadata(ids: Any = None) -> dict:
     from app.services import xmpwrite
     pids = _ids(ids)
-    written, where = [], {}
+    written, where, failed = [], {}, []
     for pid in pids:
         try:
             w = xmpwrite.write(pid)
         except OSError as exc:
-            raise CommandError(f"Could not write the metadata of photo {pid}: {exc}")
+            failed.append(str(exc))
+            continue
         if w:
             written.append(pid)
             where[w] = where.get(w, 0) + 1
+    if failed and len(pids) == 1:
+        raise CommandError(f"Could not write the metadata of photo {pids[0]}: {failed[0]}")
+    if failed:
+        raise CommandError(f"Saved the metadata of {len(written)}; {len(failed)} could not be saved ({'; '.join(failed[:3])})")
     return {"ids": written, "into": where}
 
 

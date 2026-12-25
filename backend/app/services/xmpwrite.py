@@ -44,6 +44,8 @@ def write(pid: int) -> str:
             if not owned:
                 raise OSError(f"{path.name} could not take its metadata in the file ({exc}), and {metadata.sidecar_path(path).name} belongs to another photo with the same name") from exc
             where = ""
+    if not owned and not xmpembed.supports(path):
+        raise OSError(f"{metadata.sidecar_path(path).name} belongs to another photo with the same name as {path.name}; rename one of the two to save it")
     if not where and not owned:
         raise OSError(f"{metadata.sidecar_path(path).name} belongs to another photo with the same name as {path.name}; turn on writing metadata into files to save it")
     if not where:

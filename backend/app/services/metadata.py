@@ -183,14 +183,20 @@ def sidecar_path(path: Path) -> Path:
     return path.with_suffix(".xmp")
 
 
-def owns_sidecar(path: Path) -> bool:
+def _sidecar_rank(path: Path) -> tuple[int, str]:
     from app.services import decode, xmpembed
-    if not xmpembed.supports(path):
-        return True
-    for ext in sorted(decode.SUPPORTED - xmpembed.JPEG_EXT - xmpembed.TIFF_EXT):
-        for cand in (path.with_suffix(ext), path.with_suffix(ext.upper())):
-            if cand.is_file():
-                return False
+    kind = decode.kind_of(path)
+    group = {"raw": 3, "tiff": 4}.get(kind, 5) if xmpembed.supports(path) else {"raw": 0, "video": 2}.get(kind, 1)
+    return group, path.suffix.lower()
+
+
+def owns_sidecar(path: Path) -> bool:
+    from app.services import decode
+    mine = _sidecar_rank(path)
+    for ext in decode.SUPPORTED:
+        rival = path.with_suffix(ext)
+        if _sidecar_rank(rival) < mine and (rival.is_file() or path.with_suffix(ext.upper()).is_file()):
+            return False
     return True
 
 
