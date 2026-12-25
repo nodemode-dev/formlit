@@ -882,7 +882,7 @@ A preset applied at an amount scales every number toward its default. Grading hu
 - kind: explainer
 - logged: v0.1.0 · 2026-10-07
 
-Three cached layers per slot: geometry (sampled image, spots, red eye), linear (white balance, noise reduction, defringe, lens blur) and masks. Each key includes everything its layer reads, so a slider in the finish stage never re-samples. Mask evaluation re-runs when masks change or when a luminance range depends on exposure.
+Three cached layers per slot: geometry (sampled image, spots, red eye), linear (white balance, noise reduction, defringe, lens blur) and masks. Each key includes everything its layer reads, so a slider in the finish stage never re-samples. Mask evaluation re-runs when masks change or when a luminance, colour or edge range depends on exposure.
 
 ### app/develop/render.py · apply_curves placement
 - refers-to: app/develop/render.py :: render, render_region
@@ -904,6 +904,17 @@ A DCP is applied right after white balance, in linear ProPhoto, which is where C
 - logged: v0.3.0 · 2026-10-07
 
 The linear stage is cached in two steps. `st.base` holds white balance, a DCP's matrices and hue/saturation map (`dcp.apply_camera`), noise reduction, defringe and lens blur, keyed without Exposure. `st.lin` adds the look step (`dcp.apply_look`): a DCP's look table or an imported Adobe look table with its Amount, keyed by the look and, only when the table depends on value, by Exposure. Dragging Exposure with such a table re-runs only the look step and the planes (0.64 s at 1600 px instead of 2.7 s). Without a look `st.lin` is `st.base`, so nothing is copied. Planes and masks key on the look key, since they read `st.lin`. The look now runs after noise reduction, defringe and lens blur rather than before them; all three are close to colour-neutral, and Camera Raw also denoises before its look.
+
+### app/develop/render.py · Whole, what a 1:1 tile needs from the rest of the photo
+- refers-to: app/develop/render.py :: Whole, stage_render, render_region; app/develop/masks.py :: _Ctx.whole_edges, edge_strength, edge_reach, EDGE_LONG, EDGE_SOBEL; app/develop/retouch.py :: _outside, apply_spots; app/develop/geometry.py :: Frame.part; app/develop/layers.py :: alpha, composite
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+`render_region` renders its rectangle as a photo of its own, which is right for everything that is local. Two things are not.
+
+Edge Range measures the blur from the picture's long side and calls the 99th percentile of the slopes "a full edge". A tile has its own long side and its own percentile, so sky and foliage got different thresholds. A tile now takes the photo's long side, and the percentile from the whole photo at 2000 px (kept in its own stage slot, so panning does not repeat it). Slope at another size: it falls with the blur, with 0.75 px for the Sobel kernel on top (`EDGE_SOBEL`), within 2 to 4 percent from 1000 to 4000 px on a photograph. The fit view and the export measure themselves as before, so saved edits look the same. The tile's margin grows by the reach of the two blurs. An Edge or Color Range also stayed where it was when Exposure moved, until something else changed: only a luminance range put exposure into the mask key.
+
+A heal or clone spot reads its source from the tile, and a source outside it was mirrored back in from the edge. `_outside` samples just that patch from the photo on the same pixel grid, with the earlier spots applied to it, so a chain of spots matches as well. Growing the tile to reach the source would render most of the photo. A source outside the crop is still mirrored at the edge of the crop, in every view and in the export, as before.
 
 ---
 

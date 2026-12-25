@@ -1,3 +1,4 @@
+import copy
 import math
 import numbers
 
@@ -485,6 +486,18 @@ class Frame:
         if long is None or max(nw, nh) <= long:
             return max(1, round(nw)), max(1, round(nh))
         return self.fit(long, long)
+
+    def part(self, box: tuple[int, int, int, int], w: float, h: float) -> "Frame":
+        x0, y0, x1, y1 = box
+        if self.flip_h:
+            x0, x1 = w - x1, w - x0
+        if self.flip_v:
+            y0, y1 = h - y1, h - y0
+        left, top, right, bottom = self.rect
+        sx, sy = (right - left) / w, (bottom - top) / h
+        out = copy.copy(self)
+        out.rect = [left + sx * x0, top + sy * y0, left + sx * x1, top + sy * y1]
+        return out
 
     def px_per_long(self, out_w: float) -> float:
         return float(out_w) / max(self.native_size()[0], 1e-9) * max(self.ow, self.oh)
