@@ -49,7 +49,7 @@ def _names(root: Path) -> dict[str, str]:
 
 
 def _settings_file(root: Path, photo: Path) -> Path:
-    return root / ".formlit" / "settings" / (str(photo.relative_to(root)) + ".json")
+    return root / ".formlit" / "settings" / (str(photo.relative_to(root.resolve())) + ".json")
 
 
 def _session_rows(root: Path) -> list:

@@ -1928,6 +1928,13 @@ With Add to Catalog and Stack, the job stacked `zip(res["imported"], pids)`: imp
 
 `_session_rows` built its folder pattern by hand as `<root>/%`. Folder paths are stored with backslashes on Windows, so no photo matched there: session.save wrote no `.formlit/settings/*.json` and session.open restored nothing. The pattern was also unescaped, so a session `Shoot_1` also took the photos of `ShootX1` on every system. It now uses `query.like_under` with `ESCAPE '^'`, as the folder commands do. Checked in a scratch venv: with the Windows separator the pattern matches `C:\S\Shoot_1\Capture` and not `C:\S\ShootX1\Capture`; on Linux, through the booted app, a session root `Shoot_1` returns only its own Capture folder with a `ShootX1` beside it. Not run on Windows.
 
+### app/engine/cmd_sessions.py · _settings_file
+- refers-to: app/engine/cmd_sessions.py :: _settings_file, save, _restore, _move
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+The catalog stores resolved folders, and `_session_rows` resolves the session's folder to match them, but `_settings_file` measured the photo's path against the folder as it was typed. For a session reached through a link (a linked Work folder, `/tmp` on a Mac, a mapped drive on Windows) that raised ValueError for every photo, which `save` and `_restore` pass over: nothing was written and nothing came back. Both sides are resolved now; the settings still go to the folder as the person named it.
+
 ### setup/agents.py · install_codex
 - refers-to: setup/agents.py :: install_codex (the `[mcp_servers.formlit]` block)
 - kind: fix
