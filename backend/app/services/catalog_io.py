@@ -65,6 +65,31 @@ def _copy_tree(src: Path, dst: Path, keep: bool = False) -> None:
         shutil.copytree(src, dst, dirs_exist_ok=True, copy_function=_copy_missing if keep else shutil.copy2)
 
 
+def _own_fills(settings: str | None, homes: tuple, nid: int, src: Path, dst: Path) -> str | None:
+    dev = records.loads(settings, None) if settings and '"patch"' in settings else None
+    spots = [s for s in dev.get("spots") or [] if isinstance(s, dict)] if isinstance(dev, dict) else []
+    if not spots:
+        return settings
+
+    def own(key):
+        if not isinstance(key, str) or not key or Path(key).is_absolute() or ".." in Path(key).parts:
+            return key
+        name = Path(key).name
+        for old in (key, *(f"{home}/{name}" for home in homes)):
+            if (src / f"{old}.npy").is_file() and (src / f"{old}.json").is_file():
+                (dst / str(nid)).mkdir(parents=True, exist_ok=True)
+                for ext in (".npy", ".json"):
+                    _copy_missing(str(src / f"{old}{ext}"), str(dst / str(nid) / f"{name}{ext}"))
+                return f"{nid}/{name}"
+        return key
+    for s in spots:
+        if "patch" in s:
+            s["patch"] = own(s["patch"])
+        if isinstance(s.get("variants"), list):
+            s["variants"] = [own(k) for k in s["variants"]]
+    return json.dumps(dev, separators=(",", ":"))
+
+
 def _preview_files(base: Path, pid: int) -> list[Path]:
     d = base / "Previews" / f"{pid // 1000:04d}"
     return sorted(d.glob(f"{pid}-*")) if d.is_dir() else []
@@ -109,6 +134,7 @@ def export_catalog(ids: list[int], folder: str, name: str, negatives: bool = Fal
     folders: dict[str, int] = {}
     neg_dirs: dict[str, Path] = {}
     photo_map: dict[int, int] = {}
+    homes: dict[int, tuple] = {}
     stack_map: dict[int, int] = {}
 
     def folder_for(path: str) -> int:
@@ -148,6 +174,8 @@ def export_catalog(ids: list[int], folder: str, name: str, negatives: bool = Fal
             nid = int(dst.execute(f"INSERT INTO photos({cols}) VALUES({', '.join('?' * len(data))})", tuple(data.values())).lastrowid)
             photo_map[pid] = nid
             _copy_tree(src_base / "Masks" / str(pid), base / "Masks" / str(nid))
+            homes[pid] = (pid, row["master_id"])
+            dst.execute("UPDATE photos SET develop=? WHERE id=?", (_own_fills(row["develop"], homes[pid], nid, src_base / "Masks", base / "Masks"), nid))
             for f in _preview_files(src_base, pid):
                 keep = f.name.endswith(("-src.npy", "-src.json")) if smart else False
                 keep = keep or (previews and f.suffix == ".jpg")
@@ -169,7 +197,8 @@ def export_catalog(ids: list[int], folder: str, name: str, negatives: bool = Fal
                 dst.execute("INSERT OR IGNORE INTO photo_keywords(photo_id, keyword_id) VALUES(?, ?)", (nid, kw_map[int(kid)]))
             for table in ("history", "snapshots"):
                 for r in src.execute(f"SELECT name, settings, time FROM {table} WHERE photo_id=?", (pid,)).fetchall():
-                    dst.execute(f"INSERT INTO {table}(photo_id, name, settings, time) VALUES(?, ?, ?, ?)", (nid, *tuple(r)))
+                    dst.execute(f"INSERT INTO {table}(photo_id, name, settings, time) VALUES(?, ?, ?, ?)",
+                                (nid, r["name"], _own_fills(r["settings"], homes[pid], nid, src_base / "Masks", base / "Masks"), r["time"]))
         people: dict[int, int] = {}
         for pid, nid in photo_map.items():
             for f in src.execute("SELECT x, y, w, h, score, embedding, person_id, confirmed FROM faces WHERE photo_id=?", (pid,)).fetchall():
@@ -243,6 +272,7 @@ def import_catalog(path: str, mode: str = "add", destination: str = "", replace:
     copied: list[tuple[int, int]] = []
     renewed: list[tuple[int, int]] = []
     new_place: dict[int, tuple[Path, str]] = {}
+    homes: dict[int, tuple] = {}
     landed: dict[Path, Path] = {}
     taken: set[Path] = set()
     used: set[int] = set()
@@ -264,6 +294,7 @@ def import_catalog(path: str, mode: str = "add", destination: str = "", replace:
             elif mode == "copy":
                 fpath, name = new_place[int(row["master_id"])]
             new_place[int(row["id"])] = (fpath, name)
+            homes[int(row["id"])] = (row["id"], row["master_id"])
             if master is None:
                 found = cur.db.execute("SELECT p.id FROM photos p JOIN folders f ON f.id=p.folder_id WHERE f.path=? AND p.file_name=? AND p.master_id IS NULL ORDER BY p.id",
                                        (str(fpath.resolve()), name)).fetchall()
@@ -276,6 +307,8 @@ def import_catalog(path: str, mode: str = "add", destination: str = "", replace:
                 if replace:
                     rev = int(cur.db.execute("SELECT develop_rev FROM photos WHERE id=?", (nid,)).fetchone()[0])
                     fields = _decoded("photos", {k: row[k] for k in ("develop", "meta", "rating", "flag", "label", "capture_time", "gps_lat", "gps_lon", "edited") if k in photo_cols})
+                    if "develop" in fields:
+                        fields["develop"] = _own_fills(row["develop"], homes[int(row["id"])], nid, src_base / "Masks", config.masks_dir())
                     ch.update("photos", nid, develop_rev=rev + 1, **fields)
                     updated.append(nid)
                     renewed.append((int(row["id"]), nid))
@@ -292,6 +325,9 @@ def import_catalog(path: str, mode: str = "add", destination: str = "", replace:
                 data["stack_id"] = stacks[sid]
             data["import_time"] = now_iso()
             nid = ch.insert("photos", **data)
+            fills = _own_fills(row["develop"], homes[int(row["id"])], nid, src_base / "Masks", config.masks_dir())
+            if fills != row["develop"]:
+                ch.update("photos", nid, develop=fills)
             photo_map[int(row["id"])] = nid
             used.add(nid)
             added.append(nid)
@@ -312,7 +348,7 @@ def import_catalog(path: str, mode: str = "add", destination: str = "", replace:
             if nid in added:
                 for table in ("history", "snapshots"):
                     for r in src.execute(f"SELECT name, settings, time FROM {table} WHERE photo_id=?", (old,)).fetchall():
-                        ch.insert(table, photo_id=nid, name=r["name"], settings=r["settings"], time=r["time"])
+                        ch.insert(table, photo_id=nid, name=r["name"], settings=_own_fills(r["settings"], homes[old], nid, src_base / "Masks", config.masks_dir()), time=r["time"])
 
         def collection(cid: int) -> int:
             if cid not in col_map:

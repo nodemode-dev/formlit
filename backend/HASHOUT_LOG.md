@@ -1998,6 +1998,13 @@ Copy mode puts every source folder with the same last name (`100CANON` on two ca
 
 Only masters were matched against the open catalog, so every further import of the same catalog added all its virtual copies again. A copy is now found under its master by name. The name alone is not enough: "Copy 1" is what every catalog calls its first copy, and Replace would write the other person's settings over a copy made here. So the catalog's meta keeps `importedCopies`, the ids of the copies an import brought with their import time (an id can be used again after a delete, the time then differs), and only those take the other catalog's changes. A copy without that mark counts as the same when its settings, metadata and marks are equal, which also covers copies brought in by an earlier version. Where two copies have one name, the one with equal settings comes first, then the one at the same place in the stack. A photo that takes new settings also gets the mask bitmaps it lacks; the ones it has are never replaced.
 
+### app/services/catalog_io.py · _own_fills
+- refers-to: app/services/catalog_io.py :: _own_fills, export_catalog, import_catalog (homes); app/develop/retouch.py :: _patch
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+A fill made by Remove is named in the settings with the number of the photo it was made for (`12/remove-...`), unlike a mask bitmap, which is looked up under the photo that uses it. Export as Catalog and Import from Another Catalog gave the photo a new number and copied the files there, but the settings, history steps and snapshots kept the old one, so the removed object came back. `_own_fills` gives each photo the fills its settings name in its own folder and writes the new number; a virtual copy gets files of its own, so nothing hangs on its master coming along. `homes` finds the fills of a catalog an earlier version exported, where the files lie under the new number and the settings still say the old one.
+
 ### app/services/importer.py · import_files start_seq; tether.py · Session._arrived; watch.py · _tick
 - refers-to: app/services/importer.py :: import_files (start_seq); app/services/tether.py :: Session._arrived; app/services/watch.py :: _seq, _tick
 - kind: fix
