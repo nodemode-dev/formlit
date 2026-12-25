@@ -837,6 +837,13 @@ The owner's approved rename table: Lightroom's "Smart Previews" are formlit's In
 
 A user preset id is `user:` plus a path under the Develop presets folder. `preset.delete` and `preset.update` joined that path without checking it, so `user:/any/file` or `user:../../x` deleted or overwrote any file the engine could reach, including over MCP. `user_file` resolves the id, requires a `.flpreset` inside the presets folder that exists, and answers 404 otherwise. Export presets are deleted only when their id is one `list_presets` returns.
 
+### app/engine/presets.py · create, _save, _add · app/output/export.py · save_preset
+- refers-to: app/engine/presets.py :: create, _user_presets, _save, _add, import_presets; app/output/export.py :: save_preset; frontend src/modules/develop/left.ts :: develop.newPreset
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+A preset's file is named by its slug, which keeps only a to z and 0 to 9. "Warm Look" and "Warm-Look" shared a file, and every name in Japanese, Chinese, Cyrillic, Greek or Arabic became `preset.flpreset`, so each new preset replaced the one before without a word. The file now takes a free name (`-1`, `-2`); the name people see is in the file, and ids of saved presets do not change. The same name in the same group is refused with the way to replace it, and the dialog comes back with what was typed. An import cannot ask: a preset already there with the same settings is left alone, one with other settings comes in as "Name 2". `.flpreset` files go the same way instead of being copied over a file of the same name. Export presets had the smaller form of it (`Web 1/2` and `Web 1:2`); saving one under its own name still updates it, which is the only way to.
+
 ### app/engine/presets.py · merge_masks, adaptive built-ins
 - refers-to: app/engine/presets.py :: merge_masks
 - kind: explainer

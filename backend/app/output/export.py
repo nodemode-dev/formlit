@@ -93,7 +93,11 @@ def scrub(settings: dict) -> dict:
 
 
 def save_preset(name: str, settings: dict) -> dict:
-    stem = rename.safe(name).replace(" ", "-").lower()
+    base = stem = rename.safe(name).replace(" ", "-").lower()
+    held = {p["id"][5:]: p["name"] for p in list_presets() if not p["builtin"]}
+    n = 1
+    while held.get(stem, name) != name:
+        stem, n = f"{base}-{n}", n + 1
     (presets_dir() / f"{stem}.json").write_text(json.dumps({"name": name, "settings": scrub(settings)}, indent=1))
     return {"id": f"user.{stem}", "name": name}
 
