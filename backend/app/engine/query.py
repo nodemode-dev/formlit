@@ -310,7 +310,7 @@ def _described(text: str) -> list[tuple[int, float]]:
 
 
 def like_under(path: str, sep: str = os.sep) -> str:
-    return re.sub(r"([\^%_])", r"^\1", str(path)) + sep + "%"
+    return re.sub(r"([\^%_])", r"^\1", str(path).rstrip("/\\" if sep == "\\" else "/")) + sep + "%"
 
 
 def _folder_ids(cat: Catalog, fid: int, recursive: bool) -> list[int]:

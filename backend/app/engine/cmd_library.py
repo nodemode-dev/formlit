@@ -1277,8 +1277,8 @@ def folder_remove(id: int) -> dict:
 def _repath(ch, fid: int, old: Path, new: Path) -> None:
     c = cat()
     for f in c.db.execute("SELECT id, path FROM folders WHERE path=? OR path LIKE ? ESCAPE '^'", (str(old), query.like_under(str(old)))).fetchall():
-        p = str(new) + f["path"][len(str(old)):]
-        ch.update("folders", int(f["id"]), path=p, name=Path(p).name)
+        p = str(new / f["path"][len(str(old)):].lstrip(os.sep))
+        ch.update("folders", int(f["id"]), path=p, name=Path(p).name or p)
     up = c.row("SELECT id FROM folders WHERE path=?", (str(new.parent),))
     ch.update("folders", int(fid), parent_id=int(up["id"]) if up else None)
 

@@ -712,6 +712,13 @@ The editor offered Image, a value `decode.kind_of` never stores, so such a colle
 
 SQLite takes at most 32766 parameters in a statement, so Previous Import after a larger import, and every command given a selection that large, ended in "too many SQL variables". A list of photos goes in as one JSON text read by `json_each`, as the describe rule already did. New queries over a person's photos should do the same, or work in chunks.
 
+### app/engine/query.py · like_under, a drive's top folder · app/engine/cmd_library.py · _repath
+- refers-to: app/engine/query.py :: like_under; app/engine/cmd_library.py :: _repath
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+`E:\` and `\\nas\photos\` end in a separator, so `like_under` asked for `E:\\%` and Synchronize, Remove Folder and Update Folder Location passed over every subfolder. The end is stripped before the pattern is made; the exact match beside it still gets the path as stored. Now that the subfolders are found, `_repath` joins the rest of each path with the new folder instead of gluing the two texts together, which would have made `F:\PhotosDCIM` out of `E:\DCIM` (and `F:\\DCIM` when the new place is itself a drive's top folder). Tried with `PureWindowsPath` on Linux, not run on Windows.
+
 ### app/engine/cmd_library.py · collection rules and parents, photo.readMetadata
 - refers-to: app/engine/cmd_library.py :: collection_create, collection_update, _collection_descendants; query.py :: validate_rules, compile_rules, RULE_OPS
 - kind: rationale
