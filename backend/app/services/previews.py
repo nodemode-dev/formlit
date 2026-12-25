@@ -97,6 +97,7 @@ def make_embedded(pid: int, path: Path) -> Path | None:
 
 
 def source(pid: int, long: int | None = PREVIEW, full: bool = False) -> tuple[np.ndarray, dict]:
+    whole = full
     cat = catalog_mod.get()
     path = cat.photo_path(pid)
     if path is None:
@@ -152,6 +153,8 @@ def source(pid: int, long: int | None = PREVIEW, full: bool = False) -> tuple[np
         limit = SOURCE_CACHE_ENTRIES
         while len(_sources) > limit:
             _sources.popitem(last=False)
+    if whole and not full and max(img.shape[:2]) < max(int(info.get("fullWidth") or 0), int(info.get("fullHeight") or 0)):
+        return img, {**info, "fromPreview": True}
     return img, info
 
 

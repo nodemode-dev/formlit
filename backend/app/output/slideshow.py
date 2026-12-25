@@ -223,7 +223,7 @@ class Slide:
                 self.clip = Clip(clip, round(img["w"] * ppi), round(img["h"] * ppi), fps, int(cell["photo"]))
                 self.img = self.clip.last
             else:
-                size = {"resize": True, "mode": "wh", "w": round(img["w"] * ppi * z), "h": round(img["h"] * ppi * z), "noEnlarge": False}
+                size = {"resize": True, "mode": "wh", "w": round(img["w"] * ppi * z), "h": round(img["h"] * ppi * z), "noEnlarge": False, "soft": True}
                 arr = export.render_photo(int(cell["photo"]), size, "srgb")
                 arr = export.sharpen(arr, {"on": True, "for": "screen", "amount": "low"}, 96)
                 self.img = arr

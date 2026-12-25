@@ -1170,6 +1170,13 @@ A video is copied stream by stream with only picture and sound, because a GoPro 
 
 Private locations look at the coordinates in the file as well as the ones in the catalog: a pin moved or cleared in the Map module leaves the camera's in the original. Include (None, Copyright Only and so on) still says what goes into the sidecar of an Original, as before, not what is taken out of the file.
 
+### app/output/export.py · render_photo with the original offline
+- refers-to: app/services/previews.py :: source (fromPreview); app/output/export.py :: render_photo, export_one (dng branch); app/output/pages.py :: cell_image; app/output/slideshow.py :: Slide; app/output/web.py :: write_site; app/output/proof.py :: write
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+With the drive unplugged `previews.source(full=True)` answers with the 2560 px Intelligent Preview and the original's full size beside it, and `render_photo` enlarged the one to the other: a file with the right pixel count and a preview's detail, reported as done. The answer now carries `fromPreview` (on the copy that is returned, not in the cache, or the mark would outlive the drive's return). An export larger than the preview, Edit In and DNG are refused with what does work; a size that fits is exported as before. Pages, slideshows and galleries pass `soft`: one unplugged photo should not stop a book, so there the picture is limited to the preview, or drawn into its cell as before. The sums for photos whose original is there are unchanged.
+
 ### app/engine/cmd_output.py · export_run, web_export after Cancel
 - refers-to: app/engine/cmd_output.py :: export_run, web_export; app/output/web.py :: _sftp_send, send_files, upload; app/output/publish.py :: run; frontend/src/modules/output/web.ts :: exportSite
 - kind: fix

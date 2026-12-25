@@ -120,7 +120,7 @@ def write(ids: list[int], folder: Path, title: str, note: str = "", size: int = 
             continue
         n = len(photos) + 1
         for kind, long in (("thumb", 480), ("large", int(size))):
-            out = export.render_photo(pid, {"resize": True, "mode": "long", "value": long}, "srgb")
+            out = export.render_photo(pid, {"resize": True, "mode": "long", "value": long, "soft": True}, "srgb")
             (folder / "images" / kind / f"{n:04d}.jpg").write_bytes(encode.encode(out, "jpeg", "srgb", 84, 8, 72, {}))
         photos.append({"key": key_of(pid, r["content_hash"] or ""), "label": html.escape(Path(r["file_name"]).stem if names else f"{n:03d}"),
                        "thumb": f"images/thumb/{n:04d}.jpg", "large": f"images/large/{n:04d}.jpg"})

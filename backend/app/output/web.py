@@ -122,7 +122,7 @@ def write_site(ids: list[int], settings: dict, folder: Path, progress: Callable[
         rec = detail(cat, it["id"]) or {}
         meta = encode.filtered(rec, s.get("metadata", "copyright"), True, True)
         for kind, size in (("thumb", int(s["thumbSize"])), ("large", int(s["largeSize"]))):
-            out = export.render_photo(it["id"], {"resize": True, "mode": "long", "value": size}, "srgb")
+            out = export.render_photo(it["id"], {"resize": True, "mode": "long", "value": size, "soft": True}, "srgb")
             if s.get("sharpen"):
                 out = export.sharpen(out, {"on": True, "for": "screen", "amount": "standard"}, 96)
             if kind == "large":

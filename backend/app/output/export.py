@@ -151,6 +151,10 @@ def render_photo(pid: int, size: dict, space: str, dev: dict | None = None) -> n
     if max(tw, th) <= max(nw, nh) * 1.001:
         return render_mod.render(pimg, pinfo, dev, size=(tw, th), space=space, photo_id=pid)
     img, info = previews.source(pid, None, full=True)
+    if info.get("fromPreview") and not size.get("soft"):
+        raise ValueError(f"The original of {cat.scalar('SELECT file_name FROM photos WHERE id=?', (pid,))} is offline. Connect its drive, or export it at {int(max(nw, nh))} px or less from its Intelligent Preview")
+    if info.get("fromPreview") and size.get("noEnlarge", True):
+        tw, th = max(1, round(nw)), max(1, round(nh))
     return render_mod.render(img, info, dev, size=(tw, th), space=space, photo_id=pid, src_long=max(img.shape[:2]))
 
 
@@ -469,6 +473,8 @@ def export_one(pid: int, s: dict, seq: int, kw_filter: dict | None) -> Path | No
                     done = False
         if not done:
             img, info = previews.source(pid, None, full=True)
+            if info.get("fromPreview"):
+                raise FileNotFoundError(f"The original is missing: {src}")
             make = meta_rec.get("make") or (rec.get("exif") or {}).get("make") or ""
             dng.write_linear_dng(dest, img, info, make, rec.get("camera") or "", rec.get("captureTime"))
         full = dict(meta_rec, develop=json.dumps(rec.get("develop") or {}, separators=(",", ":")), aspect=(rec.get("w") or 3) / max(1, rec.get("h") or 2))
