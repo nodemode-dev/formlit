@@ -1,5 +1,6 @@
 import json
 import sqlite3
+import sys
 import threading
 import time
 from contextlib import contextmanager
@@ -226,6 +227,7 @@ class Catalog:
             if col not in have:
                 self.db.execute(f"ALTER TABLE photos ADD COLUMN {col} {decl}")
         self.revision = 0
+        self.undo_depth = UNDO_DEPTH
         self.undo_stack: list[Change] = []
         self.redo_stack: list[Change] = []
         if self.get_meta("schema") is None:
@@ -259,7 +261,7 @@ class Catalog:
             self.revision += 1
             if undoable:
                 self.undo_stack.append(ch)
-                del self.undo_stack[:-UNDO_DEPTH]
+                del self.undo_stack[:-self.undo_depth]
                 self.redo_stack.clear()
         self._announce(ch, label)
 
@@ -270,8 +272,18 @@ class Catalog:
             entry = Change(self, label, True)
             entry.ops = list(ops)
             self.undo_stack.append(entry)
-            del self.undo_stack[:-UNDO_DEPTH]
+            del self.undo_stack[:-self.undo_depth]
             self.redo_stack.clear()
+
+    @contextmanager
+    def untrimmed(self) -> Iterator[None]:
+        self.undo_depth = sys.maxsize
+        try:
+            yield
+        finally:
+            with self.lock:
+                self.undo_depth = UNDO_DEPTH
+                del self.undo_stack[:-UNDO_DEPTH]
 
     def _announce(self, ch: Change, label: str) -> None:
         if ch.added:

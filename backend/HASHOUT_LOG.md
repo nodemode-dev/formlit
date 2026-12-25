@@ -633,6 +633,13 @@ Undo used to restore only the catalog: undoing Rename Photos or Rename Folder le
 
 The check of every move looked only at the disk as it was before the first one, so renumbering `Shoot-2, -3, -4` to `Shoot-1, -2, -3` could never be undone: each name is free only once the move before it has run, and the entry then blocked everything under it on the stack. The check now walks the moves in replay order and knows which names the earlier ones leave (`left`) and make (`made`). `folded` with `samefile` is for disks that do not tell `Shoot-3.JPG` from `Shoot-3.jpg` (Rename Photos lowers the extension): there the target exists, but as the file an earlier move takes away. A clash from outside still refuses with nothing applied. When a rename fails half way (a file held open on Windows), the moves already made are put back with the rolled-back rows.
 
+### app/engine/catalog.py · Catalog.untrimmed · app/engine/cmd_extensions.py · apply
+- refers-to: app/engine/catalog.py :: Catalog.untrimmed, undo_depth, change, push_undo; app/engine/cmd_extensions.py :: apply
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+`extensions.apply` finds its own entries by the length of the undo stack before the first op. With 300 entries on the stack each new one pushed the oldest out, the length stayed 300, and so a failed change was not taken back and a successful one had no step of its own. The stack is not trimmed while the ops run and goes back to `UNDO_DEPTH` afterwards, which also covers a change of more than 300 ops.
+
 ### app/engine/catalog.py · claim, release, working, switching · app/engine/tasks.py · APART
 - refers-to: app/engine/catalog.py :: claim, release, working, switching; app/engine/tasks.py :: APART, start; app/engine/cmd_library.py :: _switch_catalog, _become_catalog; app/services/importer.py :: import_files; app/services/watch.py :: _loop; app/services/xmpwrite.py :: flush
 - kind: fix
