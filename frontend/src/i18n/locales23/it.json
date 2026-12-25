@@ -1,0 +1,6 @@
+{
+"0": "Il preset {0} è già in {1}. Per sostituirlo, usa Aggiorna con le impostazioni correnti nel suo menu oppure dai un altro nome a quello nuovo.",
+"1": "Impossibile aprire il catalogo {0} ({1}). formlit ha aperto invece il proprio catalogo.",
+"2": "Impossibile aprire il catalogo {0} ({1}). È stato lasciato com’è e formlit ha aperto invece {2}.",
+"3": "il file è danneggiato"
+}

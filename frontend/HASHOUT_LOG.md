@@ -581,6 +581,13 @@ The engine now refuses a name that the group already has. The dialog has closed 
 
 File Type offered Image, a value no photo has. The list now holds the kinds the engine stores, and Image stays as the word for all of them but raw and video, which the engine works out, so collections saved with it start to work and still show their rule. Format names are the same in every language and have no entry in the tables.
 
+### src/i18n/keys23.json, locales23, index.ts · presets and catalogs that cannot be opened
+- refers-to: src/i18n/keys23.json; src/i18n/locales23/*.json; src/i18n/index.ts :: loaders23, initLanguage; setup/i18n_review.py :: PLAIN
+- kind: feat
+- logged: v0.64.2 · 2026-12-25
+
+Four strings in all 25 languages: the preset that is already there, the two notices about a catalog that did not open at the start, and the reason inside them, which is translated by itself. The menu command in the first one is the word each language already uses for it.
+
 ---
 
 ## src/modules/output/book.ts {#output-book}

@@ -1,0 +1,6 @@
+{
+"0": "A predefinição {0} já está em {1}. Para substituí-la, use Atualizar com as configurações atuais no menu dela ou dê outro nome à nova.",
+"1": "Não foi possível abrir o catálogo {0} ({1}). O formlit abriu o próprio catálogo em vez dele.",
+"2": "Não foi possível abrir o catálogo {0} ({1}). Ele foi deixado como está, e o formlit abriu {2} em vez dele.",
+"3": "o arquivo está danificado"
+}

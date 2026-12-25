@@ -1,0 +1,6 @@
+{
+"0": "Ustawienie predefiniowane {0} jest już w grupie {1}. Aby je zastąpić, użyj polecenia Aktualizuj bieżącymi ustawieniami w jego menu albo nadaj nowemu inną nazwę.",
+"1": "Nie udało się otworzyć katalogu {0} ({1}). Zamiast niego formlit otworzył własny katalog.",
+"2": "Nie udało się otworzyć katalogu {0} ({1}). Pozostał bez zmian, a formlit otworzył zamiast niego {2}.",
+"3": "plik jest uszkodzony"
+}

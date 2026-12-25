@@ -1,0 +1,6 @@
+{
+"0": "Die Voreinstellung {0} ist bereits in {1}. Um sie zu ersetzen, verwenden Sie in ihrem Menü Mit aktuellen Einstellungen aktualisieren, oder geben Sie der neuen einen anderen Namen.",
+"1": "Der Katalog {0} konnte nicht geöffnet werden ({1}). formlit hat stattdessen den eigenen Katalog geöffnet.",
+"2": "Der Katalog {0} konnte nicht geöffnet werden ({1}). Er wurde unverändert gelassen, und formlit hat stattdessen {2} geöffnet.",
+"3": "die Datei ist beschädigt"
+}

@@ -1,0 +1,6 @@
+{
+"0": "Le préréglage {0} est déjà dans {1}. Pour le remplacer, utilisez Mettre à jour avec les réglages actuels dans son menu, ou donnez un autre nom au nouveau.",
+"1": "Impossible d’ouvrir le catalogue {0} ({1}). formlit a ouvert son propre catalogue à la place.",
+"2": "Impossible d’ouvrir le catalogue {0} ({1}). Il a été laissé tel quel et formlit a ouvert {2} à la place.",
+"3": "le fichier est endommagé"
+}
