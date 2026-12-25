@@ -705,6 +705,13 @@ Dates are text, so `2026-05-31T10:00:00` sorts after `2026-05-31`, and "is befor
 
 The editor offered Image, a value `decode.kind_of` never stores, so such a collection stayed empty and "is not Image" held everything. Collections saved with it exist, so `image` keeps a meaning instead of being dropped: every kind that is not raw, video or other. The editor also lists the stored kinds one by one; a new kind in `kind_of` needs a line there.
 
+### app/engine/query.py and callers · photo ids as one JSON parameter
+- refers-to: app/engine/query.py :: source_clause (previousImport, ids); app/engine/cmd_library.py :: stack_auto, folder_sync, photo_move; app/engine/cmd_output.py :: _aspects, gps_lookup, gps_tracklog; app/output/slideshow.py :: clips; app/services/xmpwrite.py :: check
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+SQLite takes at most 32766 parameters in a statement, so Previous Import after a larger import, and every command given a selection that large, ended in "too many SQL variables". A list of photos goes in as one JSON text read by `json_each`, as the describe rule already did. New queries over a person's photos should do the same, or work in chunks.
+
 ### app/engine/cmd_library.py · collection rules and parents, photo.readMetadata
 - refers-to: app/engine/cmd_library.py :: collection_create, collection_update, _collection_descendants; query.py :: validate_rules, compile_rules, RULE_OPS
 - kind: rationale

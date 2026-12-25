@@ -874,7 +874,7 @@ def stack_auto(seconds: float = 30.0, ids: Any = None) -> dict:
         rows = c.rows("SELECT id, capture_time FROM photos WHERE stack_id IS NULL AND master_id IS NULL ORDER BY capture_time")
     else:
         pids = _ids(ids)
-        rows = c.rows(f"SELECT id, capture_time FROM photos WHERE id IN ({','.join('?' * len(pids))}) AND stack_id IS NULL ORDER BY capture_time", tuple(pids))
+        rows = c.rows("SELECT id, capture_time FROM photos WHERE id IN (SELECT value FROM json_each(?)) AND stack_id IS NULL ORDER BY capture_time", (json.dumps(pids),))
     groups: list[list[int]] = []
     last = None
     for r in rows:
@@ -1242,7 +1242,7 @@ def folder_sync(id: int, importNew: bool = True, removeMissing: bool = False, sc
             for x in flip:
                 ch.update("photos", int(x["id"]), missing=1 if int(x["id"]) in gone else 0)
     missing = sorted(gone)
-    missing += [int(x["id"]) for x in c.rows(f"SELECT id FROM photos WHERE master_id IN ({','.join('?' * len(gone))})", tuple(gone))] if gone else []
+    missing += [int(x["id"]) for x in c.rows("SELECT id FROM photos WHERE master_id IN (SELECT value FROM json_each(?))", (json.dumps(missing),))]
     present = [int(x["id"]) for x in rows if int(x["id"]) not in gone]
     new = [f["path"] for f in importer.scan([r["path"]], True, sys.maxsize, None)["files"] if not f["inCatalog"]] if importNew or dryRun else []
     if dryRun:
@@ -1396,7 +1396,7 @@ def photo_move(ids: Any = None, folder: int = 0) -> dict:
     if not dest.is_dir():
         raise CommandError(f"The folder {dest} is offline")
     masters = []
-    for row in c.rows(f"SELECT id, master_id FROM photos WHERE id IN ({','.join('?' * len(pids))})", tuple(pids)):
+    for row in c.rows("SELECT id, master_id FROM photos WHERE id IN (SELECT value FROM json_each(?))", (json.dumps(pids),)):
         mid = int(row["master_id"] or row["id"])
         if mid not in masters:
             masters.append(mid)

@@ -335,10 +335,8 @@ def source_clause(cat: Catalog, source: dict, args: list) -> tuple[str, str | No
         cid = int(source["id"]) if kind == "collection" else int(cat.scalar("SELECT id FROM collections WHERE kind='quick'") or 0)
         crow = cat.row("SELECT kind, rules FROM collections WHERE id=?", (cid,))
         if crow and (crow["kind"] == "smart" or (crow["kind"] == "published" and crow["rules"])):
-            import json
             return compile_rules(json.loads(crow["rules"] or "{}"), args), None
         if crow and crow["kind"] in ("set", "publishedSet"):
-            import json
             kids = collection_descendants(cat, cid)
             if not kids:
                 return "0", None
@@ -365,8 +363,8 @@ def source_clause(cat: Catalog, source: dict, args: list) -> tuple[str, str | No
         ids = cat.get_meta("lastImport", []) or []
         if not ids:
             return "0", None
-        args.extend(ids)
-        return f"p.id IN ({','.join('?' * len(ids))})", None
+        args.append(json.dumps(ids))
+        return "p.id IN (SELECT value FROM json_each(?))", None
     if kind == "recent":
         last = cat.scalar("SELECT MAX(import_time) FROM photos")
         if not last:
@@ -381,8 +379,8 @@ def source_clause(cat: Catalog, source: dict, args: list) -> tuple[str, str | No
         ids = [int(i) for i in source.get("ids", [])]
         if not ids:
             return "0", None
-        args.extend(ids)
-        return f"p.id IN ({','.join('?' * len(ids))})", f"instr(',{','.join(map(str, ids))},', ',' || p.id || ',')"
+        args.append(json.dumps(ids))
+        return "p.id IN (SELECT value FROM json_each(?))", f"instr(',{','.join(map(str, ids))},', ',' || p.id || ',')"
     if kind == "rules":
         return compile_rules(source.get("rules", {}), args), None
     return "1", None

@@ -64,7 +64,7 @@ def write(pid: int) -> str:
 
 def check(ids: list[int] | None = None) -> dict:
     c = catalog_mod.get()
-    rows = c.rows("SELECT id FROM photos WHERE master_id IS NULL AND xmp_time > 0" + (f" AND id IN ({','.join('?' * len(ids))})" if ids else ""), tuple(ids or []))
+    rows = c.rows("SELECT id FROM photos WHERE master_id IS NULL AND xmp_time > 0" + (" AND id IN (SELECT value FROM json_each(?))" if ids else ""), (json.dumps(ids),) if ids else ())
     conflicts = []
     for r in rows:
         pid = int(r["id"])
