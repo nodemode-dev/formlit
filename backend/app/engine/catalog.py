@@ -85,6 +85,13 @@ def now_iso() -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime())
 
 
+def _same_file(a: Path, b: Path | None) -> bool:
+    try:
+        return b is not None and a.samefile(b)
+    except OSError:
+        return False
+
+
 class Change:
     def __init__(self, cat: "Catalog", label: str, undoable: bool):
         self.cat = cat
@@ -104,6 +111,11 @@ class Change:
 
     def moved(self, src: Path, dst: Path) -> None:
         self.ops.append(("move", str(src), str(dst)))
+
+    def put_back(self) -> None:
+        for op in reversed(self.ops):
+            if op[0] == "move":
+                Path(op[2]).rename(op[1])
 
     def touch(self, table: str, row_id: int | None, fields) -> None:
         if table == "photos" and row_id is not None:
@@ -274,16 +286,27 @@ class Catalog:
 
     def _apply(self, ops: list[tuple], reverse: bool, ch: Change) -> None:
         seq = list(reversed(ops) if reverse else ops)
+        made: set[Path] = set()
+        left: set[Path] = set()
+        folded: dict[str, Path] = {}
         for op in seq:
             if op[0] == "move":
                 a, b = (Path(op[2]), Path(op[1])) if reverse else (Path(op[1]), Path(op[2]))
-                if not a.exists() or b.exists():
+                here = a in made or (a not in left and a.exists())
+                taken = b in made or (b not in left and b.exists() and not _same_file(b, folded.get(str(b).casefold())))
+                if not here or taken:
                     raise ValueError(f"Cannot {'undo' if reverse else 'redo'} this: {a} is missing or {b.name} is in the way")
+                made.discard(a)
+                made.add(b)
+                left.discard(b)
+                left.add(a)
+                folded[str(a).casefold()] = a
         for op in seq:
             kind = op[0]
             if kind == "move":
                 a, b = (Path(op[2]), Path(op[1])) if reverse else (Path(op[1]), Path(op[2]))
                 a.rename(b)
+                ch.moved(a, b)
             elif kind == "update":
                 _, table, rid, before, after = op
                 vals = before if reverse else after
@@ -322,6 +345,7 @@ class Catalog:
             except BaseException:
                 self.db.execute("ROLLBACK")
                 self.undo_stack.append(entry)
+                ch.put_back()
                 raise
             self.redo_stack.append(entry)
             self.revision += 1
@@ -342,6 +366,7 @@ class Catalog:
             except BaseException:
                 self.db.execute("ROLLBACK")
                 self.redo_stack.append(entry)
+                ch.put_back()
                 raise
             self.undo_stack.append(entry)
             self.revision += 1
