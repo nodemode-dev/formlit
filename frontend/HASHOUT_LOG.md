@@ -1545,6 +1545,13 @@ The catalog dialogs use `folder` fields; New Catalog, Export as Catalog and Copy
 
 Browse buttons beside the destination and second copy fields open the picker with `write`. The fields sit in `.fl-opt-pick` rows; `data-pref` still drives saving. Drives show label, icon and note as in the picker.
 
+### src/modules/library/importer.ts · scan(everything), SHOWN, List All
+- refers-to: src/modules/library/importer.ts :: ImportDialog.scan, renderFiles, look, rest, SHOWN; backend/app/engine/cmd_library.py :: scan
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+The dialog imports the paths it holds, so a listing that stopped early left photos behind without a word. The status line now says where the listing stopped and that the rest is not imported, and List All asks for the whole folder, however long it takes. All of those files are then held and imported; only the first 5000 (`SHOWN`) get a cell, and the line says so. Files the person had unchecked stay unchecked. `look` counts scans, because a long List All can end after a newer scan of the same folder. The button sits in the bar before the spacer, so nothing beside it moves.
+
 ### src/modules/library/sources.ts · home, folderNodes, lib.volumeReconnect · src/state/catalog.ts · VolumeRow.movedTo
 - refers-to: src/modules/library/sources.ts :: home, folderNodes, SourcePanels.folders onContext, commands · src/state/catalog.ts :: VolumeRow
 - kind: feat

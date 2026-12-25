@@ -17,6 +17,7 @@ function removableRoots(roots: Root[]): string[] {
 interface ScanFile { path: string; name: string; size: number; mtime: number; kind: string; duplicate: boolean; inCatalog: boolean }
 
 const PREFS_KEY = 'formlit_import';
+const SHOWN = 5000;
 const RENAMES: Array<[string, string]> = [['', 'Filename (unchanged)'], ['{date:%Y%m%d}-{name}', 'Date - Camera Name'], ['{custom}-{seq:3}', 'Name - Sequence'], ['{date:%Y-%m-%d}-{seq:4}', 'Date - Sequence'], ['{shoot}-{name}', 'Shoot Name - Filename']];
 const ORGANIZE: Array<[string, string]> = [['{date:%Y}/{date:%Y-%m-%d}', 'By date: 2026/2026-10-07'], ['{date:%Y}/{date:%m}', 'By date: 2026/10'], ['{date:%Y-%m-%d}', 'By date: 2026-10-07'], ['', 'Into one folder']];
 
@@ -41,6 +42,7 @@ class ImportDialog extends Dialog {
   private readonly grid: HTMLElement;
   private readonly summary: HTMLElement;
   private readonly status: HTMLElement;
+  private readonly rest: HTMLElement;
   private readonly go: HTMLButtonElement;
   private readonly dest: HTMLElement;
   private readonly presetSel = el<HTMLSelectElement>('<select class="cv-select fl-imp-preset" aria-label="Import preset"></select>');
@@ -48,6 +50,7 @@ class ImportDialog extends Dialog {
   private volumes: string[] = [];
   private presetName = '';
   private seq = 0;
+  private look = 0;
   private templatesFilled = false;
 
   constructor(private readonly ctx: Ctx) {
@@ -57,7 +60,7 @@ class ImportDialog extends Dialog {
 <div class="fl-imp-top"><div class="cv-seg fl-imp-mode"><button type="button" data-mode="add">Add</button><button type="button" data-mode="dng">Copy as DNG</button><button type="button" data-mode="copy">Copy</button><button type="button" data-mode="move">Move</button></div><span class="fl-imp-modehint"></span><span class="fl-tb-spacer"></span><div class="fl-imp-crumbs"></div></div>
 <div class="fl-imp-body">
 <aside class="fl-imp-side"><div class="fl-sub">Source</div><div class="fl-imp-roots"></div><div class="fl-sub">Folders</div><div class="fl-imp-dirs"></div><label class="fl-check"><input type="checkbox" data-pref="recursive"> Include Subfolders</label></aside>
-<section class="fl-imp-main"><div class="fl-imp-bar"><span class="fl-imp-status"></span><span class="fl-tb-spacer"></span><button class="cv-btn cv-btn-ghost" type="button" data-all="1">Check All</button><button class="cv-btn cv-btn-ghost" type="button" data-all="0">Uncheck All</button></div><div class="fl-imp-grid"></div></section>
+<section class="fl-imp-main"><div class="fl-imp-bar"><span class="fl-imp-status"></span><button class="cv-btn cv-btn-ghost" type="button" data-rest title="Look through the whole folder. On a slow drive this can take a while." hidden>List All</button><span class="fl-tb-spacer"></span><button class="cv-btn cv-btn-ghost" type="button" data-all="1">Check All</button><button class="cv-btn cv-btn-ghost" type="button" data-all="0">Uncheck All</button></div><div class="fl-imp-grid"></div></section>
 <aside class="fl-imp-opts">
 <div class="fl-sub">File Handling</div>
 <label class="fl-opt"><span>Build Previews</span><select class="cv-select" data-pref="previews"><option value="embedded">Embedded and Sidecar</option><option value="standard">Standard</option><option value="1:1">1:1</option></select></label>
@@ -88,6 +91,8 @@ class ImportDialog extends Dialog {
     this.dirs = q(layout, '.fl-imp-dirs');
     this.grid = q(layout, '.fl-imp-grid');
     this.status = q(layout, '.fl-imp-status');
+    this.rest = q(layout, '[data-rest]');
+    this.rest.addEventListener('click', () => void this.scan(true));
     this.dest = q(layout, '.fl-imp-dest');
     this.summary = el('<span class="fl-imp-summary"></span>');
     this.foot.append(this.presetSel, this.summary);
@@ -283,23 +288,33 @@ class ImportDialog extends Dialog {
     }
   }
 
-  private async scan(): Promise<void> {
-    const seq = this.seq;
+  private async scan(everything = false): Promise<void> {
+    const seq = this.seq, look = ++this.look;
     setText(this.status, 'Looking for photos...');
+    if (!everything) setHidden(this.rest, true);
     try {
-      const r = await this.ctx.api.cmd<{ files: ScanFile[]; duplicates: number }>('library.scan', { paths: [this.path], recursive: this.prefs.recursive });
-      if (seq !== this.seq) return;
-      this.files = r.files.slice(0, 5000);
+      const r = await this.ctx.api.cmd<{ files: ScanFile[]; duplicates: number; truncated: boolean }>('library.scan', { paths: [this.path], recursive: this.prefs.recursive, everything });
+      if (seq !== this.seq || look !== this.look) return;
+      const off = new Set(everything ? this.files.filter((f) => !this.checked.has(f.path)).map((f) => f.path) : []);
+      const n = r.files.length;
+      this.files = r.files;
       this.checked.clear();
-      for (const f of this.files) if (!(f.duplicate && this.prefs.skipDup)) this.checked.add(f.path);
-      setText(this.status, `${r.files.length} photo${r.files.length === 1 ? '' : 's'}${r.duplicates ? ` · ${r.duplicates} already in the catalog` : ''}`);
+      for (const f of this.files) if (!(f.duplicate && this.prefs.skipDup) && !off.has(f.path)) this.checked.add(f.path);
+      const count = r.truncated ? `Listing stopped at ${n}, the rest is not imported` : n > SHOWN ? `${n} photos, the first ${SHOWN} are shown` : `${n} photo${n === 1 ? '' : 's'}`;
+      setText(this.status, `${count}${r.duplicates ? ` · ${r.duplicates} already in the catalog` : ''}`);
       this.renderFiles();
       this.sync();
-    } catch (err) { setText(this.status, ''); this.ctx.fail(err); }
+      if (!r.truncated && document.activeElement === this.rest) this.go.focus();
+      setHidden(this.rest, !r.truncated);
+    } catch (err) {
+      if (seq !== this.seq || look !== this.look) return;
+      setText(this.status, '');
+      this.ctx.fail(err);
+    }
   }
 
   private renderFiles(): void {
-    patchList(this.grid, this.files, {
+    patchList(this.grid, this.files.slice(0, SHOWN), {
       key: (f) => f.path,
       create: (f) => {
         const n = el(`<label class="fl-imp-cell"><img loading="lazy" decoding="async" alt="" src="${this.ctx.api.url(`/api/files/thumb?path=${encodeURIComponent(f.path)}&long=240`)}"><input type="checkbox" data-file="${escapeHtml(f.path)}"><span class="fl-imp-name">${escapeHtml(f.name)}</span></label>`);

@@ -1861,6 +1861,13 @@ Import from Another Catalog in copy mode copied each master's file and pointed i
 
 `{seq}` in a rename template counted from 1 inside one `import_files` call, and tethering imports each shot in its own call (auto import each tick's files), so every shot was number 1 and names came out Shoot-0001, Shoot-0001-1, Shoot-0001-2. `import_files` takes `start_seq` (default 1, so every other caller is unchanged); tethering passes the number of shots already in the session plus one, and auto import keeps a running count per watched folder in `_seq`. The auto-import count lives as long as the engine: after a restart it starts at 1 again, and `rename.unique` keeps the names apart as before. Checked in a scratch venv with cv2 and numba stubbed, through the booted app: two tether-style single-file imports with `{seq:4}` give 0001 and 0002, and two auto-import ticks with `W{seq:3}` give W001 and W002.
 
+### app/services/importer.py · walk report, scan budget · app/engine/cmd_library.py · scan everything, folder_sync
+- refers-to: app/services/importer.py :: walk, scan, import_files; app/services/cameras/transfer.py :: scan; app/engine/cmd_library.py :: scan, folder_sync; frontend/src/modules/library/importer.ts :: ImportDialog.scan
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+`library.scan` stops at 5000 files or after six seconds, so browsing a whole drive stays quick, but it said `truncated` only for the first reason, and the window, which imports exactly the files it was given, never looked. `walk` now notes in `report` that it stopped, checks the time per file and not only per folder, and no longer calls a folder with exactly `limit` files cut. `everything` lists without a limit or a time budget for the dialog's List All. Synchronize Folder used the same six seconds and then imported what it had found; it now lists everything, and so does an import of a folder (it stopped at 200,000 files).
+
 ### app/engine/cmd_library.py · _eject
 - refers-to: app/engine/cmd_library.py :: _eject
 - kind: fix

@@ -1,9 +1,11 @@
 import errno
 import json
+import math
 import os
 import platform
 import shutil
 import subprocess
+import sys
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -120,20 +122,22 @@ def get_photo(id: int | None = None) -> dict:
     return d
 
 
-@command("library.scan", "Scan for Photos", {"paths": {"type": "array"}, "recursive": {"type": "boolean"}}, mutates=False)
-def scan(paths: list[str], recursive: bool = True, limit: int = 5000) -> dict:
+@command("library.scan", "Scan for Photos", {"paths": {"type": "array"}, "recursive": {"type": "boolean"},
+                                            "everything": {"type": "boolean", "description": "list every photo, however long it takes; without it the list stops at limit or after a few seconds and says truncated"}}, mutates=False)
+def scan(paths: list[str], recursive: bool = True, limit: int = 5000, everything: bool = False) -> dict:
     from app.services.cameras import CameraError, transfer
     local, camera = transfer.split(paths)
-    cap = max(1, min(int(limit), 200_000))
+    cap = sys.maxsize if everything else max(1, min(int(limit), 200_000))
+    budget = None if everything else 6.0
     if not camera:
-        return importer.scan(local, recursive, cap)
+        return importer.scan(local, recursive, cap, budget)
     try:
-        found = transfer.scan(camera, recursive, cap)
+        found = transfer.scan(camera, recursive, cap, math.inf) if everything else transfer.scan(camera, recursive, cap)
     except CameraError as exc:
         raise CommandError(str(exc), 404) from exc
     if not local:
         return found
-    rest = importer.scan(local, recursive, cap)
+    rest = importer.scan(local, recursive, cap, budget)
     files = rest["files"] + found["files"]
     return {"files": files, "count": len(files), "duplicates": rest["duplicates"] + found["duplicates"], "truncated": rest["truncated"] or found["truncated"]}
 
@@ -1221,7 +1225,7 @@ def folder_sync(id: int, importNew: bool = True, removeMissing: bool = False, sc
     missing = sorted(gone)
     missing += [int(x["id"]) for x in c.rows(f"SELECT id FROM photos WHERE master_id IN ({','.join('?' * len(gone))})", tuple(gone))] if gone else []
     present = [int(x["id"]) for x in rows if int(x["id"]) not in gone]
-    new = [f["path"] for f in importer.scan([r["path"]], True, 50_000)["files"] if not f["inCatalog"]] if importNew or dryRun else []
+    new = [f["path"] for f in importer.scan([r["path"]], True, sys.maxsize, None)["files"] if not f["inCatalog"]] if importNew or dryRun else []
     if dryRun:
         return {"new": len(new), "missing": len(gone), "changed": len(changed_files(present, apply=False)), "path": r["path"]}
     res: dict = {"imported": 0, "missing": len(gone), "removed": 0, "changed": [], "conflicts": []}
