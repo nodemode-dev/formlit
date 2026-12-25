@@ -1374,7 +1374,8 @@ def folder_move(id: int, into: int) -> dict:
     if new.exists():
         raise CommandError(f"{new} already exists")
     shutil.move(str(old), str(new))
-    with c.change("Move Folder", undoable=False) as ch:
+    with c.change("Move Folder") as ch:
+        ch.moved(old, new)
         _repath(ch, int(id), old, new)
     return {"id": int(id), "path": str(new)}
 
@@ -1397,7 +1398,7 @@ def photo_move(ids: Any = None, folder: int = 0) -> dict:
     moved: list[int] = []
     skipped: list[int] = []
     failed: list[str] = []
-    with c.change("Move Photos", undoable=False) as ch:
+    with c.change("Move Photos") as ch:
         for mid in masters:
             m = c.row("SELECT p.file_name, f.path FROM photos p JOIN folders f ON f.id=p.folder_id WHERE p.id=?", (mid,))
             if m is None or Path(m["path"]) == dest:
@@ -1420,6 +1421,9 @@ def photo_move(ids: Any = None, folder: int = 0) -> dict:
                     shutil.move(str(target), str(src))
                     failed.append(f"{side.name}: {exc}")
                     continue
+            ch.moved(src, target)
+            if side is not None:
+                ch.moved(side, metadata.sidecar_path(target))
             for pid in [mid] + [int(v["id"]) for v in c.db.execute("SELECT id FROM photos WHERE master_id=?", (mid,)).fetchall()]:
                 ch.update("photos", pid, folder_id=int(folder), file_name=target.name)
             moved.append(mid)

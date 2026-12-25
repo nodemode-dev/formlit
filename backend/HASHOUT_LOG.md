@@ -648,6 +648,13 @@ The check of every move looked only at the disk as it was before the first one, 
 
 A catalog switch closed the database under running work. An import asks `catalog.get()` again for every photo, so after the switch it raised on the closed catalog, and a Move import had by then taken the files off the card without registering them anywhere. Work now claims the open catalog by its label and a switch is refused, with the labels, while there is a claim; it waits two seconds first, because Auto Import claims it for a moment on each tick. A task holds its claim from `start`, not from its first line, because a queued task already carries photo ids of this catalog. `APART` are the tasks that never touch a catalog. A task cannot start while a switch is under way, for the same reason; `import_files` and the watcher wait, because they carry paths and read their settings afterwards. The watcher is restarted after the switch, not inside it, where it would be waited for while it waits. Metadata still due to be saved (1.5 s after a change) is saved before the switch, or its ids would be looked up in the other catalog.
 
+### app/engine/catalog.py · carry; app/engine/cmd_library.py · photo_move, folder_move can be undone
+- refers-to: app/engine/catalog.py :: carry, Catalog._apply; app/engine/cmd_library.py :: photo_move, folder_move
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+Undo skipped Move Photos and Move Folder, although what they moved can be moved back. They now record their moves like Rename Photos. Move to Selects, Move to Session Trash and Move Back to Capture go through `photo_move` and can be undone too; the session's settings file for the photo is written again at its old place by the saver. A move can cross drives, where `rename` fails with EXDEV, so replay goes through `carry`, which then copies and removes as the command itself does. When the folder a photo came from is not there (a card that was taken out), Undo says which folder is offline and keeps the step, as it does for a file in the way.
+
 ---
 
 ## app/engine/commands.py {#engine-commands}

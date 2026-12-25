@@ -1,4 +1,6 @@
+import errno
 import json
+import shutil
 import sqlite3
 import sys
 import threading
@@ -116,7 +118,7 @@ class Change:
     def put_back(self) -> None:
         for op in reversed(self.ops):
             if op[0] == "move":
-                Path(op[2]).rename(op[1])
+                carry(Path(op[2]), Path(op[1]))
 
     def touch(self, table: str, row_id: int | None, fields) -> None:
         if table == "photos" and row_id is not None:
@@ -205,6 +207,17 @@ class Change:
             db.execute("UPDATE meta SET value=? WHERE key=?", (enc, key))
             self.ops.append(("meta", key, row["value"], enc))
         self.touch("meta", None, ())
+
+
+def carry(src: Path, dst: Path) -> None:
+    if not dst.parent.is_dir():
+        raise CommandError(f"The folder {dst.parent} is offline")
+    try:
+        src.rename(dst)
+    except OSError as exc:
+        if exc.errno != errno.EXDEV:
+            raise
+        shutil.move(str(src), str(dst))
 
 
 class Catalog:
@@ -317,7 +330,7 @@ class Catalog:
             kind = op[0]
             if kind == "move":
                 a, b = (Path(op[2]), Path(op[1])) if reverse else (Path(op[1]), Path(op[2]))
-                a.rename(b)
+                carry(a, b)
                 ch.moved(a, b)
             elif kind == "update":
                 _, table, rid, before, after = op
