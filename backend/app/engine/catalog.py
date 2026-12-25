@@ -226,6 +226,13 @@ class Catalog:
         self.lock = threading.RLock()
         self.db = sqlite3.connect(str(path), check_same_thread=False, isolation_level=None)
         self.db.row_factory = sqlite3.Row
+        try:
+            self._prepare(path)
+        except BaseException:
+            self.db.close()
+            raise
+
+    def _prepare(self, path: Path) -> None:
         from app.services import drives
         self.journal = drives.journal_mode(path)
         try:

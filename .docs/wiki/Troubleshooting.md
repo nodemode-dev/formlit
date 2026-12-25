@@ -12,6 +12,10 @@ Real failures recorded in `CHANGELOG.md`, `backend/HASHOUT_LOG.md` and `android/
 
 Before v0.60.1, cropping, straightening or turning on lens correction could abort the engine on macOS, and then every time that photo opened in Develop. Two previews rendered at once through numba's parallel kernels, which numba's default thread pool on macOS does not survive. **Fix:** update to v0.60.1 or later. For developers: parallel kernels run only while holding the lock in `backend/app/develop/pool.py`; CI runs the tests with `NUMBA_THREADING_LAYER=workqueue` to match a Mac.
 
+## formlit started with an empty catalog named "formlit 2"
+
+formlit's own catalog, `Catalog/formlit.fldb` in the Formlit folder, could not be opened. The notice at the start says why. The file and its previews and masks are left as they were, and the new catalog is in `Catalog 2` beside them. When the file is damaged, put a backup copy in its place, or repair it with SQLite's `.recover`, then choose File > Open Catalog... Before v0.64.2 formlit did not start at all.
+
 ## External drives
 
 | Symptom | Cause and fix |

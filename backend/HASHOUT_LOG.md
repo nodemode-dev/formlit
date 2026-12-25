@@ -2809,6 +2809,13 @@ One place that knows the volume of any path, existing or not. Linux reads `/proc
 
 The catalog's journal comes from `drives.journal_mode` and is kept on `Catalog.journal` as SQLite reports it. `adopt` makes an already opened catalog current and only then closes the old one; `reopen` opens then adopts. At start, a last catalog whose drive is not connected, or one that raises on open, gives way to formlit's own catalog and sets `notice`, which `catalog.recent` hands the window once; a catalog switch clears it.
 
+### app/engine/boot.py · _try_catalog, _open_catalog · app/engine/catalog.py · Catalog._prepare
+- refers-to: app/engine/boot.py :: _try_catalog, _open_catalog; app/engine/catalog.py :: Catalog.__init__, _prepare
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+When formlit's own catalog was the damaged one, the second try opened the same file, raised the same error, and the engine never started. It now opens a new catalog in the folder beside it (`Catalog 2/formlit 2.fldb`, then 3 and so on) and leaves the damaged one exactly where it was. It is not moved aside for a new file of the same name: previews, masks, faces and the search index lie in the catalog's folder under photo ids, so a new catalog there would show the old one's pictures and delete its Intelligent Previews one by one, and a repaired or restored file opens again in place. A damaged catalog is followed by the new one on later starts too (`prefs.catalog`), so what the person does there is not lost from sight; after any other failure (locked, no access, a full disk) the own catalog is tried again at the next start. Both are in Home's list. `_prepare` holds the rest of the constructor so that a file SQLite refuses is closed again; Windows keeps an open file from being repaired or deleted.
+
 ### app/engine/cmd_library.py · _switch_catalog, catalog.open, catalog.create, catalog.recent, _volume, tree movedTo, volume.reconnect, files.newFolder
 - refers-to: app/engine/cmd_library.py :: _switch_catalog, catalog_open, catalog_create, catalog_recent, _volume, tree, volume_reconnect, files_new_folder
 - kind: fix, feat
