@@ -748,6 +748,17 @@ A plain threshold found about 200 false spots on textured photos. The criterion 
 
 Remove People fills showed ghost outlines; the alpha patches take their grain from outside the hole and feather into it.
 
+### app/engine/cmd_ai.py · find_faces, SAME_FACE, _own_keyword, people_name, people_rename
+- refers-to: app/engine/cmd_ai.py :: find_faces, faces_add, SAME_FACE, _own_keyword, people_name, people_rename; app/engine/cmd_library.py :: keyword_delete, keyword_merge
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+Find Faces keeps the confirmed faces of a photo and added every detection again beside them, so each run doubled a person's count. A detection that overlaps a kept face by more than 0.3 is now that face; 0.3 is the overlap at which the detector itself sees one face and at which a drawn region takes a detection's features. Suggestions doubled by earlier versions go away at the next run; ones that were confirmed have to be deleted by hand.
+
+`people.keyword_id` outlived its keyword, and SQLite gives a freed id to the next keyword, so naming Carl could tag the photo with Beach. Deleting a keyword now clears the reference in the same undo step and merging it points the person at the keyword that stays. `_own_keyword` trusts a reference only when the keyword is marked as a person's or carries the person's name; anything else is a leftover of an earlier version, and the next naming makes People|Carl again. Rename Person renamed the leftover's keyword as well.
+
+Renaming a person to a name in use ended in the text of the database error. It is refused with a sentence. Joining the two silently was the other choice; it cannot be told from a typing mistake, and the way to do it on purpose is there already.
+
 ---
 
 ## app/engine/cmd_output.py {#engine-cmd-output}

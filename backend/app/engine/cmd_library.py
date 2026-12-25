@@ -1113,6 +1113,8 @@ def keyword_delete(id: int) -> dict:
     rows = c.rows("WITH RECURSIVE t(id) AS (SELECT ? UNION SELECT k.id FROM keywords k JOIN t ON k.parent_id=t.id) SELECT id FROM t", (int(id),))
     with c.change("Delete Keyword") as ch:
         for r in rows:
+            for p in c.db.execute("SELECT id FROM people WHERE keyword_id=?", (int(r["id"]),)).fetchall():
+                ch.update("people", int(p["id"]), keyword_id=None)
             ch.delete("photo_keywords", keyword_id=int(r["id"]))
             ch.delete("keywords", id=int(r["id"]))
     return {"deleted": [int(r["id"]) for r in rows]}
@@ -1135,6 +1137,9 @@ def keyword_merge(ids: list[int], into: int) -> dict:
             ch.delete("photo_keywords", keyword_id=int(kid))
             for child in c.db.execute("SELECT id FROM keywords WHERE parent_id=?", (int(kid),)).fetchall():
                 ch.update("keywords", int(child["id"]), parent_id=int(into))
+            for p in c.db.execute("SELECT p.id FROM people p JOIN keywords k ON k.id=p.keyword_id WHERE k.id=? AND (k.person OR k.name=p.name)", (int(kid),)).fetchall():
+                ch.update("people", int(p["id"]), keyword_id=int(into))
+                ch.update("keywords", int(into), person=1)
             ch.delete("keywords", id=int(kid))
     return {"into": int(into)}
 
