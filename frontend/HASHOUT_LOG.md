@@ -1120,6 +1120,13 @@ Leaving Slideshow in the second window left its 4 s timer running, and the timer
 
 `show(null)` removed the image's `src` but kept `img.dataset.src`, the `is-loaded` class and `loadSeq`. Showing the same photo again then hit `dataset.src === url` and returned without setting `src`, so the Loupe (after a Text filter that matched nothing was cleared) or a second-window Compare pane stayed on an empty frame, still drawn with its shadow because `is-loaded` kept it opaque; and a decode still in flight could land after `show(null)` and put the old photo back while `photo` was null. The empty branch now bumps `loadSeq` (so a late decode is dropped), ends the pending spinner, forgets `dataset.src` and takes `is-loaded` off. Only the image node changes; nothing is rebuilt and the box keeps its size. Checked: `tsc --noEmit` passes. Not run: the two repros by hand.
 
+### src/state/library.ts · Library.patch, the number on a stack
+- refers-to: src/state/library.ts :: Library.patch
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+`patch` kept the old stack number whenever the engine's answer had none, and the engine leaves it out exactly when the photo is in no stack any more. After the master of an open stack of two was removed or deleted, the copy that was left still showed "2" until the window was loaded again. The old number now stays only while the photo is in a stack (`st`).
+
 ### src/state/library.ts · Library.select, toggle
 - refers-to: src/state/library.ts :: Library.select, the toggle branch
 - kind: fix

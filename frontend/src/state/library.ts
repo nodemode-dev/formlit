@@ -277,7 +277,7 @@ export class Library {
     for (const [k, p] of Object.entries(res.photos)) {
       const id = Number(k);
       const old = this.photos.get(id);
-      if (old && old.sn !== undefined && p.sn === undefined) { p.sn = old.sn; p.sc = old.sc; }
+      if (old && old.sn !== undefined && p.sn === undefined && p.st !== undefined) { p.sn = old.sn; p.sc = old.sc; }
       this.photos.set(id, p);
     }
     for (const fn of this.onPhotos) fn(ids);
