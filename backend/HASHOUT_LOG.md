@@ -247,6 +247,7 @@ backend/
     │   ├── settings.py            control table, defaults, groups, clamping
     │   ├── render.py              stage orchestration, caching, render and render_region
     │   ├── geometry.py            Frame: crop, rotation, lens warp, Upright, sampling
+    │   ├── turn.py                quarter turns of the crop, masks, spots and perspective
     │   ├── planes.py              denoise, low-frequency planes, blurs
     │   ├── finish.py              numpy reference finish, overlays, output transfer
     │   ├── kernel.py              numba finish (the fast path)
@@ -910,6 +911,21 @@ The numba kernel and the numpy reference must give the same picture. Any change 
 - logged: v0.3.0 · 2026-10-07
 
 FastAPI runs each render request on its own worker thread, and the interface sends several at once (the view, the zoomed region, Before, thumbnails). numba's default threading layer on macOS and on Linux without TBB or OpenMP is `workqueue`, which is not thread-safe: when two threads launch `parallel=True` kernels at the same moment it prints "Numba workqueue threading layer is terminating: Concurrent access has been detected" and aborts the whole engine process, which the interface sees as a 502 and every later request fails. Reported from v0.2.0 on macOS. Every call into a parallel kernel (`kernel.run`, `dcp_kernel.table`) now holds `pool.LOCK`. Each kernel already uses every core, so serializing them costs no throughput; decoding, planes and encoding still run concurrently. Checked with 24 overlapping renders (CR2, CR3, DNG and a 10401 px TIFF, view and region sizes): all 200, the engine stays up. A new parallel kernel must take the same lock. `warm` now also compiles the DCP kernel at boot, so its first compile does not hold the lock during a user's first render.
+
+---
+
+## app/develop/turn.py {#develop-turn}
+
+### app/develop/turn.py · turned, and who calls it
+- refers-to: app/develop/turn.py :: turned, turned_box, turned_masks, side_key, base_key; app/engine/cmd_library.py :: rotate; app/engine/cmd_develop.py :: _regrouped; app/engine/presets.py :: blended, merge_masks; app/routers/photos.py :: render; app/engine/cmd_retouch.py :: retouch_one
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+Crop, masks, spots, red eye, lens blur strokes and perspective are stored as fractions of the photo as it is turned, and Rotate changed only `orientation`, so all of them slid onto another part of the picture. `turned` moves every one of them with the photo. Points and offsets are rounded to nine places, so four turns give back the same numbers. A radial shape swaps `rx` and `ry` and keeps its angle (adding 90 degrees as well would turn it twice). One flip changes places with the other, or a mirrored photo would turn the wrong way. Vertical and Horizontal trade places through the rotation matrix they make (`_geometry`), which also gives the small Rotate value that two of them together need; Upright's matrix is turned as it is. Settings saved before stay as they are.
+
+Saved mask bitmaps and Remove fills are turned pixel for pixel into a new file, `<key>-r<orientation>`, and the old file stays: Undo, history steps and snapshots name it. `_free` takes the earlier file again when its pixels are the ones needed. A bitmap that is not on disk only gets the new name, and `adapt` makes it for the photo as it now stands. The fixed names of the Adaptable presets and Retouch Skin carry the orientation too (`side_key`), or a preset applied after a turn would pick up the bitmap from before it.
+
+Paste, Sync and Reset with the Crop group change `orientation` as well; `_regrouped` first turns what the photo keeps. Face regions turn with the photo.
 
 ---
 

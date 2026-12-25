@@ -361,16 +361,19 @@ def set_keywords(ids: Any = None, keywords: list[str] | None = None) -> dict:
 
 @command("photo.rotate", "Rotate", {"ids": {"type": "array"}, "turns": {"type": "integer"}})
 def rotate(ids: Any = None, turns: int = 1) -> dict:
+    from app.develop.turn import turned, turned_box
     from app.engine import cmd_develop
+    from app.engine.cmd_ai import adapt
     pids = _ids(ids)
     c = cat()
     with c.change("Rotate Left" if turns < 0 else "Rotate Right") as ch:
         for pid in pids:
             dev = records.loads(c.db.execute("SELECT develop FROM photos WHERE id=?", (pid,)).fetchone()["develop"], {})
-            dev["orientation"] = (int(dev.get("orientation", 0)) + int(turns)) % 4
-            if not dev["orientation"]:
-                dev.pop("orientation")
-            cmd_develop.store(ch, pid, dev, "Rotate")
+            cmd_develop.store(ch, pid, turned(dev, turns, pid), "Rotate")
+            for f in c.db.execute("SELECT id, x, y, w, h FROM faces WHERE photo_id=?", (pid,)).fetchall():
+                x, y, w, h = turned_box(f["x"], f["y"], f["w"], f["h"], turns)
+                ch.update("faces", int(f["id"]), x=x, y=y, w=w, h=h)
+    adapt(pids)
     return {"ids": pids}
 
 

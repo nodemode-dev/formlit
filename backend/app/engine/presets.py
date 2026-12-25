@@ -141,7 +141,8 @@ def blended(dev: dict, preset: str, amount: float = 100.0) -> dict:
     groups = sorted({g for g, keys in S.GROUPS.items() for k in src if k in keys}) or None
     new = S.apply_groups(dev, src, groups, amount / 100.0)
     if src.get("masks"):
-        new["masks"] = merge_masks(dev.get("masks") or [], src["masks"], amount / 100.0)
+        from app.develop.turn import orientation
+        new["masks"] = merge_masks(dev.get("masks") or [], src["masks"], amount / 100.0, orientation(new))
     return new
 
 
@@ -163,13 +164,18 @@ def apply(preset: str, ids: Any = None, amount: float = 100.0) -> dict:
     return {"ids": pids, "preset": name}
 
 
-def merge_masks(old: list, add: list, amount: float = 1.0) -> list:
+def merge_masks(old: list, add: list, amount: float = 1.0, side: int = 0) -> list:
     import copy as copy_mod
+    from app.develop.turn import base_key, turned_masks
+
+    def names(m: dict) -> set:
+        found = {c.get("shape", {}).get("bitmap") for c in m.get("components") or []}
+        return {base_key(k) if k else k for k in found}
     out = copy_mod.deepcopy(old)
-    keys = {c.get("shape", {}).get("bitmap") for m in out for c in m.get("components") or []}
+    keys = {k for m in out for k in names(m)}
     nid = max([int(m.get("id", 0)) for m in out] + [0])
-    for m in add:
-        own = {c.get("shape", {}).get("bitmap") for c in m.get("components") or []}
+    for m in turned_masks(add, side):
+        own = names(m)
         if own and own <= keys and any(x.get("name") == m.get("name") for x in out):
             continue
         nid += 1
