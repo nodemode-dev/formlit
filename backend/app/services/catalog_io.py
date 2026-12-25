@@ -1,3 +1,4 @@
+import filecmp
 import json
 import shutil
 import sqlite3
@@ -13,21 +14,55 @@ from app.services import metadata, rename
 SIDECARS = (".xmp", ".XMP")
 
 
-def _copy_file(src: Path, dest_dir: Path) -> Path:
+def _copy_file(src: Path, dest_dir: Path, name: str = "") -> Path:
     dest_dir.mkdir(parents=True, exist_ok=True)
-    dst = dest_dir / src.name
+    dst = dest_dir / (name or src.name)
     if not dst.exists():
         shutil.copy2(src, dst)
     for ext in SIDECARS if metadata.owns_sidecar(src) else ():
         side = src.with_suffix(ext)
-        if side.is_file() and not (dest_dir / side.name).exists():
-            shutil.copy2(side, dest_dir / side.name)
+        if side.is_file() and not dst.with_suffix(ext).exists():
+            shutil.copy2(side, dst.with_suffix(ext))
     return dst
 
 
-def _copy_tree(src: Path, dst: Path) -> None:
+def _landing(cur: Catalog, src: Path, dest_dir: Path, content_hash: str, taken: set[Path]) -> Path:
+    own = metadata.own_sidecar(src) is not None
+    n = 0
+    while True:
+        cand = dest_dir / (f"{src.stem}-{n}{src.suffix}" if n else src.name)
+        n += 1
+        if cand in taken:
+            continue
+        here = cur.row("SELECT p.content_hash FROM photos p JOIN folders f ON f.id=p.folder_id WHERE f.path=? AND p.file_name=? AND p.master_id IS NULL",
+                       (str(dest_dir.resolve()), cand.name))
+        if here is None and not cand.exists():
+            if own and metadata.sidecar_path(cand).exists():
+                continue
+            return cand
+        if here is not None and here["content_hash"] and content_hash:
+            same = here["content_hash"] == content_hash
+        else:
+            same = cand.is_file() and filecmp.cmp(src, cand, shallow=False)
+        if same:
+            return cand
+
+
+def _same_copies(cur: Catalog, master: int, row: sqlite3.Row, brought: dict[str, str]) -> list[sqlite3.Row]:
+    def differs(r: sqlite3.Row) -> bool:
+        return any(r[k] != row[k] for k in ("develop", "meta", "rating", "flag", "label"))
+    found = [r for r in cur.rows("SELECT * FROM photos WHERE master_id=?", (master,))
+             if (r["copy_name"] or "") == (row["copy_name"] or "") and (brought.get(str(r["id"]), "") == r["import_time"] or not differs(r))]
+    return sorted(found, key=lambda r: (differs(r), r["stack_pos"] != row["stack_pos"], r["id"]))
+
+
+def _copy_missing(src: str, dst: str) -> str:
+    return dst if Path(dst).exists() else shutil.copy2(src, dst)
+
+
+def _copy_tree(src: Path, dst: Path, keep: bool = False) -> None:
     if src.is_dir():
-        shutil.copytree(src, dst, dirs_exist_ok=True)
+        shutil.copytree(src, dst, dirs_exist_ok=True, copy_function=_copy_missing if keep else shutil.copy2)
 
 
 def _preview_files(base: Path, pid: int) -> list[Path]:
@@ -93,7 +128,7 @@ def export_catalog(ids: list[int], folder: str, name: str, negatives: bool = Fal
                 if fpath not in neg_dirs:
                     leaf = rename.safe(Path(fpath).name or "Photos")
                     cand, n = base / leaf, 2
-                    while cand in neg_dirs.values():
+                    while cand in neg_dirs.values() or cand.exists():
                         cand, n = base / f"{leaf} {n}", n + 1
                     neg_dirs[fpath] = cand
                 srcfile = Path(fpath) / row["file_name"]
@@ -206,34 +241,50 @@ def import_catalog(path: str, mode: str = "add", destination: str = "", replace:
     photo_map: dict[int, int] = {}
     added, updated, kw_map, col_map = [], [], {}, {}
     copied: list[tuple[int, int]] = []
-    new_folder: dict[int, Path] = {}
+    renewed: list[tuple[int, int]] = []
+    new_place: dict[int, tuple[Path, str]] = {}
+    landed: dict[Path, Path] = {}
+    taken: set[Path] = set()
+    used: set[int] = set()
+    brought: dict[str, str] = dict(cur.get_meta("importedCopies", {}))
     with cur.change(f"Import from {p.stem}") as ch:
         stacks: dict[int, int] = {}
         for i, row in enumerate(rows):
-            fpath = Path(row["fpath"])
-            if mode == "copy" and not row["master_id"]:
-                srcfile = fpath / row["file_name"]
-                if srcfile.is_file():
-                    fpath = _copy_file(srcfile, Path(destination).expanduser() / (fpath.name or "Photos")).parent
-                new_folder[int(row["id"])] = fpath
+            fpath, name = Path(row["fpath"]), row["file_name"]
+            master = photo_map.get(int(row["master_id"])) if row["master_id"] else None
+            if mode == "copy" and master is None:
+                srcfile = fpath / name
+                if srcfile not in landed and srcfile.is_file():
+                    dest_dir = Path(destination).expanduser() / (fpath.name or "Photos")
+                    target = _landing(cur, srcfile, dest_dir, row["content_hash"], taken)
+                    landed[srcfile] = _copy_file(srcfile, dest_dir, target.name)
+                    taken.add(target)
+                if srcfile in landed:
+                    fpath, name = landed[srcfile].parent, landed[srcfile].name
             elif mode == "copy":
-                fpath = new_folder.get(int(row["master_id"]), fpath)
-            existing = None
-            if not row["master_id"]:
-                existing = cur.db.execute("SELECT p.id FROM photos p JOIN folders f ON f.id=p.folder_id WHERE f.path=? AND p.file_name=? AND p.master_id IS NULL",
-                                          (str(fpath.resolve()), row["file_name"])).fetchone()
+                fpath, name = new_place[int(row["master_id"])]
+            new_place[int(row["id"])] = (fpath, name)
+            if master is None:
+                found = cur.db.execute("SELECT p.id FROM photos p JOIN folders f ON f.id=p.folder_id WHERE f.path=? AND p.file_name=? AND p.master_id IS NULL ORDER BY p.id",
+                                       (str(fpath.resolve()), name)).fetchall()
+            else:
+                found = _same_copies(cur, master, row, brought)
+            existing = next((int(r["id"]) for r in found if int(r["id"]) not in used), None)
             if existing is not None:
-                nid = int(existing["id"])
+                nid = existing
+                used.add(nid)
                 if replace:
                     rev = int(cur.db.execute("SELECT develop_rev FROM photos WHERE id=?", (nid,)).fetchone()[0])
                     fields = _decoded("photos", {k: row[k] for k in ("develop", "meta", "rating", "flag", "label", "capture_time", "gps_lat", "gps_lon", "edited") if k in photo_cols})
                     ch.update("photos", nid, develop_rev=rev + 1, **fields)
                     updated.append(nid)
+                    renewed.append((int(row["id"]), nid))
                 photo_map[int(row["id"])] = nid
                 continue
             data = _decoded("photos", {c: row[c] for c in photo_cols if c in have_cols})
             data["folder_id"] = cur.folder_id(ch, fpath)
-            data["master_id"] = photo_map.get(int(row["master_id"])) if row["master_id"] else None
+            data["file_name"] = name
+            data["master_id"] = master
             if row["stack_id"]:
                 sid = int(row["stack_id"])
                 if sid not in stacks:
@@ -242,10 +293,15 @@ def import_catalog(path: str, mode: str = "add", destination: str = "", replace:
             data["import_time"] = now_iso()
             nid = ch.insert("photos", **data)
             photo_map[int(row["id"])] = nid
+            used.add(nid)
             added.append(nid)
             copied.append((int(row["id"]), nid))
+            if master is not None:
+                brought[str(nid)] = data["import_time"]
             if progress is not None:
                 progress(i + 1, len(rows), f"Importing {i + 1} of {len(rows)}")
+        if brought:
+            ch.set_meta("importedCopies", brought)
         for old, nid in photo_map.items():
             for (kid,) in src.execute("SELECT keyword_id FROM photo_keywords WHERE photo_id=?", (old,)).fetchall():
                 if int(kid) not in kw_map:
@@ -283,4 +339,6 @@ def import_catalog(path: str, mode: str = "add", destination: str = "", replace:
                 to = config.previews_dir() / f"{nid // 1000:04d}" / f.name.replace(f"{old}-", f"{nid}-", 1)
                 to.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(f, to)
+    for old, nid in renewed:
+        _copy_tree(src_base / "Masks" / str(old), config.masks_dir() / str(nid), keep=True)
     return {"added": added, "updated": updated, "catalog": str(p)}

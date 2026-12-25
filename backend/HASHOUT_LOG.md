@@ -1929,11 +1929,25 @@ With Add to Catalog and Stack, the job stacked `zip(res["imported"], pids)`: imp
 Setup scripts have no log of their own; their entries live here. `formlit.bat agents install` wrote `command = "C:\Users\...\formlit.bat"` into Codex's config.toml as a TOML basic string, where backslashes are escapes: `\U` followed by non-hex made the whole file unreadable, so Codex lost every MCP server and setting, not only formlit's. The path is now written with `json.dumps`, whose escaping is valid TOML (and turns non-ASCII into `\u` escapes, also valid). An existing block written the old way no longer equals the new one, so the next install replaces it. Checked with Python's tomllib: a block for `C:\Users\Zoë\formlit\formlit.bat` parses back to the same path; the old form fails with "Invalid hex value". Not run on Windows.
 
 ### app/services/catalog_io.py · import_catalog (copy mode)
-- refers-to: app/services/catalog_io.py :: import_catalog, new_folder
+- refers-to: app/services/catalog_io.py :: import_catalog, new_place
 - kind: fix
 - logged: v0.51.2 · 2026-11-10
 
-Import from Another Catalog in copy mode copied each master's file and pointed it at the destination, but a virtual copy is a row with its own folder and file name, and the copy step ran only for masters, so every virtual copy kept the source catalog's folder (a card, a colleague's drive) and showed "The original is missing" once that was gone, while its master was fine. Masters come first (`ORDER BY p.master_id IS NOT NULL`), so `new_folder` remembers each master's folder after the copy and a virtual copy takes its master's; `_copy_file` keeps the file name, so only the folder changes. Add mode is unchanged. Checked in a scratch venv with cv2 and numba stubbed, through the booted app: a photo and its virtual copy, saved to another catalog file and imported back with mode copy, both point at the destination folder.
+Import from Another Catalog in copy mode copied each master's file and pointed it at the destination, but a virtual copy is a row with its own folder and file name, and the copy step ran only for masters, so every virtual copy kept the source catalog's folder (a card, a colleague's drive) and showed "The original is missing" once that was gone, while its master was fine. Masters come first (`ORDER BY p.master_id IS NOT NULL`), so `new_place` remembers each master's folder and file name after the copy and a virtual copy takes its master's. Add mode is unchanged. Checked in a scratch venv with cv2 and numba stubbed, through the booted app: a photo and its virtual copy, saved to another catalog file and imported back with mode copy, both point at the destination folder.
+
+### app/services/catalog_io.py · _landing, import_catalog, export_catalog
+- refers-to: app/services/catalog_io.py :: _copy_file, _landing, import_catalog (landed, taken, used, new_place), export_catalog (neg_dirs)
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+Copy mode puts every source folder with the same last name (`100CANON` on two cards) into one destination folder. A name that was already there was taken for the same file: the second photo's file was never copied, and its row was laid over the first photo's settings. `_landing` finds each file its own name. A name counts as this photo's own only when nothing else in this run took it (`taken`) and it holds the same photo: the catalog's `content_hash` when a photo stands there, because saving metadata changes the file but not that hash, and a full comparison of the two files when it is only a file on disk (an import that broke off). So importing the same catalog again still finds its photos, also the renumbered ones. A photo whose file is gone from the disk keeps its name too, or a new file would slip under its settings. `used` keeps two rows of the other catalog that share one file (copies left after their master was removed) from landing on one photo, in add mode as well. Export as Catalog never copies originals into a folder that is already there, which could hold other files of the same names.
+
+### app/services/catalog_io.py · _same_copies, importedCopies
+- refers-to: app/services/catalog_io.py :: _same_copies, _copy_missing, _copy_tree (keep), import_catalog (brought, renewed)
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+Only masters were matched against the open catalog, so every further import of the same catalog added all its virtual copies again. A copy is now found under its master by name. The name alone is not enough: "Copy 1" is what every catalog calls its first copy, and Replace would write the other person's settings over a copy made here. So the catalog's meta keeps `importedCopies`, the ids of the copies an import brought with their import time (an id can be used again after a delete, the time then differs), and only those take the other catalog's changes. A copy without that mark counts as the same when its settings, metadata and marks are equal, which also covers copies brought in by an earlier version. Where two copies have one name, the one with equal settings comes first, then the one at the same place in the stack. A photo that takes new settings also gets the mask bitmaps it lacks; the ones it has are never replaced.
 
 ### app/services/importer.py · import_files start_seq; tether.py · Session._arrived; watch.py · _tick
 - refers-to: app/services/importer.py :: import_files (start_seq); app/services/tether.py :: Session._arrived; app/services/watch.py :: _seq, _tick
