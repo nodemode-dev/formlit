@@ -217,7 +217,12 @@ def carry(src: Path, dst: Path) -> None:
     except OSError as exc:
         if exc.errno != errno.EXDEV:
             raise
-        shutil.move(str(src), str(dst))
+        try:
+            shutil.move(str(src), str(dst))
+        except OSError:
+            if src.is_file():
+                dst.unlink(missing_ok=True)
+            raise
 
 
 class Catalog:

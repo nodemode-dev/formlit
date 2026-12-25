@@ -653,7 +653,7 @@ A catalog switch closed the database under running work. An import asks `catalog
 - kind: fix
 - logged: v0.64.2 · 2026-12-25
 
-Undo skipped Move Photos and Move Folder, although what they moved can be moved back. They now record their moves like Rename Photos. Move to Selects, Move to Session Trash and Move Back to Capture go through `photo_move` and can be undone too; the session's settings file for the photo is written again at its old place by the saver. A move can cross drives, where `rename` fails with EXDEV, so replay goes through `carry`, which then copies and removes as the command itself does. When the folder a photo came from is not there (a card that was taken out), Undo says which folder is offline and keeps the step, as it does for a file in the way.
+Undo skipped Move Photos and Move Folder, although what they moved can be moved back. They now record their moves like Rename Photos. Move to Selects, Move to Session Trash and Move Back to Capture go through `photo_move` and can be undone too; the session's settings file for the photo is written again at its old place by the saver. A move can cross drives, where `rename` fails with EXDEV, so replay goes through `carry`, which then copies and removes as the command itself does. `put_back` uses it too, or a replay that fails half way could not be taken back between drives; and a copy that breaks off (a full drive) is deleted, or it would be in the way of the next try. When the folder a photo came from is not there (a card that was taken out), Undo says which folder is offline and keeps the step, as it does for a file in the way.
 
 ---
 
