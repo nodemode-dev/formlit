@@ -1289,6 +1289,13 @@ Raw sources now record what DCPs and camera styles need: `camToRec2020`, LibRaw'
 
 `clear(pid, keep_rev)` deletes cached renders for a photo, keeping the embedded preview and decoded source when a revision is given; `drop_source` evicts the in-memory decoded source.
 
+### app/services/previews.py · kept_source, pass_source · app/engine/cmd_library.py · _recheck
+- refers-to: app/services/previews.py :: kept_source, pass_source, source, drop_source; app/engine/cmd_library.py :: _recheck, folder_relocate, volume_reconnect, _remove
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+`drop_source` also deletes `{pid}-src.npy`, and that file is the photo's Intelligent Preview: with the original offline there is nothing to make it from again. `_recheck` called it for every photo under a relocated folder or a reconnected drive, the ones it had just marked missing included, so pointing a folder at the wrong place cost the previews and Undo could not bring them back. It now hands the photos it found to `changed_files`, which re-reads only a file whose size or time differs, and with it the thumbnail. The preview is kept under the master's id; when the master leaves the catalog `pass_source` gives it to the copy that takes its place, and `kept_source` finds it under any photo of the same file, which covers Set Copy as Master and the undo of both.
+
 ---
 
 ## app/services/tether.py {#services-tether}

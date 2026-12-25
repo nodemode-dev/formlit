@@ -107,7 +107,7 @@ def source(pid: int, long: int | None = PREVIEW, full: bool = False) -> tuple[np
         if key in _sources:
             _sources.move_to_end(key)
             return _sources[key]
-    disk = source_path(int(master))
+    disk = kept_source(int(master))
     if not path.is_file():
         if not disk.is_file():
             raise FileNotFoundError(f"The original is missing: {path}")
@@ -151,6 +151,26 @@ def source(pid: int, long: int | None = PREVIEW, full: bool = False) -> tuple[np
         while len(_sources) > limit:
             _sources.popitem(last=False)
     return img, info
+
+
+def kept_source(master: int) -> Path:
+    own = source_path(master)
+    if own.is_file():
+        return own
+    for r in catalog_mod.get().rows("SELECT o.id FROM photos p JOIN photos o ON o.folder_id=p.folder_id AND o.file_name=p.file_name AND o.id!=p.id WHERE p.id=?", (master,)):
+        other = source_path(int(r["id"]))
+        if other.is_file():
+            return other
+    return own
+
+
+def pass_source(pid: int, heir: int) -> None:
+    for a, b in ((source_path(pid), source_path(heir)), (source_path(pid).with_suffix(".json"), source_path(heir).with_suffix(".json"))):
+        if a.is_file():
+            try:
+                a.replace(b)
+            except OSError:
+                continue
 
 
 def drop_source(pid: int) -> None:

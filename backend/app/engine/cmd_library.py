@@ -1253,14 +1253,15 @@ def _repath(ch, fid: int, old: Path, new: Path) -> None:
 
 def _recheck(root: Path) -> int:
     c = cat()
-    found = 0
+    found: list[int] = []
     with c.change("Check Files", undoable=False) as ch:
         for p in c.db.execute("SELECT p.id, p.file_name, f.path FROM photos p JOIN folders f ON f.id=p.folder_id WHERE f.path=? OR f.path LIKE ? ESCAPE '^'", (str(root), query.like_under(str(root)))).fetchall():
             ok = (Path(p["path"]) / p["file_name"]).is_file()
             ch.update("photos", int(p["id"]), missing=0 if ok else 1)
-            found += int(ok)
-            previews.drop_source(int(p["id"]))
-    return found
+            if ok:
+                found.append(int(p["id"]))
+    changed_files(found)
+    return len(found)
 
 
 @command("folder.relocate", "Update Folder Location", {"id": {"type": "integer"}, "path": {"type": "string"}})
