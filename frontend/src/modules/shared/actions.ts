@@ -39,7 +39,10 @@ export async function removePhotos(ctx: Ctx, fromDisk = false): Promise<void> {
     fromDisk ? `Move the originals of ${what} to the system trash and remove them from the catalog? This cannot be undone from formlit; restore the files from the trash and import them again.` : `Remove ${what} from the catalog? The files on disk are not touched.`,
     fromDisk ? 'Delete' : 'Remove', fromDisk);
   if (!ok) return;
-  await ctx.api.cmd(fromDisk ? 'photo.delete' : 'photo.remove', { ids }).catch((e) => ctx.fail(e));
+  const r = await ctx.api.cmd<{ kept?: string[] }>(fromDisk ? 'photo.delete' : 'photo.remove', { ids }).catch((e) => { ctx.fail(e); return null; });
+  const kept = r?.kept ?? [];
+  if (kept.length === 1) toast(`${kept[0].split(/[\\/]/).pop()} stays on disk, because another copy of the photo in the catalog uses it.`, 'error');
+  else if (kept.length) toast(`${kept.length} files stay on disk, because other copies of the photos in the catalog use them.`, 'error');
 }
 
 export async function undoRedo(ctx: Ctx, redo: boolean): Promise<void> {

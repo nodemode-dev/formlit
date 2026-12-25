@@ -1919,6 +1919,13 @@ The 0.51.2 fallback used `shutil.move`, which on EXDEV copies the file into the 
 
 The entry above removed the Trash copy on any failure of `copy2` or `unlink`, FileNotFoundError included. When the original vanished between the copy and the unlink (another program deleted it, the card was pulled), that removed the only copy left. The copy and the unlink now fail separately: a failed `copy2` still removes its partial copy; an unlink that raises FileNotFoundError counts as the move done and keeps the copy; any other unlink error removes the copy only while the original still exists, then raises. Tests: `tests/test_trash_and_thumbs.py::test_a_photo_that_vanishes_after_its_copy_keeps_the_copy_in_the_trash` and `::test_a_failed_unlink_after_the_original_vanished_keeps_the_copy` (both failed on the code above: the Trash was empty and the first raised FileNotFoundError).
 
+### app/engine/cmd_library.py · _remove, delete, one owner for a file
+- refers-to: app/engine/cmd_library.py :: _remove, delete; frontend/src/modules/shared/actions.ts :: removePhotos
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+A photo without `master_id` owns its file, and removing a master used to clear `master_id` on every virtual copy that stayed, so each of them owned it: Delete from Disk on one trashed the file the others still used. The first copy in the stack is now the master and the others point at it. `delete` also leaves a file alone while any photo that stays uses it (`staying`, one query for the whole selection), which covers catalogs that already hold several owners and a master deleted without its copies; the photo leaves the catalog, `kept` names the file and the window says so. The file goes to the trash with the last photo that uses it.
+
 ### app/services/previews.py · _newest, best_thumb, best_preview; app/routers/photos.py · thumb
 - refers-to: app/services/previews.py :: _newest, best_thumb, best_preview; app/routers/photos.py :: thumb
 - kind: fix

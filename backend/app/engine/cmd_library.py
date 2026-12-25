@@ -422,14 +422,16 @@ def remove(ids: Any = None) -> dict:
 
 def _remove(pids: list[int], undoable: bool) -> dict:
     c = cat()
+    heirs: dict[int, int] = {}
     with c.change("Remove Photos", undoable=undoable) as ch:
         stacks = {int(r["stack_id"]) for pid in pids for r in c.db.execute("SELECT stack_id FROM photos WHERE id=? AND stack_id IS NOT NULL", (pid,)).fetchall()}
         for pid in pids:
             for table, col in (("photo_keywords", "photo_id"), ("collection_photos", "photo_id"), ("history", "photo_id"), ("snapshots", "photo_id"), ("faces", "photo_id")):
                 ch.delete(table, **{col: pid})
-            for vc in c.db.execute("SELECT id FROM photos WHERE master_id=?", (pid,)).fetchall():
+            for vc in c.db.execute("SELECT id FROM photos WHERE master_id=? ORDER BY stack_pos, id", (pid,)).fetchall():
                 if int(vc["id"]) not in pids:
-                    ch.update("photos", int(vc["id"]), master_id=None)
+                    heir = heirs.setdefault(pid, int(vc["id"]))
+                    ch.update("photos", int(vc["id"]), master_id=None if heir == int(vc["id"]) else heir)
             ch.delete("photos", id=pid)
         for sid in stacks:
             left = [int(r["id"]) for r in c.db.execute("SELECT id FROM photos WHERE stack_id=? ORDER BY stack_pos, id", (sid,)).fetchall()]
@@ -441,6 +443,8 @@ def _remove(pids: list[int], undoable: bool) -> dict:
                 for pos, one in enumerate(left):
                     ch.update("photos", one, stack_pos=pos)
     for pid in pids:
+        if pid in heirs:
+            previews.pass_source(pid, heirs[pid])
         previews.drop_source(pid)
         previews.clear(pid)
     with SESSION.lock:
@@ -485,10 +489,15 @@ def _trash(path: Path) -> None:
 def delete(ids: Any = None) -> dict:
     pids = _ids(ids)
     c = cat()
-    gone, trashed, failed = [], [], []
+    gone, trashed, kept, failed = [], [], [], []
+    staying = {(int(r["folder_id"]), r["file_name"]) for r in c.rows("SELECT id, folder_id, file_name FROM photos WHERE (folder_id, file_name) IN (SELECT folder_id, file_name FROM photos GROUP BY folder_id, file_name HAVING COUNT(*) > 1)")
+               if int(r["id"]) not in pids}
     for pid in pids:
-        r = c.row("SELECT master_id FROM photos WHERE id=?", (pid,))
+        r = c.row("SELECT master_id, folder_id, file_name FROM photos WHERE id=?", (pid,))
         p = c.photo_path(pid) if r and not r["master_id"] else None
+        if p is not None and (int(r["folder_id"]), r["file_name"]) in staying:
+            kept.append(str(p))
+            p = None
         if p is not None and p.is_file():
             try:
                 _trash(p)
@@ -507,7 +516,7 @@ def delete(ids: Any = None) -> dict:
         _remove(gone, False)
     if failed:
         raise CommandError(f"{len(failed)} of {len(pids)} photos could not be moved to the Trash and stay in the catalog ({'; '.join(failed[:3])})")
-    return {"ids": gone, "trashed": trashed}
+    return {"ids": gone, "trashed": trashed, "kept": kept}
 
 
 @command("photo.setCaptureTime", "Edit Capture Time", {"ids": {"type": "array"}, "time": {"type": "string"}, "shiftSeconds": {"type": "number"}})
