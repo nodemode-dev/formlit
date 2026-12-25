@@ -1157,6 +1157,19 @@ Saved locations store a radius in kilometres. A photo whose GPS falls within the
 
 A DNG original is copied with fresh XMP; other raws are written as a CFA DNG with `dng.write_cfa_dng` (uncompressed), falling back to a linear DNG when the mosaic cannot be read.
 
+### app/output/location.py · copy_without, video_args, of_photo, of_video
+- refers-to: app/output/location.py (new); app/output/export.py :: _file_private, _video, _ffmpeg, export_one (hide, copy_file)
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+Original and a DNG source are byte copies, and a video keeps its container tags, so Remove location info and private locations did nothing there. The copy is now cleaned in memory before it is written; the original is only read. Everything is overwritten in place at the same length (the GPS directory zeroed and its entry taken out, XMP names blanked with spaces, IPTC place fields with spaces, the clip box of a motion photo turned into `free`), so no offset moves: the maker notes, the second picture of an MPF or Ultra HDR file and the item table of a HEIC stay valid. That is why JPEG, TIFF, DNG, HEIC, AVIF and WebP need no writer of their own. `_held` then reads the result back with the ordinary EXIF reader and by name; anything left means the export of that photo is refused. A raw, PNG or JPEG XL that holds a location is refused without trying, and so is a DNG with the raw file packed inside; one that holds none is copied as it is. `POINTER` stands in only where no EXIF can be read, because Canon writes a GPS directory with nothing but a version in it.
+
+The names removed are the ones `encode.filtered` leaves out of a rendered export, plus any that begin with GPS (DJI writes its own). Place names inside maker notes are not looked for.
+
+A video is copied stream by stream with only picture and sound, because a GoPro or DJI file keeps its track in data and subtitle streams, and the tags that name a place are emptied; `check_video` reads the result before it gets its name. A clip with nothing to remove is still copied byte for byte. AVCHD camcorders write the position into the picture stream itself, so such a clip is refused (`_gps_in_picture`). Without FFmpeg a video cannot be cleaned and is refused.
+
+Private locations look at the coordinates in the file as well as the ones in the catalog: a pin moved or cleared in the Map module leaves the camera's in the original. Include (None, Copyright Only and so on) still says what goes into the sidecar of an Original, as before, not what is taken out of the file.
+
 ### app/engine/cmd_output.py · export_run, web_export after Cancel
 - refers-to: app/engine/cmd_output.py :: export_run, web_export; app/output/web.py :: _sftp_send, send_files, upload; app/output/publish.py :: run; frontend/src/modules/output/web.ts :: exportSite
 - kind: fix
