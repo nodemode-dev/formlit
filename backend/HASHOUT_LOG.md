@@ -1177,6 +1177,15 @@ Private locations look at the coordinates in the file as well as the ones in the
 
 With the drive unplugged `previews.source(full=True)` answers with the 2560 px Intelligent Preview and the original's full size beside it, and `render_photo` enlarged the one to the other: a file with the right pixel count and a preview's detail, reported as done. The answer now carries `fromPreview` (on the copy that is returned, not in the cache, or the mark would outlive the drive's return). An export larger than the preview, Edit In and DNG are refused with what does work; a size that fits is exported as before. Pages, slideshows and galleries pass `soft`: one unplugged photo should not stop a book, so there the picture is limited to the preview, or drawn into its cell as before. The sums for photos whose original is there are unchanged.
 
+### app/output/export.py · place, two photos with one name
+- refers-to: app/output/export.py :: place, export_one, run (made); app/output/publish.py :: run (holders, hold, shared)
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+Overwrite is for files of an earlier export, but it also let a photo replace one written a moment before in the same run, and Skip left that photo out. A name used in this run now counts as taken and the next free `-1`, `-2` is used; the same export run again gives the same names and overwrites them, where `rename.unique` would have added a new file each time. Names are compared without case, and only while the file is there, so `a.jpg` and `A.jpg` stay apart on a disk that keeps them apart.
+
+A published collection always writes with Overwrite, so two photos of one name shared one file on the server: the second replaced the first, and taking either out deleted the file of both. `holders` knows which photo of the collection has which name, from earlier runs too. A photo that shares a file from an earlier version gets its own at its next publish, and the shared file stays as long as another photo is listed with it.
+
 ### app/engine/cmd_output.py · export_run, web_export after Cancel
 - refers-to: app/engine/cmd_output.py :: export_run, web_export; app/output/web.py :: _sftp_send, send_files, upload; app/output/publish.py :: run; frontend/src/modules/output/web.ts :: exportSite
 - kind: fix

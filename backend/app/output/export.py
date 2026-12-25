@@ -276,7 +276,12 @@ def is_original(path: Path) -> bool:
     return False
 
 
-def place(path: Path, existing: str) -> Path | None:
+def place(path: Path, existing: str, taken: Callable[[Path], bool] | None = None) -> Path | None:
+    if taken is not None and existing != "unique":
+        name, n = path, 0
+        while taken(path):
+            n += 1
+            path = name.with_name(f"{name.stem}-{n}{name.suffix}")
     if path.exists() and is_original(path):
         return None if existing == "skip" else rename.unique(path)
     if not path.exists() or existing == "overwrite":
@@ -419,7 +424,7 @@ def _file_private(src: Path, video: bool) -> bool:
     return in_private_location(location.of_video(src) if video else location.of_photo(src))
 
 
-def export_one(pid: int, s: dict, seq: int, kw_filter: dict | None) -> Path | None:
+def export_one(pid: int, s: dict, seq: int, kw_filter: dict | None, taken: Callable[[Path], bool] | None = None) -> Path | None:
     rec = _record(pid)
     f = s["file"]
     fmt = f.get("format", "jpeg")
@@ -435,11 +440,11 @@ def export_one(pid: int, s: dict, seq: int, kw_filter: dict | None) -> Path | No
         if not s["video"].get("include", True):
             return None
         ext = ".mp4" if shutil.which("ffmpeg") and s["video"].get("format") != "original" else Path(rec["fileName"]).suffix.lower()
-        dest = place(folder / f"{stem}{ext}", existing)
+        dest = place(folder / f"{stem}{ext}", existing, taken)
         return None if dest is None else _video(rec, s, dest, hide)
     if fmt == "original":
         src = Path(rec["path"])
-        dest = place(folder / f"{stem}{src.suffix}", existing)
+        dest = place(folder / f"{stem}{src.suffix}", existing, taken)
         if dest is None:
             return None
         copy_file(src, dest)
@@ -457,7 +462,7 @@ def export_one(pid: int, s: dict, seq: int, kw_filter: dict | None) -> Path | No
     if fmt == "dng":
         from app.ai import dng
         from app.services import metadata
-        dest = place(folder / f"{stem}.dng", existing)
+        dest = place(folder / f"{stem}.dng", existing, taken)
         if dest is None:
             return None
         src = Path(rec["path"])
@@ -486,7 +491,7 @@ def export_one(pid: int, s: dict, seq: int, kw_filter: dict | None) -> Path | No
                 metadata.write_sidecar(dest, full)
         return dest
     ext = encode.FORMATS.get(fmt, encode.FORMATS["jpeg"])["ext"]
-    dest = place(folder / f"{stem}.{ext}", existing)
+    dest = place(folder / f"{stem}.{ext}", existing, taken)
     if dest is None:
         return None
     ppi = int(s["size"].get("ppi", 240))
@@ -556,16 +561,18 @@ def run(pids: list[int], settings: dict, progress: Callable[..., Any] | None = N
     sources: list[int] = []
     skipped: list[int] = []
     failed: list[dict] = []
+    made: set[str] = set()
     kw_filter = _export_keywords()
     start = int(s["naming"].get("start", 1))
     for i, pid in enumerate(pids):
         if progress is not None and getattr(progress, "cancelled", False):
             break
         try:
-            p = export_one(pid, s, start + i, kw_filter)
+            p = export_one(pid, s, start + i, kw_filter, lambda path: str(path).casefold() in made and path.exists())
             if p is None:
                 skipped.append(pid)
             else:
+                made.add(str(p).casefold())
                 written.append(str(p))
                 sources.append(pid)
         except Exception as exc:

@@ -123,6 +123,17 @@ def run(cid: int, progress: Callable[..., Any] | None = None) -> dict:
     remote_root = posixpath.join(st.get("path") or "/", *names) if ftp else ""
     if ftp:
         web._mkdirs(ftp, remote_root)
+    holders: dict[str, set[int]] = {}
+
+    def hold(remote: str, pid: int) -> None:
+        holders.setdefault(Path(remote).name.casefold(), set()).add(pid)
+
+    def shared(remote: str, pid: int) -> bool:
+        return bool(holders.get(Path(remote).name.casefold(), set()) - {pid})
+
+    for k, r in pub.items():
+        if r["remote"]:
+            hold(r["remote"], k)
     done, failed = [], []
     try:
         for i, pid in enumerate(todo):
@@ -130,9 +141,10 @@ def run(cid: int, progress: Callable[..., Any] | None = None) -> dict:
                 return {"published": done, "failed": failed, "removed": []}
             try:
                 old = pub.get(pid)
-                path = export.export_one(pid, settings, i + 1, None)
+                path = export.export_one(pid, settings, i + 1, None, lambda p: shared(p.name, pid))
                 if path is None:
                     continue
+                hold(path.name, pid)
                 remote = str(path)
                 if ftp:
                     remote = posixpath.join(remote_root, path.name)
@@ -142,7 +154,7 @@ def run(cid: int, progress: Callable[..., Any] | None = None) -> dict:
                 elif plug:
                     remote = plug.upload(path, names, _photo(pid), old["remote"] if old is not None else "")
                     path.unlink(missing_ok=True)
-                if old is not None and old["remote"] and old["remote"] != remote:
+                if old is not None and old["remote"] and old["remote"] != remote and not shared(old["remote"], pid):
                     _delete(ftp, old["remote"], plug)
                 rev = int(cat.scalar("SELECT develop_rev FROM photos WHERE id=?", (pid,)) or 0)
                 with cat.change("Publish", undoable=False) as ch:
@@ -156,7 +168,9 @@ def run(cid: int, progress: Callable[..., Any] | None = None) -> dict:
         for pid in todo_state["removed"]:
             old = pub.get(pid)
             if old is not None and old["remote"]:
-                _delete(ftp, old["remote"], plug)
+                if not shared(old["remote"], pid):
+                    _delete(ftp, old["remote"], plug)
+                holders[Path(old["remote"]).name.casefold()].discard(pid)
             with cat.change("Unpublish", undoable=False) as ch:
                 ch.delete("published", collection_id=cid, photo_id=pid)
     finally:
