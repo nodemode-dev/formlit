@@ -1,4 +1,5 @@
 import ftplib
+import logging
 import posixpath
 from pathlib import Path
 from typing import Any, Callable
@@ -134,7 +135,7 @@ def run(cid: int, progress: Callable[..., Any] | None = None) -> dict:
     for k, r in pub.items():
         if r["remote"]:
             hold(r["remote"], k)
-    done, failed = [], []
+    done, failed, removed = [], [], []
     try:
         for i, pid in enumerate(todo):
             if getattr(progress, "cancelled", False):
@@ -167,12 +168,17 @@ def run(cid: int, progress: Callable[..., Any] | None = None) -> dict:
                 progress(i + 1, len(todo), f"Publishing {i + 1} of {len(todo)}")
         for pid in todo_state["removed"]:
             old = pub.get(pid)
-            if old is not None and old["remote"]:
-                if not shared(old["remote"], pid):
-                    _delete(ftp, old["remote"], plug)
-                holders[Path(old["remote"]).name.casefold()].discard(pid)
+            try:
+                if old is not None and old["remote"]:
+                    if not shared(old["remote"], pid):
+                        _delete(ftp, old["remote"], plug)
+                    holders[Path(old["remote"]).name.casefold()].discard(pid)
+            except Exception as exc:
+                failed.append({"id": pid, "error": str(exc)})
+                continue
             with cat.change("Unpublish", undoable=False) as ch:
                 ch.delete("published", collection_id=cid, photo_id=pid)
+            removed.append(pid)
     finally:
         if plug is not None:
             plug.close()
@@ -181,7 +187,7 @@ def run(cid: int, progress: Callable[..., Any] | None = None) -> dict:
                 ftp.quit()
             except ftplib.all_errors:
                 ftp.close()
-    return {"published": done, "failed": failed, "removed": todo_state["removed"]}
+    return {"published": done, "failed": failed, "removed": removed}
 
 
 def _delete(ftp: ftplib.FTP | None, remote: str, plug: publish_sdk.Session | None = None) -> None:
@@ -192,8 +198,8 @@ def _delete(ftp: ftplib.FTP | None, remote: str, plug: publish_sdk.Session | Non
             ftp.delete(remote)
         elif not export.is_original(Path(remote)):
             Path(remote).unlink(missing_ok=True)
-    except (OSError, RuntimeError, ftplib.all_errors):
-        return
+    except (OSError, RuntimeError, *ftplib.all_errors) as exc:
+        logging.getLogger("formlit").warning("publish: the old file %s was not deleted: %s", remote, exc)
 
 
 def _photo(pid: int) -> dict:

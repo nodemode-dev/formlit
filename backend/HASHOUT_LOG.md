@@ -1305,6 +1305,13 @@ Built-in plug-ins import as `app.output.services.*` (so the PyInstaller `--colle
 
 Comments are read live from each comment-capable service the photo is published to; a failing service yields a thread with its error instead of failing the request.
 
+### app/output/publish.py · run, _delete
+- refers-to: app/output/publish.py :: run (removed), _delete
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+`ftplib.all_errors` is a tuple, and inside another tuple in an `except` Python refuses it when it compares the raised error, so a server that said no to a delete ended the whole Publish with a TypeError. It is unpacked now. A refused delete is still not a failure for the person: the photo leaves the collection's list and the file's name goes to the engine log. An error of another kind (no connection to a WebDAV or S3 server, a plug-in's own exception) keeps the photo in the list to be removed, counts it as failed and goes on with the next one; `removed` holds only what was removed.
+
 ---
 
 ## app/output/services/s3.py {#output-services-s3}
