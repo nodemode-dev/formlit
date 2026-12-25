@@ -110,9 +110,15 @@ def _on(kind: str, payload: dict) -> None:
         _pending.update(ids)
         if _timer is not None:
             _timer.cancel()
-        _timer = threading.Timer(1.5, _flush)
+        _timer = threading.Timer(1.5, flush)
         _timer.daemon = True
         _timer.start()
+
+
+def flush() -> None:
+    if _pending:
+        with catalog_mod.working("Saving metadata"):
+            _flush()
 
 
 def _flush() -> None:

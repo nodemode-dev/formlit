@@ -1525,6 +1525,23 @@ def redo() -> dict:
 
 def _switch_catalog(path: Path, publish: bool = True) -> dict:
     import sqlite3
+    import traceback
+    from app.engine import events
+    from app.services import watch, xmpwrite
+    try:
+        xmpwrite.flush()
+    except sqlite3.Error:
+        traceback.print_exc()
+    with catalog_mod.switching():
+        done = _become_catalog(path)
+    watch.restart()
+    if publish:
+        events.publish("catalog.changed", path=done["path"], name=done["name"])
+    return done
+
+
+def _become_catalog(path: Path) -> dict:
+    import sqlite3
     from app.core import prefs
     from app.develop import render as render_mod
     from app.services import drives
@@ -1546,12 +1563,7 @@ def _switch_catalog(path: Path, publish: bool = True) -> dict:
         SESSION.selection.clear()
         SESSION.active = None
     c = catalog_mod.adopt(fresh)
-    from app.services import watch
-    watch.restart()
     prefs.update({"catalog": str(path), "recentCatalogs": [str(path)] + [p for p in (prefs.load().get("recentCatalogs") or []) if p != str(path)][:7]})
-    from app.engine import events
-    if publish:
-        events.publish("catalog.changed", path=str(path), name=path.stem)
     return {"path": str(path), "name": path.stem, "photos": int(c.scalar("SELECT COUNT(*) FROM photos") or 0)}
 
 

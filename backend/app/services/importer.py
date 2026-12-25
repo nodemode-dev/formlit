@@ -125,6 +125,7 @@ def _transfer(src: Path, dst: Path, move: bool) -> None:
             side.unlink()
 
 
+@catalog_mod.working("Importing photos")
 def import_files(paths: list[str], mode: str = "add", destination: str = "", folder_template: str = "{date:%Y}/{date:%Y-%m-%d}",
                  rename_template: str = "", custom: str = "", develop: dict | None = None, meta_preset: dict | None = None,
                  keywords: list[str] | None = None, collection: int | None = None, skip_duplicates: bool = True,

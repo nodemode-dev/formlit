@@ -8,6 +8,7 @@ from typing import Any, Iterator
 
 from app.core import config
 from app.engine import events
+from app.engine.commands import CommandError
 
 SCHEMA_VERSION = 1
 UNDO_DEPTH = 300
@@ -414,7 +415,49 @@ class Catalog:
 
 _catalog: Catalog | None = None
 _catalog_lock = threading.Lock()
+_in_use = threading.Condition()
+_work: list[str] = []
+_switching = False
 notice = ""
+
+
+def claim(label: str, wait: bool = True) -> None:
+    with _in_use:
+        if _switching and not wait:
+            raise CommandError("formlit is opening another catalog. Try again when it is open")
+        _in_use.wait_for(lambda: not _switching)
+        _work.append(label)
+
+
+def release(label: str) -> None:
+    with _in_use:
+        _work.remove(label)
+        _in_use.notify_all()
+
+
+@contextmanager
+def working(label: str) -> Iterator[None]:
+    claim(label)
+    try:
+        yield
+    finally:
+        release(label)
+
+
+@contextmanager
+def switching(patience: float = 2.0) -> Iterator[None]:
+    global _switching
+    with _in_use:
+        if not _in_use.wait_for(lambda: not _work and not _switching, patience):
+            doing = ", ".join(dict.fromkeys(_work)) or "Opening another catalog"
+            raise CommandError(f"formlit is still working in this catalog ({doing}). Wait for it to finish or cancel it, then open the other catalog")
+        _switching = True
+    try:
+        yield
+    finally:
+        with _in_use:
+            _switching = False
+            _in_use.notify_all()
 
 
 def get() -> Catalog:

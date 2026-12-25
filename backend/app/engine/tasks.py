@@ -6,10 +6,12 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable
 
 from app.core import config
+from app.engine import catalog as catalog_mod
 from app.engine import events
 
 _ids = itertools.count(1)
 _lock = threading.Lock()
+APART = {"model", "modelsFolder", "lensdb"}
 TASKS: dict[int, dict] = {}
 _runner = ThreadPoolExecutor(max_workers=2, thread_name_prefix="formlit-task")
 POOL = ThreadPoolExecutor(max_workers=config.workers(), thread_name_prefix="formlit-render")
@@ -35,6 +37,8 @@ class Progress:
 
 
 def start(kind: str, label: str, fn: Callable[[Progress], Any]) -> int:
+    if kind not in APART:
+        catalog_mod.claim(label, wait=False)
     tid = next(_ids)
     with _lock:
         TASKS[tid] = {"id": tid, "kind": kind, "label": label, "state": "running", "done": 0, "total": 0, "result": None, "error": None, "started": time.time()}
@@ -57,6 +61,9 @@ def start(kind: str, label: str, fn: Callable[[Progress], Any]) -> int:
             with _lock:
                 TASKS[tid].update(state="failed", error=said)
             events.publish("task", id=tid, kind=kind, state="failed", label=label, error=said)
+        finally:
+            if kind not in APART:
+                catalog_mod.release(label)
 
     _runner.submit(run)
     return tid

@@ -55,13 +55,14 @@ def _tick(s: dict) -> list[int]:
 
 def _loop() -> None:
     while not _stop.is_set():
-        s = settings()
-        if not s.get("enabled"):
-            break
-        try:
-            _tick(s)
-        except Exception as exc:
-            events.publish("autoImport", error=str(exc))
+        with catalog_mod.working("Auto Import"):
+            s = settings()
+            if not s.get("enabled"):
+                break
+            try:
+                _tick(s)
+            except Exception as exc:
+                events.publish("autoImport", error=str(exc))
         _stop.wait(max(0.5, float(s.get("interval") or 2.0)))
 
 

@@ -626,6 +626,13 @@ Each change keeps its operations (insert, update with before and after, delete, 
 
 Undo used to restore only the catalog: undoing Rename Photos or Rename Folder left the files under their new names, so the photos went missing. A command that moves a file or folder now records `ch.moved(src, dst)` in its change; `_apply` checks every move first (the source must exist and the target must be free), then renames on disk in replay order, so undo and redo move the files with the rows. If a check fails, nothing is applied and the entry goes back on its stack, so the user can fix the clash and try again. Delete from Disk is not undoable (the files are in the system trash, which formlit cannot reach on every platform), so its catalog removal is recorded with `undoable=False` and the confirmation says so. `keyword_id` refuses an empty or non-text keyword, which had created keyword 0 and stray one-letter keywords.
 
+### app/engine/catalog.py · claim, release, working, switching · app/engine/tasks.py · APART
+- refers-to: app/engine/catalog.py :: claim, release, working, switching; app/engine/tasks.py :: APART, start; app/engine/cmd_library.py :: _switch_catalog, _become_catalog; app/services/importer.py :: import_files; app/services/watch.py :: _loop; app/services/xmpwrite.py :: flush
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+A catalog switch closed the database under running work. An import asks `catalog.get()` again for every photo, so after the switch it raised on the closed catalog, and a Move import had by then taken the files off the card without registering them anywhere. Work now claims the open catalog by its label and a switch is refused, with the labels, while there is a claim; it waits two seconds first, because Auto Import claims it for a moment on each tick. A task holds its claim from `start`, not from its first line, because a queued task already carries photo ids of this catalog. `APART` are the tasks that never touch a catalog. A task cannot start while a switch is under way, for the same reason; `import_files` and the watcher wait, because they carry paths and read their settings afterwards. The watcher is restarted after the switch, not inside it, where it would be waited for while it waits. Metadata still due to be saved (1.5 s after a change) is saved before the switch, or its ids would be looked up in the other catalog.
+
 ---
 
 ## app/engine/commands.py {#engine-commands}
