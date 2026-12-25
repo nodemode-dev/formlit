@@ -1,0 +1,6 @@
+{
+"0": "formlit kan ikke fjerne stedet fra {0}. Velg et annet format for filen",
+"1": "formlit trenger ffmpeg for å fjerne stedet fra {0}",
+"2": "Originalen til {0} er frakoblet. Koble til stasjonen, eller eksporter bildet i høyst {1} px fra den smarte forhåndsvisningen",
+"3": "En annen person heter allerede {0}. Gi ansiktene til denne personen det navnet i bildene for å slå de to sammen"
+}

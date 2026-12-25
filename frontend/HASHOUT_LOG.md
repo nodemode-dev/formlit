@@ -190,6 +190,13 @@ The title row's fit also counts a menu bar that is cut off: under 720 px a rule 
 
 Translations. `keys20.json` with all 25 languages in `locales20/`; the reviewer's export (`setup/i18n_review.py`) now reads tables 18 to 20 too.
 
+### src/i18n/keys22.json, locales22, index.ts · the engine's sentences on location, offline originals and people
+- refers-to: src/i18n/keys22.json; src/i18n/locales22/*.json; src/i18n/index.ts :: loaders22, initLanguage; setup/i18n_review.py :: PLAIN
+- kind: feat
+- logged: v0.64.2 · 2026-12-25
+
+Four sentences the engine answers with (two of `location.py`, one of `render_photo`, one of `people_rename`), in all 25 languages. They reach the window as the second half of "{0} could not be exported: {1}", which looks up its parts. Intelligent Preview and offline are each catalog's own words. No native speaker has read them.
+
 ---
 
 ## v0.64.0 · menu keys, one kind of list, the title bar's fit (2026-12-21) {#menu-keys}

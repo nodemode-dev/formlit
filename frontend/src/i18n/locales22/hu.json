@@ -1,0 +1,6 @@
+{
+"0": "A formlit nem tudja eltávolítani a helyadatot ebből: {0}. Válasszon hozzá másik formátumot",
+"1": "A formlitnek ffmpeg kell a helyadat eltávolításához ebből: {0}",
+"2": "A(z) {0} eredetije offline. Csatlakoztassa a meghajtóját, vagy exportálja legfeljebb {1} px méretben az intelligens előnézetéből",
+"3": "Már van {0} nevű másik személy. A kettő egyesítéséhez adja ezt a nevet a személy arcainak a fotókon"
+}

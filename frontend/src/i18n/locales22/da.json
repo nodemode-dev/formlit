@@ -1,0 +1,6 @@
+{
+"0": "formlit kan ikke fjerne placeringen fra {0}. Vælg et andet format til filen",
+"1": "formlit skal bruge ffmpeg for at fjerne placeringen fra {0}",
+"2": "Originalen til {0} er offline. Tilslut dens drev, eller eksportér den i højst {1} px fra dens smart-forhåndsvisning",
+"3": "En anden person hedder allerede {0}. Hvis de to skal samles, så giv denne persons ansigter det navn på fotoene"
+}

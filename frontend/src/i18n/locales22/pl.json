@@ -1,0 +1,6 @@
+{
+"0": "formlit nie może usunąć lokalizacji z {0}. Wybierz dla tego pliku inny format",
+"1": "formlit potrzebuje ffmpeg, aby usunąć lokalizację z {0}",
+"2": "Oryginał {0} jest offline. Podłącz jego dysk albo wyeksportuj zdjęcie z inteligentnego podglądu w rozmiarze do {1} px",
+"3": "Inna osoba nazywa się już {0}. Aby je połączyć, nadaj twarzom tej osoby na zdjęciach to imię"
+}

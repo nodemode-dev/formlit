@@ -1,0 +1,6 @@
+{
+"0": "formlit no puede quitar la ubicación de {0}. Elija otro formato para el archivo",
+"1": "formlit necesita ffmpeg para quitar la ubicación de {0}",
+"2": "El original de {0} está sin conexión. Conecte su unidad o expórtelo a {1} px como máximo desde su previsualización inteligente",
+"3": "Otra persona ya se llama {0}. Para unir las dos, asigne ese nombre a las caras de esta persona en las fotos"
+}

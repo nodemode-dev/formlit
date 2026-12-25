@@ -1,0 +1,6 @@
+{
+"0": "formlit kann den Ort nicht aus {0} entfernen. Wählen Sie dafür ein anderes Format",
+"1": "formlit benötigt ffmpeg, um den Ort aus {0} zu entfernen",
+"2": "Das Original von {0} ist offline. Schließen Sie das Laufwerk an, oder exportieren Sie das Foto mit höchstens {1} px aus der Smart-Vorschau",
+"3": "Eine andere Person heißt bereits {0}. Um beide zusammenzuführen, geben Sie den Gesichtern dieser Person in den Fotos diesen Namen"
+}

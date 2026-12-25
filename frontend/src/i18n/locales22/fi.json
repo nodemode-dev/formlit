@@ -1,0 +1,6 @@
+{
+"0": "formlit ei voi poistaa sijaintia tiedostosta {0}. Valitse sille toinen tiedostomuoto",
+"1": "formlit tarvitsee ffmpegin sijainnin poistamiseen tiedostosta {0}",
+"2": "Kuvan {0} alkuperäinen on offline-tilassa. Liitä sen asema tai vie kuva älyesikatselusta enintään {1} px:n kokoisena",
+"3": "Toisen henkilön nimi on jo {0}. Yhdistä heidät antamalla tämän henkilön kasvoille kuvissa sama nimi"
+}

@@ -1,0 +1,6 @@
+{
+"0": "formlit kan inte ta bort platsen från {0}. Välj ett annat format för filen",
+"1": "formlit behöver ffmpeg för att ta bort platsen från {0}",
+"2": "Originalet till {0} är offline. Anslut dess enhet eller exportera fotot i högst {1} px från dess smarta förhandsvisning",
+"3": "En annan person heter redan {0}. Ge den här personens ansikten det namnet i fotona för att slå ihop de två"
+}
