@@ -1,0 +1,13 @@
+[
+"formlit is still working in this catalog ({0}). Wait for it to finish or cancel it, then open the other catalog",
+"formlit is opening another catalog. Try again when it is open",
+"Listing stopped at {0}, the rest is not imported",
+"{0} photos, the first {1} are shown",
+"{0} already in the catalog",
+"List All",
+"Look through the whole folder. On a slow drive this can take a while.",
+"{0} stays on disk, because another copy of the photo in the catalog uses it.",
+"{0} files stay on disk, because other copies of the photos in the catalog use them.",
+"{0} belongs to another photo with the same name as {1}; rename one of the two to save it",
+"Saved the metadata of {0}; {1} could not be saved ({2})"
+]

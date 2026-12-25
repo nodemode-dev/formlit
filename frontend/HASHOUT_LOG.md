@@ -1552,6 +1552,13 @@ Browse buttons beside the destination and second copy fields open the picker wit
 
 The dialog imports the paths it holds, so a listing that stopped early left photos behind without a word. The status line now says where the listing stopped and that the rest is not imported, and List All asks for the whole folder, however long it takes. All of those files are then held and imported; only the first 5000 (`SHOWN`) get a cell, and the line says so. Files the person had unchecked stay unchecked. `look` counts scans, because a long List All can end after a newer scan of the same folder. The button sits in the bar before the spacer, so nothing beside it moves.
 
+### src/i18n/keys21.json, locales21, index.ts · the sentences of 0.64.2
+- refers-to: src/i18n/keys21.json; src/i18n/locales21/*.json; src/i18n/index.ts :: loaders21, initLanguage; setup/i18n_review.py :: PLAIN
+- kind: feat
+- logged: v0.64.2 · 2026-12-25
+
+Eleven strings in all 25 languages: the import listing, the files Delete from Disk keeps, metadata that could not be saved, and the engine's two answers when a catalog cannot be changed yet. What a running job is called inside such an answer is translated by itself, like any other text. Where a language changes the noun with the number, the sentence is built around the number instead.
+
 ### src/modules/library/sources.ts · home, folderNodes, lib.volumeReconnect · src/state/catalog.ts · VolumeRow.movedTo
 - refers-to: src/modules/library/sources.ts :: home, folderNodes, SourcePanels.folders onContext, commands · src/state/catalog.ts :: VolumeRow
 - kind: feat

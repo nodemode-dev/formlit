@@ -1,0 +1,13 @@
+{
+"0": "formlit v tomto katalogu ještě pracuje ({0}). Počkejte na dokončení nebo práci zrušte a pak otevřete druhý katalog",
+"1": "formlit právě otevírá jiný katalog. Zkuste to znovu, až bude otevřený",
+"2": "Výpis skončil na {0}, zbytek se neimportuje",
+"3": "Fotografie: {0}, zobrazeno je prvních {1}",
+"4": "Už v katalogu: {0}",
+"5": "Vypsat vše",
+"6": "Prohledat celou složku. Na pomalém disku to může chvíli trvat.",
+"7": "{0} zůstává na disku, protože ho používá jiná kopie fotografie v katalogu.",
+"8": "Soubory, které zůstávají na disku: {0}. Používají je jiné kopie fotografií v katalogu.",
+"9": "{0} patří jiné fotografii se stejným názvem jako {1}; pro uložení jednu z nich přejmenujte",
+"10": "Metadata uložena: {0}; nepodařilo se uložit: {1} ({2})"
+}

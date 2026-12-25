@@ -1,0 +1,13 @@
+{
+"0": "formlit bu katalogda hâlâ çalışıyor ({0}). Bitmesini bekleyin ya da iptal edin, sonra diğer kataloğu açın",
+"1": "formlit başka bir katalog açıyor. Açıldığında yeniden deneyin",
+"2": "Liste {0} fotoğrafta durdu, kalanı içe aktarılmaz",
+"3": "{0} fotoğraf, ilk {1} tanesi gösteriliyor",
+"4": "{0} tanesi zaten katalogda",
+"5": "Tümünü Listele",
+"6": "Klasörün tamamına bakar. Yavaş bir sürücüde bu biraz sürebilir.",
+"7": "{0} diskte kalıyor, çünkü fotoğrafın katalogdaki başka bir kopyası onu kullanıyor.",
+"8": "{0} dosya diskte kalıyor, çünkü fotoğrafların katalogdaki başka kopyaları onları kullanıyor.",
+"9": "{0}, {1} ile aynı ada sahip başka bir fotoğrafa ait; kaydetmek için ikisinden birini yeniden adlandırın",
+"10": "{0} fotoğrafın meta verileri kaydedildi; {1} tanesi kaydedilemedi ({2})"
+}

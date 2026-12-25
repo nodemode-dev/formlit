@@ -1,0 +1,13 @@
+{
+"0": "O formlit ainda está trabalhando neste catálogo ({0}). Espere terminar ou cancele e depois abra o outro catálogo",
+"1": "O formlit está abrindo outro catálogo. Tente de novo quando ele estiver aberto",
+"2": "A lista parou em {0}; o restante não é importado",
+"3": "{0} fotos, as primeiras {1} são mostradas",
+"4": "{0} já no catálogo",
+"5": "Listar todas",
+"6": "Examinar a pasta inteira. Em uma unidade lenta isso pode demorar um pouco.",
+"7": "{0} permanece no disco porque outra cópia da foto no catálogo o usa.",
+"8": "{0} arquivos permanecem no disco porque outras cópias das fotos no catálogo os usam.",
+"9": "{0} pertence a outra foto com o mesmo nome de {1}; renomeie uma das duas para salvar",
+"10": "Metadados salvos: {0}; não foi possível salvar: {1} ({2})"
+}
