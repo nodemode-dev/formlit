@@ -30,6 +30,7 @@ POINTER = re.compile(rb"\x25\x88[\x04\x0d]\0\x01\0\0\0|\x88\x25\0[\x04\x0d]\0\0\
 SEALED = re.compile(rb"Raw profile type (?:exif|APP1|xmp|iptc|8bim)|brob(?:Exif|xml )|com\.apple\.quicktime\.location")
 TAGS = re.compile(r"location|gps|xyz", re.I)
 PLACE = re.compile(r"([+-]\d{1,3}\.\d+)([+-]\d{1,3}\.\d+)")
+LOCI = re.compile(rb"loci\0{4}..[^\0]*\0.(.{8})", re.S)
 
 
 def refuse(name: str) -> ValueError:
@@ -230,7 +231,12 @@ def of_video(path: Path) -> dict:
         with path.open("rb") as f:
             head = f.read(HEAD)
             f.seek(max(0, path.stat().st_size - HEAD))
-            texts = [(head + f.read()).decode("latin-1")]
+            ends = head + f.read()
+        for box in LOCI.finditer(ends):
+            lon, lat = struct.unpack(">ii", box.group(1))
+            if (lon or lat) and abs(lat) <= 90 << 16 and abs(lon) <= 180 << 16:
+                return {"gpsLat": lat / 65536, "gpsLon": lon / 65536}
+        texts = [ends.decode("latin-1")]
     for m in filter(None, map(PLACE.search, texts)):
         return {"gpsLat": float(m.group(1)), "gpsLon": float(m.group(2))}
     return {}

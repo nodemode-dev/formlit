@@ -1232,7 +1232,7 @@ The names removed are the ones `encode.filtered` leaves out of a rendered export
 
 A video is copied stream by stream with only picture and sound, because a GoPro or DJI file keeps its track in data and subtitle streams, and the tags that name a place are emptied; `check_video` reads the result before it gets its name. A clip with nothing to remove is still copied byte for byte. AVCHD camcorders write the position into the picture stream itself, so such a clip is refused (`_gps_in_picture`). Without FFmpeg a video cannot be cleaned and is refused.
 
-Private locations look at the coordinates in the file as well as the ones in the catalog: a pin moved or cleared in the Map module leaves the camera's in the original. Include (None, Copyright Only and so on) still says what goes into the sidecar of an Original, as before, not what is taken out of the file.
+Private locations look at the coordinates in the file as well as the ones in the catalog: a pin moved or cleared in the Map module leaves the camera's in the original. Without ffprobe a clip is read by `of_video` itself: the text form (`+48.1+011.5/`) and the 3GPP `loci` box, whose numbers are binary. Include (None, Copyright Only and so on) still says what goes into the sidecar of an Original, as before, not what is taken out of the file.
 
 ### app/output/export.py · render_photo with the original offline
 - refers-to: app/services/previews.py :: source (fromPreview); app/output/export.py :: render_photo, export_one (dng branch); app/output/pages.py :: cell_image; app/output/slideshow.py :: Slide; app/output/web.py :: write_site; app/output/proof.py :: write
