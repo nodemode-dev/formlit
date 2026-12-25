@@ -39,6 +39,9 @@ def write(pid: int) -> str:
     owned = metadata.owns_sidecar(path)
     if _settings["embed"] and xmpembed.supports(path) and (not owned or not metadata.sidecar_path(path).is_file()):
         try:
+            if rec["gpsRemoved"]:
+                from app.output import location
+                location.drop_camera_place(path)
             xmpembed.write(path, metadata.merge_xmp(metadata.build_xmp(rec), xmpembed.read(path)))
             where = "file"
         except (OSError, ValueError) as exc:

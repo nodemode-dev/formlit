@@ -65,7 +65,7 @@ def _irb(data: bytearray, at: int, end: int) -> None:
         at += size + size % 2
 
 
-def _ifds(data: bytearray, base: int) -> None:
+def _ifds(data: bytearray, base: int, camera_only: bool = False) -> None:
     e, first = _ifd0(bytes(data[base:base + 8]))
     todo, seen = [(first, True)], {0}
     while todo:
@@ -79,9 +79,9 @@ def _ifds(data: bytearray, base: int) -> None:
         while p < at + 2 + 12 * n:
             tag, typ, count, val = struct.unpack_from(e + "HHII", data, p)
             size = TYPE_SIZE.get(typ, 1) * count
-            if tag == WHOLE_RAW:
+            if tag == WHOLE_RAW and not camera_only:
                 raise ValueError("the raw file is packed inside")
-            if tag == GPS_IFD or tag in GEO_TAGS:
+            if tag == GPS_IFD or (tag in GEO_TAGS and not camera_only):
                 if tag == GPS_IFD:
                     _empty(data, base, val, e)
                 elif size > 4:
@@ -93,9 +93,9 @@ def _ifds(data: bytearray, base: int) -> None:
                 continue
             if tag in IFD_LINKS:
                 todo.extend((o, False) for o in ([val] if size <= 4 else struct.unpack_from(f"{e}{count}I", data, base + val)))
-            elif tag == 33723 and size > 4:
+            elif tag == 33723 and size > 4 and not camera_only:
                 _iim(data, base + val, base + val + size)
-            elif tag == 34377 and size > 4:
+            elif tag == 34377 and size > 4 and not camera_only:
                 _irb(data, base + val, base + val + size)
             p += 12
         if chained:
@@ -156,6 +156,26 @@ def copy_without(src: Path, dest: Path) -> None:
         os.replace(part, dest)
     except (ValueError, struct.error, IndexError) as exc:
         raise refuse(src.name) from exc
+    finally:
+        part.unlink(missing_ok=True)
+
+
+def drop_camera_place(path: Path) -> None:
+    if metadata.read_exif(path).get("gpsLat") is None:
+        return
+    data = bytearray(path.read_bytes())
+    part = path.with_name(path.name + ".part")
+    try:
+        if path.suffix.lower() in TIFF:
+            _ifds(data, 0, True)
+        for m in list(EXIF.finditer(data)):
+            _ifds(data, m.end(), True)
+        part.write_bytes(data)
+        if metadata.read_exif(part).get("gpsLat") is not None:
+            raise ValueError("the camera's location is still there")
+        os.replace(part, path)
+    except (struct.error, IndexError) as exc:
+        raise ValueError("its EXIF cannot be read") from exc
     finally:
         part.unlink(missing_ok=True)
 

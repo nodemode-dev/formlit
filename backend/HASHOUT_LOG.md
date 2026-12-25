@@ -2659,6 +2659,8 @@ A location set in the Map module marked the photo as changed, but `build_xmp` ne
 
 `fl:location` says whose the location is. `set`: formlit wrote it, so it may replace or remove it later. `removed`: the person took it away, so the camera's EXIF location does not come back on the next import. Without the mark, and with no location in the catalog, a location in an existing sidecar stays: earlier versions never read it, so the catalog cannot know that it was removed. A location the catalog did know (in the photo's `exif`) and that is gone from it counts as removed.
 
+A removed location also leaves the EXIF of a JPEG, TIFF or DNG when its metadata is saved into the file (`output/location.py :: drop_camera_place`), because other programs read it there. Only the GPS directory goes, in place, so nothing else in the file moves. With sidecars chosen, or a sidecar already there, the file is not touched. The catalog keeps the camera's coordinates in `exif`, so Undo brings the place back, and the next save writes it as XMP.
+
 ### app/engine/agent_lookup.py at 1.1.0 · setup/agents.py · LOOKUP_HASHES
 - refers-to: app/engine/agent_lookup.py :: plain_name, batch_file, shim_target, cmd_safe, start_argv, CommandLineRefused; setup/agents.py :: LOOKUP_HASHES; tests/test_agent_start_windows.py
 - kind: fix

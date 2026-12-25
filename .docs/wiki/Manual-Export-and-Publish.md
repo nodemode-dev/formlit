@@ -45,7 +45,7 @@ File > Plug-in Manager... (Alt+Shift+Mod+,) lists installed publish plug-ins and
 
 ## Saving edits into the files
 
-Your edits live in the catalog. To let other programs see ratings, keywords and develop settings, choose Metadata > Save Metadata to Files (Mod+S), which writes XMP sidecars (or into JPEG, TIFF and DNG files, if that is chosen in Preferences). Metadata > Read Metadata from Files brings changes made elsewhere back in. Preferences can write XMP automatically after every change.
+Your edits live in the catalog. To let other programs see ratings, keywords and develop settings, choose Metadata > Save Metadata to Files (Mod+S), which writes XMP sidecars (or into JPEG, TIFF and DNG files, if that is chosen in Preferences). A location you took away with Remove Location is then taken out of the file as well. Metadata > Read Metadata from Files brings changes made elsewhere back in. Preferences can write XMP automatically after every change.
 
 ## Related
 
