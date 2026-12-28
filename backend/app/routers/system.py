@@ -7,8 +7,17 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import PlainTextResponse
 
 from app.core import android_guard, config, prefs, signed_urls, window_key
+from app.engine import events
 
 router = APIRouter(prefix="/api", tags=["system"])
+
+
+def _another_catalog(kind: str, _: dict) -> None:
+    if kind == "catalog.changed":
+        signed_urls.renew()
+
+
+events.listen(_another_catalog)
 
 
 def _has(module: str) -> bool:

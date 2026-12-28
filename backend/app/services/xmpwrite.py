@@ -7,7 +7,7 @@ from app.engine import catalog as catalog_mod
 from app.engine import events, records
 from app.services import metadata, xmpembed
 
-WATCH = {"rating", "flag", "label", "meta", "develop", "capture_time", "gps_lat", "gps_lon", "keywords"}
+WATCH = {"rating", "flag", "label", "meta", "develop", "capture_time", "gps_lat", "gps_lon", "gps_alt", "keywords"}
 _lock = threading.Lock()
 _pending: set[int] = set()
 _timer: threading.Timer | None = None
@@ -24,7 +24,8 @@ def record_of(pid: int) -> tuple[Path, dict] | None:
     d = records.detail(catalog_mod.get(), pid)
     if d is None or d.get("masterId"):
         return None
-    rec = {"rating": d["r"], "label": d["l"], "meta": d["meta"], "keywords": d["keywords"], "captureTime": d["captureTime"],
+    rec = {"rating": d["r"], "label": d["l"], "meta": d["meta"], "keywords": d["keywords"], "captureTime": d["captureTime"], **{k: d[k] for k in metadata.GPS_FIELDS},
+           "gpsRemoved": d["gpsLat"] is None and d["exif"].get("gpsLat") is not None,
            "develop": json.dumps(d["develop"], separators=(",", ":")) if d["develop"] else "", "aspect": (d["w"] / d["h"]) if d.get("w") and d.get("h") else 1.5}
     return Path(d["path"]), rec
 
@@ -38,12 +39,17 @@ def write(pid: int) -> str:
     owned = metadata.owns_sidecar(path)
     if _settings["embed"] and xmpembed.supports(path) and (not owned or not metadata.sidecar_path(path).is_file()):
         try:
+            if rec["gpsRemoved"]:
+                from app.output import location
+                location.drop_camera_place(path)
             xmpembed.write(path, metadata.merge_xmp(metadata.build_xmp(rec), xmpembed.read(path)))
             where = "file"
         except (OSError, ValueError) as exc:
             if not owned:
                 raise OSError(f"{path.name} could not take its metadata in the file ({exc}), and {metadata.sidecar_path(path).name} belongs to another photo with the same name") from exc
             where = ""
+    if not owned and not xmpembed.supports(path):
+        raise OSError(f"{metadata.sidecar_path(path).name} belongs to another photo with the same name as {path.name}; rename one of the two to save it")
     if not where and not owned:
         raise OSError(f"{metadata.sidecar_path(path).name} belongs to another photo with the same name as {path.name}; turn on writing metadata into files to save it")
     if not where:
@@ -61,7 +67,7 @@ def write(pid: int) -> str:
 
 def check(ids: list[int] | None = None) -> dict:
     c = catalog_mod.get()
-    rows = c.rows("SELECT id FROM photos WHERE master_id IS NULL AND xmp_time > 0" + (f" AND id IN ({','.join('?' * len(ids))})" if ids else ""), tuple(ids or []))
+    rows = c.rows("SELECT id FROM photos WHERE master_id IS NULL AND xmp_time > 0" + (" AND id IN (SELECT value FROM json_each(?))" if ids else ""), (json.dumps(ids),) if ids else ())
     conflicts = []
     for r in rows:
         pid = int(r["id"])
@@ -110,9 +116,15 @@ def _on(kind: str, payload: dict) -> None:
         _pending.update(ids)
         if _timer is not None:
             _timer.cancel()
-        _timer = threading.Timer(1.5, _flush)
+        _timer = threading.Timer(1.5, flush)
         _timer.daemon = True
         _timer.start()
+
+
+def flush() -> None:
+    if _pending:
+        with catalog_mod.working("Saving metadata"):
+            _flush()
 
 
 def _flush() -> None:

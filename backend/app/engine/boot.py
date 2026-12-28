@@ -72,22 +72,50 @@ def _restore_catalog() -> None:
     catalog_mod.notice = f"The last catalog, {last}, was not opened because {where}. formlit opened its own catalog; connect the drive and choose Open Catalog to go back."
 
 
-def _open_catalog() -> None:
-    """The engine always starts: a catalog that cannot be opened (a drive that went read-only, a damaged file)
-    gives way to formlit's own catalog, and the window says so once."""
+def _try_catalog(path) -> tuple[str, bool] | None:
     import logging
-    import os
     import sqlite3
     try:
         catalog_mod.get()
-        return
+        return None
     except (sqlite3.Error, OSError) as exc:
-        failed = os.environ.pop("FORMLIT_CATALOG", "")
-        logging.getLogger("formlit.boot").warning("catalog %s did not open: %s", failed, exc)
+        logging.getLogger("formlit.boot").warning("catalog %s did not open: %s", path, exc)
+        if getattr(exc, "sqlite_errorcode", 0) & 0xFF in (sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB):
+            return "the file is damaged", True
         from app.services import drives
-        why = drives.explain(exc, failed) if isinstance(exc, OSError) else str(exc)
-        catalog_mod.notice = f"The catalog {failed} could not be opened ({why}). formlit opened its own catalog instead."
-    catalog_mod.get()
+        return drives.explain(exc, path) if isinstance(exc, OSError) else str(exc), False
+
+
+def _open_catalog() -> None:
+    """The engine always starts: a catalog that cannot be opened (a drive that went read-only, a damaged file)
+    gives way to formlit's own catalog, and that one to a new one beside it. Nothing is moved or changed, and the
+    window says so once."""
+    import os
+    from app.core import config, prefs
+    chosen = os.environ.get("FORMLIT_CATALOG", "").strip()
+    if chosen:
+        failed = _try_catalog(chosen)
+        if failed is None:
+            return
+        del os.environ["FORMLIT_CATALOG"]
+        catalog_mod.notice = f"The catalog {chosen} could not be opened ({failed[0]}). formlit opened its own catalog instead."
+    own = config.catalog_path()
+    failed = _try_catalog(own)
+    if failed is None:
+        return
+    for n in range(2, 10):
+        path = own.parent.with_name(f"{own.parent.name} {n}") / f"{own.stem} {n}{own.suffix}"
+        os.environ["FORMLIT_CATALOG"] = str(path)
+        if _try_catalog(path) is None:
+            break
+    else:
+        raise RuntimeError(f"No catalog could be opened in {own.parent.parent}: {failed[0]}")
+    catalog_mod.notice = f"The catalog {own} could not be opened ({failed[0]}). It was left as it is, and formlit opened {path} instead."
+    kept = prefs.load()
+    fresh = {"recentCatalogs": [str(path)] + [p for p in (kept.get("recentCatalogs") or []) if p != str(path)][:7]}
+    if failed[1] and (kept.get("catalog") or str(own)) == str(own):
+        fresh["catalog"] = str(path)
+    prefs.update(fresh)
 
 
 async def start() -> None:

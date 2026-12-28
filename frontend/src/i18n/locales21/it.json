@@ -1,0 +1,13 @@
+{
+"0": "formlit sta ancora lavorando in questo catalogo ({0}). Attendi che finisca o annulla, poi apri l’altro catalogo",
+"1": "formlit sta aprendo un altro catalogo. Riprova quando sarà aperto",
+"2": "L’elenco si è fermato a {0}, il resto non viene importato",
+"3": "{0} foto, sono mostrate le prime {1}",
+"4": "{0} già nel catalogo",
+"5": "Elenca tutte",
+"6": "Esamina tutta la cartella. Su un’unità lenta può richiedere un po’ di tempo.",
+"7": "{0} resta sul disco perché un’altra copia della foto nel catalogo lo usa.",
+"8": "{0} file restano sul disco perché altre copie delle foto nel catalogo li usano.",
+"9": "{0} appartiene a un’altra foto con lo stesso nome di {1}; rinomina una delle due per salvare",
+"10": "Metadati salvati: {0}; non salvati: {1} ({2})"
+}

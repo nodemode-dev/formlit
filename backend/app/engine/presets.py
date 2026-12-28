@@ -141,7 +141,8 @@ def blended(dev: dict, preset: str, amount: float = 100.0) -> dict:
     groups = sorted({g for g, keys in S.GROUPS.items() for k in src if k in keys}) or None
     new = S.apply_groups(dev, src, groups, amount / 100.0)
     if src.get("masks"):
-        new["masks"] = merge_masks(dev.get("masks") or [], src["masks"], amount / 100.0)
+        from app.develop.turn import orientation
+        new["masks"] = merge_masks(dev.get("masks") or [], src["masks"], amount / 100.0, orientation(new))
     return new
 
 
@@ -163,13 +164,18 @@ def apply(preset: str, ids: Any = None, amount: float = 100.0) -> dict:
     return {"ids": pids, "preset": name}
 
 
-def merge_masks(old: list, add: list, amount: float = 1.0) -> list:
+def merge_masks(old: list, add: list, amount: float = 1.0, side: int = 0) -> list:
     import copy as copy_mod
+    from app.develop.turn import base_key, turned_masks
+
+    def names(m: dict) -> set:
+        found = {c.get("shape", {}).get("bitmap") for c in m.get("components") or []}
+        return {base_key(k) if k else k for k in found}
     out = copy_mod.deepcopy(old)
-    keys = {c.get("shape", {}).get("bitmap") for m in out for c in m.get("components") or []}
+    keys = {k for m in out for k in names(m)}
     nid = max([int(m.get("id", 0)) for m in out] + [0])
-    for m in add:
-        own = {c.get("shape", {}).get("bitmap") for c in m.get("components") or []}
+    for m in turned_masks(add, side):
+        own = names(m)
         if own and own <= keys and any(x.get("name") == m.get("name") for x in out):
             continue
         nid += 1
@@ -186,11 +192,34 @@ def create(name: str, group: str = "User Presets", id: int | None = None, groups
         pid = int(id) if id is not None else resolve_ids("active")[0]
         dev, _ = current(pid)
         settings = S.pick_groups(dev, groups or [g for g in S.GROUPS if g not in ("crop", "masks", "spots", "redEye")])
+    if (group, name) in _user_presets():
+        raise CommandError(f"The preset {name} is already in {group}. To replace it, use Update with Current Settings in its menu, or give the new one another name.")
+    path = _save(name, group, groups, settings)
+    return {"id": f"user:{path.relative_to(user_dir()).as_posix()}"}
+
+
+def _user_presets() -> dict[tuple[str, str], dict]:
+    return {(p["group"], p["name"]): p["settings"] for p in all_presets() if not p["builtin"]}
+
+
+def _save(name: str, group: str, groups: list[str] | None, settings: dict) -> Path:
+    from app.services import rename
     folder = user_dir() / _slug(group or "User Presets")
     folder.mkdir(parents=True, exist_ok=True)
-    path = folder / f"{_slug(name) or 'preset'}.flpreset"
+    path = rename.unique(folder / f"{_slug(name) or 'preset'}.flpreset")
     path.write_text(json.dumps({"name": name, "group": group, "groups": groups, "settings": settings}, indent=1), encoding="utf-8")
-    return {"id": f"user:{path.relative_to(user_dir()).as_posix()}"}
+    return path
+
+
+def _add(have: dict[tuple[str, str], dict], name: str, group: str, groups: list[str] | None, settings: dict) -> str:
+    settings = json.loads(json.dumps(settings))
+    free, n = name, 2
+    while have.get((group, free), settings) != settings:
+        free, n = f"{name} {n}", n + 1
+    if (group, free) not in have:
+        _save(free, group, groups, settings)
+        have[(group, free)] = settings
+    return free
 
 
 def user_file(id: str) -> Path:
@@ -307,16 +336,20 @@ def import_presets(paths: list[str]) -> dict:
     from app.develop import adobe_profile
     from app.services import xmp_presets
     made = []
+    have = _user_presets()
     for raw in paths:
         p = Path(raw).expanduser()
         files = [p] if p.is_file() else sorted(p.rglob("*")) if p.is_dir() else []
         files = [x for f in files for x in (_unzip(f) if f.suffix.lower() == ".zip" else [f])]
         for f in files:
             if f.suffix.lower() == ".flpreset":
-                dst = user_dir() / "Imported" / f.name
-                dst.parent.mkdir(parents=True, exist_ok=True)
-                dst.write_bytes(f.read_bytes())
-                made.append(dst.stem)
+                try:
+                    data = json.loads(f.read_text(encoding="utf-8"))
+                except ValueError as exc:
+                    raise CommandError(f"{f.name} is not a readable preset") from exc
+                if not isinstance(data, dict) or not isinstance(data.get("settings"), dict):
+                    raise CommandError(f"{f.name} is not a readable preset")
+                made.append(_add(have, data.get("name") or f.stem, data.get("group") or "Imported", data.get("groups"), data["settings"]))
             elif f.suffix.lower() == ".xmp" and adobe_profile.is_profile(f):
                 from app.develop.profiles import import_profile_xmp
                 try:
@@ -326,8 +359,7 @@ def import_presets(paths: list[str]) -> dict:
             elif f.suffix.lower() in (".xmp", ".lrtemplate"):
                 conv = xmp_presets.convert(f)
                 if conv:
-                    create(conv["name"], conv.get("group") or "Imported", settings=conv["settings"])
-                    made.append(conv["name"])
+                    made.append(_add(have, conv["name"], conv.get("group") or "Imported", None, conv["settings"]))
             elif f.suffix.lower() == ".cube":
                 from app.develop.profiles import import_cube
                 made.append(import_cube(f))

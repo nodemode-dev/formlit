@@ -1,0 +1,6 @@
+{
+"0": "formlit, {0} dosyasından konumu kaldıramıyor. Bu dosya için başka bir biçim seçin",
+"1": "formlit, {0} dosyasından konumu kaldırmak için ffmpeg'e ihtiyaç duyar",
+"2": "{0} fotoğrafının orijinali çevrimdışı. Sürücüsünü bağlayın ya da Akıllı Önizlemesinden en fazla {1} px olarak dışa aktarın",
+"3": "Başka bir kişinin adı zaten {0}. İkisini birleştirmek için fotoğraflarda bu kişinin yüzlerine o adı verin"
+}

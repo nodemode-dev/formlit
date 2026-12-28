@@ -1,3 +1,4 @@
+import json
 import random
 import shutil
 import subprocess
@@ -94,7 +95,7 @@ def clips(ids: list[int]) -> dict[int, dict]:
     from app.engine.records import loads
     cat = catalog_mod.get()
     out: dict[int, dict] = {}
-    for r in cat.rows(f"SELECT id, duration, develop FROM photos WHERE kind='video' AND id IN ({','.join('?' * len(ids))})", tuple(ids)) if ids else []:
+    for r in cat.rows("SELECT id, duration, develop FROM photos WHERE kind='video' AND id IN (SELECT value FROM json_each(?))", (json.dumps(ids),)) if ids else []:
         path = cat.photo_path(int(r["id"]))
         if path is None or not path.is_file():
             continue
@@ -223,7 +224,7 @@ class Slide:
                 self.clip = Clip(clip, round(img["w"] * ppi), round(img["h"] * ppi), fps, int(cell["photo"]))
                 self.img = self.clip.last
             else:
-                size = {"resize": True, "mode": "wh", "w": round(img["w"] * ppi * z), "h": round(img["h"] * ppi * z), "noEnlarge": False}
+                size = {"resize": True, "mode": "wh", "w": round(img["w"] * ppi * z), "h": round(img["h"] * ppi * z), "noEnlarge": False, "soft": True}
                 arr = export.render_photo(int(cell["photo"]), size, "srgb")
                 arr = export.sharpen(arr, {"on": True, "for": "screen", "amount": "low"}, 96)
                 self.img = arr

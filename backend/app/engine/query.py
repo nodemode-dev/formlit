@@ -132,6 +132,13 @@ def _flag_value(v: Any) -> int:
     return FLAGS.get(str(v).lower(), 0)
 
 
+_DAY = re.compile(r"\d{4}(-\d{2}){0,2}")
+
+
+def _through(value: Any) -> Any:
+    return f"{value.strip()}~" if isinstance(value, str) and _DAY.fullmatch(value.strip()) else value
+
+
 def compile_rule(rule: dict, args: list) -> str | None:
     field = rule.get("field", "")
     op = rule.get("op", "=")
@@ -161,6 +168,8 @@ def compile_rule(rule: dict, args: list) -> str | None:
         return f"({col} IS NULL OR {col} = '')"
     if op == "notEmpty":
         return f"({col} IS NOT NULL AND {col} != '')"
+    if field == "kind" and str(value).lower() == "image":
+        return f"{col} {'IN' if op in ('!=', 'isNot', 'notContains') else 'NOT IN'} ('raw', 'video', 'other')"
     if typ == "flag":
         value = _flag_value(value)
     if typ == "bool":
@@ -171,7 +180,7 @@ def compile_rule(rule: dict, args: list) -> str | None:
         args.append(time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(time.time() - days * 86400)))
         return f"{col} >= ?"
     if op == "between" and isinstance(value, (list, tuple)) and len(value) == 2:
-        args.extend(value)
+        args.extend([value[0], _through(value[1])] if typ == "date" else value)
         return f"{col} BETWEEN ? AND ?"
     if op in ("contains", "notContains", "startsWith", "endsWith"):
         pat = {"contains": "%{}%", "notContains": "%{}%", "startsWith": "{}%", "endsWith": "%{}"}[op].format(value)
@@ -183,7 +192,10 @@ def compile_rule(rule: dict, args: list) -> str | None:
     if typ == "text" and sql_op in ("=", "!="):
         args.append(value)
         return f"COALESCE({col}, '') {sql_op} ? COLLATE NOCASE"
-    args.append(value)
+    if typ == "date" and sql_op in ("=", "!=") and _through(value) != value:
+        args.append(f"{value.strip()}%")
+        return f"COALESCE({col}, '') {'NOT ' if sql_op == '!=' else ''}LIKE ?"
+    args.append(_through(value) if typ == "date" and sql_op == "<=" else value)
     return f"{col} {sql_op} ?"
 
 
@@ -257,7 +269,7 @@ def parse_text(text: str) -> dict:
             val: Any = m.group(3)
             typ = RULE_FIELDS[field][1]
             if field == "captureTime":
-                rules.append({"field": field, "op": "startsWith", "value": val})
+                rules.append({"field": field, "op": "startsWith" if op == "=" else op, "value": val})
                 continue
             if typ in ("text", "keyword") and op == "=":
                 op = "contains"
@@ -298,7 +310,7 @@ def _described(text: str) -> list[tuple[int, float]]:
 
 
 def like_under(path: str, sep: str = os.sep) -> str:
-    return re.sub(r"([\^%_])", r"^\1", str(path)) + sep + "%"
+    return re.sub(r"([\^%_])", r"^\1", str(path).rstrip("/\\" if sep == "\\" else "/")) + sep + "%"
 
 
 def _folder_ids(cat: Catalog, fid: int, recursive: bool) -> list[int]:
@@ -323,10 +335,8 @@ def source_clause(cat: Catalog, source: dict, args: list) -> tuple[str, str | No
         cid = int(source["id"]) if kind == "collection" else int(cat.scalar("SELECT id FROM collections WHERE kind='quick'") or 0)
         crow = cat.row("SELECT kind, rules FROM collections WHERE id=?", (cid,))
         if crow and (crow["kind"] == "smart" or (crow["kind"] == "published" and crow["rules"])):
-            import json
             return compile_rules(json.loads(crow["rules"] or "{}"), args), None
         if crow and crow["kind"] in ("set", "publishedSet"):
-            import json
             kids = collection_descendants(cat, cid)
             if not kids:
                 return "0", None
@@ -353,8 +363,8 @@ def source_clause(cat: Catalog, source: dict, args: list) -> tuple[str, str | No
         ids = cat.get_meta("lastImport", []) or []
         if not ids:
             return "0", None
-        args.extend(ids)
-        return f"p.id IN ({','.join('?' * len(ids))})", None
+        args.append(json.dumps(ids))
+        return "p.id IN (SELECT value FROM json_each(?))", None
     if kind == "recent":
         last = cat.scalar("SELECT MAX(import_time) FROM photos")
         if not last:
@@ -369,8 +379,8 @@ def source_clause(cat: Catalog, source: dict, args: list) -> tuple[str, str | No
         ids = [int(i) for i in source.get("ids", [])]
         if not ids:
             return "0", None
-        args.extend(ids)
-        return f"p.id IN ({','.join('?' * len(ids))})", f"instr(',{','.join(map(str, ids))},', ',' || p.id || ',')"
+        args.append(json.dumps(ids))
+        return "p.id IN (SELECT value FROM json_each(?))", f"instr(',{','.join(map(str, ids))},', ',' || p.id || ',')"
     if kind == "rules":
         return compile_rules(source.get("rules", {}), args), None
     return "1", None

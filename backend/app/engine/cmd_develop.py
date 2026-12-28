@@ -379,6 +379,13 @@ def update(ids: Any = None, patch: dict | None = None, label: str = "Develop", r
     return {"ids": pids}
 
 
+def _regrouped(pid: int, dev: dict, source: dict, groups: list[str] | None, amount: float = 1.0) -> dict:
+    if groups and "crop" in groups:
+        from app.develop.turn import orientation, turned
+        dev = turned(dev, orientation(source) - orientation(dev), pid)
+    return S.apply_groups(dev, source, groups, amount)
+
+
 @command("develop.reset", "Reset", {"ids": {"type": "array"}, "groups": {"type": "array"}})
 def reset(ids: Any = None, groups: list[str] | None = None, controls: list[str] | None = None) -> dict:
     pids = resolve_ids(ids)
@@ -391,7 +398,7 @@ def reset(ids: Any = None, groups: list[str] | None = None, controls: list[str] 
                 for cid in controls:
                     S.put(new, cid, S.controls()[cid]["default"])
             elif groups:
-                new = S.apply_groups(dev, S.defaults_for(kind), groups)
+                new = _regrouped(pid, dev, S.defaults_for(kind), groups)
             else:
                 new = S.defaults_for(kind)
             store(ch, pid, new, "Reset")
@@ -524,7 +531,7 @@ def paste(ids: Any = None, groups: list[str] | None = None, amount: float = 1.0)
     with cat().change("Paste Settings") as ch:
         for pid in pids:
             dev, _ = current(pid)
-            store(ch, pid, S.apply_groups(dev, clip["settings"], g, amount), "Paste Settings")
+            store(ch, pid, _regrouped(pid, dev, clip["settings"], g, amount), "Paste Settings")
     after(pids)
     return {"ids": pids}
 
@@ -542,7 +549,7 @@ def sync(ids: Any = None, groups: list[str] | None = None, **kw: Any) -> dict:
     with cat().change("Sync Settings") as ch:
         for pid in pids:
             target, _ = current(pid)
-            store(ch, pid, S.apply_groups(target, dev, groups), "Sync Settings")
+            store(ch, pid, _regrouped(pid, target, dev, groups), "Sync Settings")
     after(pids)
     return {"ids": pids, "from": int(src)}
 

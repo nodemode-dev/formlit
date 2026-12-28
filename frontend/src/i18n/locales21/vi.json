@@ -1,0 +1,13 @@
+{
+"0": "formlit vẫn đang làm việc trong danh mục này ({0}). Hãy chờ xong hoặc hủy, rồi mở danh mục kia",
+"1": "formlit đang mở một danh mục khác. Hãy thử lại khi danh mục đó đã mở",
+"2": "Danh sách dừng ở {0}, phần còn lại không được nhập",
+"3": "{0} ảnh, hiển thị {1} ảnh đầu",
+"4": "{0} ảnh đã có trong danh mục",
+"5": "Liệt kê tất cả",
+"6": "Duyệt toàn bộ thư mục. Trên ổ đĩa chậm, việc này có thể mất một lúc.",
+"7": "{0} vẫn ở trên ổ đĩa vì một bản sao khác của ảnh trong danh mục đang dùng tệp này.",
+"8": "{0} tệp vẫn ở trên ổ đĩa vì các bản sao khác của ảnh trong danh mục đang dùng chúng.",
+"9": "{0} thuộc về một ảnh khác có cùng tên với {1}; hãy đổi tên một trong hai ảnh để lưu",
+"10": "Đã lưu siêu dữ liệu của {0} ảnh; không lưu được {1} ảnh ({2})"
+}

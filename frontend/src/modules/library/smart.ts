@@ -32,7 +32,7 @@ const CHOICES: Partial<Record<Kind, Array<[string, string]>>> = {
   bool: [['true', 'true'], ['false', 'false']],
   flag: [['pick', 'flagged'], ['none', 'unflagged'], ['reject', 'rejected']],
   label: [['red', 'Red'], ['yellow', 'Yellow'], ['green', 'Green'], ['blue', 'Blue'], ['purple', 'Purple']],
-  kind: [['raw', 'Raw'], ['image', 'Image'], ['tiff', 'TIFF'], ['video', 'Video']],
+  kind: [['raw', 'Raw'], ['image', 'Image'], ['jpeg', 'JPEG'], ['png', 'PNG'], ['heic', 'HEIC'], ['tiff', 'TIFF'], ['webp', 'WebP'], ['avif', 'AVIF'], ['jxl', 'JPEG XL'], ['psd', 'PSD'], ['gif', 'GIF'], ['bmp', 'BMP'], ['video', 'Video']],
 };
 
 interface Rule { field: string; op: string; value: unknown }

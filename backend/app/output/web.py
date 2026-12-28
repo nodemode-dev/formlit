@@ -122,7 +122,7 @@ def write_site(ids: list[int], settings: dict, folder: Path, progress: Callable[
         rec = detail(cat, it["id"]) or {}
         meta = encode.filtered(rec, s.get("metadata", "copyright"), True, True)
         for kind, size in (("thumb", int(s["thumbSize"])), ("large", int(s["largeSize"]))):
-            out = export.render_photo(it["id"], {"resize": True, "mode": "long", "value": size}, "srgb")
+            out = export.render_photo(it["id"], {"resize": True, "mode": "long", "value": size, "soft": True}, "srgb")
             if s.get("sharpen"):
                 out = export.sharpen(out, {"on": True, "for": "screen", "amount": "standard"}, 96)
             if kind == "large":
@@ -184,6 +184,8 @@ def _sftp_send(paths: list[Path], up: dict, progress: Callable[..., Any] | None)
             sftp.put(str(p), posixpath.join(root, p.name))
             if progress is not None:
                 progress(i + 1, len(paths), f"Sending {i + 1} of {len(paths)}")
+                if getattr(progress, "cancelled", False):
+                    return i + 1
     finally:
         client.close()
     return len(paths)
@@ -203,6 +205,8 @@ def send_files(paths: list[Path], up: dict, progress: Callable[..., Any] | None 
                 f.storbinary(f"STOR {posixpath.join(root, p.name)}", fh)
             if progress is not None:
                 progress(i + 1, len(paths), f"Sending {i + 1} of {len(paths)}")
+                if getattr(progress, "cancelled", False):
+                    return i + 1
     finally:
         try:
             f.quit()
@@ -225,6 +229,8 @@ def upload(folder: Path, up: dict, progress: Callable[..., Any] | None = None) -
                 f.storbinary(f"STOR {remote}", fh)
             if progress is not None:
                 progress(i + 1, len(files), f"Uploading {i + 1} of {len(files)}")
+                if getattr(progress, "cancelled", False):
+                    return i + 1
     finally:
         try:
             f.quit()

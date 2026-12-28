@@ -1,0 +1,13 @@
+{
+"0": "formlit työskentelee vielä tässä luettelossa ({0}). Odota, että se valmistuu, tai peruuta se, ja avaa sitten toinen luettelo",
+"1": "formlit avaa toista luetteloa. Yritä uudelleen, kun se on auki",
+"2": "Luettelointi pysähtyi kohtaan {0}, loppuja ei tuoda",
+"3": "{0} kuvaa, näkyvissä ensimmäiset {1}",
+"4": "{0} on jo luettelossa",
+"5": "Näytä kaikki",
+"6": "Käy läpi koko kansio. Hitaalla asemalla tämä voi kestää hetken.",
+"7": "{0} jää levylle, koska toinen kopio kuvasta luettelossa käyttää sitä.",
+"8": "{0} tiedostoa jää levylle, koska kuvien muut kopiot luettelossa käyttävät niitä.",
+"9": "{0} kuuluu toiselle kuvalle, jolla on sama nimi kuin tiedostolla {1}; tallenna nimeämällä toinen niistä uudelleen",
+"10": "Metatiedot tallennettu: {0}; tallennus epäonnistui: {1} ({2})"
+}

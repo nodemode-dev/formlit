@@ -1,0 +1,6 @@
+{
+"0": "formlit nemůže z {0} odebrat polohu. Zvolte pro něj jiný formát",
+"1": "formlit potřebuje k odebrání polohy z {0} program ffmpeg",
+"2": "Originál {0} je offline. Připojte jeho disk, nebo ho exportujte z chytrého náhledu v nejvýše {1} px",
+"3": "Jiná osoba se už jmenuje {0}. Chcete-li obě spojit, dejte obličejům této osoby na fotografiích toto jméno"
+}

@@ -97,6 +97,7 @@ def make_embedded(pid: int, path: Path) -> Path | None:
 
 
 def source(pid: int, long: int | None = PREVIEW, full: bool = False) -> tuple[np.ndarray, dict]:
+    whole = full
     cat = catalog_mod.get()
     path = cat.photo_path(pid)
     if path is None:
@@ -107,7 +108,7 @@ def source(pid: int, long: int | None = PREVIEW, full: bool = False) -> tuple[np
         if key in _sources:
             _sources.move_to_end(key)
             return _sources[key]
-    disk = source_path(int(master))
+    disk = kept_source(int(master))
     if not path.is_file():
         if not disk.is_file():
             raise FileNotFoundError(f"The original is missing: {path}")
@@ -141,6 +142,8 @@ def source(pid: int, long: int | None = PREVIEW, full: bool = False) -> tuple[np
                 pass
     if info.get("raw") and "camera" not in info:
         info = {**info, "camera": str(cat.scalar("SELECT camera FROM photos WHERE id=?", (int(master),)) or "")}
+    if catalog_mod.get() is not cat:
+        return img, info
     with _sources_lock:
         if full:
             for k in [k for k in _sources if k[1] == "full" and k != key]:
@@ -150,7 +153,29 @@ def source(pid: int, long: int | None = PREVIEW, full: bool = False) -> tuple[np
         limit = SOURCE_CACHE_ENTRIES
         while len(_sources) > limit:
             _sources.popitem(last=False)
+    if whole and not full and max(img.shape[:2]) < max(int(info.get("fullWidth") or 0), int(info.get("fullHeight") or 0)):
+        return img, {**info, "fromPreview": True}
     return img, info
+
+
+def kept_source(master: int) -> Path:
+    own = source_path(master)
+    if own.is_file():
+        return own
+    for r in catalog_mod.get().rows("SELECT o.id FROM photos p JOIN photos o ON o.folder_id=p.folder_id AND o.file_name=p.file_name AND o.id!=p.id WHERE p.id=?", (master,)):
+        other = source_path(int(r["id"]))
+        if other.is_file():
+            return other
+    return own
+
+
+def pass_source(pid: int, heir: int) -> None:
+    for a, b in ((source_path(pid), source_path(heir)), (source_path(pid).with_suffix(".json"), source_path(heir).with_suffix(".json"))):
+        if a.is_file():
+            try:
+                a.replace(b)
+            except OSError:
+                continue
 
 
 def drop_source(pid: int) -> None:
@@ -191,6 +216,8 @@ def rendered(pid: int, size: str) -> Path:
             if out.is_file():
                 return out
             rgb8 = render_rgb8(pid, long)
+    if catalog_mod.get() is not cat:
+        raise FileNotFoundError(f"Photo {pid} belongs to a catalog that was closed")
     write_atomic(out, encode_jpeg(rgb8, {"t": 82, "p": 88}.get(size, 92)))
     for old in cache_dir(pid).glob(f"{pid}-*-{size}.jpg"):
         if old != out:

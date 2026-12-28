@@ -1,0 +1,6 @@
+{
+"0": "El ajuste preestablecido {0} ya está en {1}. Para reemplazarlo, use Actualizar con los ajustes actuales en su menú, o póngale otro nombre al nuevo.",
+"1": "No se pudo abrir el catálogo {0} ({1}). formlit abrió su propio catálogo en su lugar.",
+"2": "No se pudo abrir el catálogo {0} ({1}). Se dejó como está y formlit abrió {2} en su lugar.",
+"3": "el archivo está dañado"
+}

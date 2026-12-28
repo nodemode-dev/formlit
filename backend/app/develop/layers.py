@@ -52,27 +52,27 @@ def merged(eff: dict, layer: dict) -> dict:
     return out
 
 
-def alpha(layer: dict, frame, w: int, h: int, lin: np.ndarray, ev: float, photo_id: int | None) -> np.ndarray | float:
+def alpha(layer: dict, frame, w: int, h: int, lin: np.ndarray, ev: float, photo_id: int | None, whole=None) -> np.ndarray | float:
     m = layer.get("mask") if isinstance(layer.get("mask"), dict) else {}
     comps = m.get("components") if isinstance(m.get("components"), list) else []
     op = _opacity(layer)
     if not comps:
         return 0.0 if m.get("invert") else op
     got = masks_mod.evaluate({"masks": [{"id": 0, "visible": True, "components": comps, "invert": bool(m.get("invert")), "refine": m.get("refine", 0)}]},
-                             frame, w, h, lin, ev, photo_id)
+                             frame, w, h, lin, ev, photo_id, whole)
     if not got:
         return 0.0
     return got[0][0] * np.float32(op)
 
 
 def composite(out: np.ndarray, finish: Callable[[dict, dict], np.ndarray], lin: np.ndarray, planes: dict, eff: dict, ppl: float,
-              mask_frame, mw: int, mh: int, photo_id: int | None) -> np.ndarray:
+              mask_frame, mw: int, mh: int, photo_id: int | None, whole=None) -> np.ndarray:
     ls = active(eff)
     if not ls:
         return out
     ev = float((eff.get("light") or {}).get("exposure", 0) or 0)
     for layer in ls:
-        a = alpha(layer, mask_frame, mw, mh, lin, ev, photo_id)
+        a = alpha(layer, mask_frame, mw, mh, lin, ev, photo_id, whole)
         if isinstance(a, float):
             if a <= 0.0:
                 continue

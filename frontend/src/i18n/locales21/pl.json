@@ -1,0 +1,13 @@
+{
+"0": "formlit nadal pracuje w tym katalogu ({0}). Poczekaj na zakończenie lub anuluj, a potem otwórz drugi katalog",
+"1": "formlit otwiera inny katalog. Spróbuj ponownie, gdy będzie otwarty",
+"2": "Lista zatrzymała się na {0}, reszta nie zostanie zaimportowana",
+"3": "Zdjęcia: {0}, pokazano pierwsze {1}",
+"4": "Już w katalogu: {0}",
+"5": "Pokaż wszystkie",
+"6": "Przejrzyj cały folder. Na wolnym dysku może to chwilę potrwać.",
+"7": "{0} zostaje na dysku, ponieważ używa go inna kopia zdjęcia w katalogu.",
+"8": "Pliki, które zostają na dysku: {0}. Używają ich inne kopie zdjęć w katalogu.",
+"9": "{0} należy do innego zdjęcia o tej samej nazwie co {1}; aby zapisać, zmień nazwę jednego z nich",
+"10": "Zapisane metadane: {0}; nie udało się zapisać: {1} ({2})"
+}

@@ -12,13 +12,14 @@ export const LABELS = ['red', 'yellow', 'green', 'blue', 'purple'] as const;
 
 export function hasPhotos(): boolean { return library.targets().length > 0; }
 
-async function act(ctx: Ctx, cmd: string, params: Record<string, unknown>, advance = false): Promise<void> {
+async function act(ctx: Ctx, cmd: string, params: Record<string, unknown>, advance = false): Promise<boolean> {
   const ids = library.targets();
-  if (!ids.length) return;
+  if (!ids.length) return false;
   try {
     await ctx.api.cmd(cmd, { ids, ...params });
     if (advance && autoAdvance && ids.length === 1) library.step(1);
-  } catch (err) { ctx.fail(err); }
+    return true;
+  } catch (err) { ctx.fail(err); return false; }
 }
 
 export async function removePhotos(ctx: Ctx, fromDisk = false): Promise<void> {
@@ -39,7 +40,10 @@ export async function removePhotos(ctx: Ctx, fromDisk = false): Promise<void> {
     fromDisk ? `Move the originals of ${what} to the system trash and remove them from the catalog? This cannot be undone from formlit; restore the files from the trash and import them again.` : `Remove ${what} from the catalog? The files on disk are not touched.`,
     fromDisk ? 'Delete' : 'Remove', fromDisk);
   if (!ok) return;
-  await ctx.api.cmd(fromDisk ? 'photo.delete' : 'photo.remove', { ids }).catch((e) => ctx.fail(e));
+  const r = await ctx.api.cmd<{ kept?: string[] }>(fromDisk ? 'photo.delete' : 'photo.remove', { ids }).catch((e) => { ctx.fail(e); return null; });
+  const kept = r?.kept ?? [];
+  if (kept.length === 1) toast(`${kept[0].split(/[\\/]/).pop()} stays on disk, because another copy of the photo in the catalog uses it.`, 'error');
+  else if (kept.length) toast(`${kept.length} files stay on disk, because other copies of the photos in the catalog use them.`, 'error');
 }
 
 export async function undoRedo(ctx: Ctx, redo: boolean): Promise<void> {
@@ -96,7 +100,7 @@ export function registerPhotoActions(ctx: Ctx): void {
     } },
     { id: 'photo.deleteRejected', label: 'Delete Rejected Photos...', keys: ['Mod+Backspace'], run: () => { library.selectWhere((p) => p.f < 0); void removePhotos(ctx); }, enabled: () => library.ids.some((id) => (library.photo(id)?.f ?? 0) < 0) },
     { id: 'photo.reveal', label: /Mac/.test(navigator.platform) ? 'Show in Finder' : 'Show in Explorer', keys: ['Mod+R'], run: () => { const id = library.active; if (id !== null) void ctx.api.cmd('photo.reveal', { id }).catch((e) => ctx.fail(e)); }, enabled: has },
-    { id: 'photo.saveMetadata', label: 'Save Metadata to Files', keys: ['Mod+S'], run: () => void act(ctx, 'photo.saveMetadata', {}).then(() => toast('Metadata saved to XMP')), enabled: has },
+    { id: 'photo.saveMetadata', label: 'Save Metadata to Files', keys: ['Mod+S'], run: () => void act(ctx, 'photo.saveMetadata', {}).then((ok) => { if (ok) toast('Metadata saved to XMP'); }), enabled: has },
     { id: 'photo.readMetadata', label: 'Read Metadata from Files', run: () => void act(ctx, 'photo.readMetadata', {}), enabled: has },
     { id: 'photo.autoAdvance', label: 'Auto Advance', run: () => { autoAdvance = !autoAdvance; try { localStorage.setItem(ADVANCE_KEY, autoAdvance ? '1' : '0'); } catch { return; } }, checked: () => autoAdvance },
   );

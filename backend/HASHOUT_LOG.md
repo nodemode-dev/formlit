@@ -2,8 +2,8 @@
 
 Living log of all comment content, explainers, rationale, TODOs and removed code for the engine. Source files stay comment-free; everything they would have said lives here, indexed. Read this first, then edit code surgically.
 
-Current build version: v0.64.1
-Last updated: 2026-12-23 · v0.64.1 no engine changes (version string only). Before: 2026-12-22 · v0.64.0 one answer for the Home page (#home-start), engine_start before any import, MCP from the engine itself, one-folder Windows engine (#family-start), service and gallery passwords in the key store (#kept-passwords), key status from keys.json (#key-index). Before: 2026-12-18 · v0.63.0 frame-ancestors for loopback and Tauri pages, and their iframe navigations through LocalGuard (#bench-framing). Before: 2026-12-17 · v0.62.0 the master point curve keeps each colour's hue, kernel and reference both (#curve-hue). Before: 2026-12-16 · v0.61.1 the ffmpeg record names ffmpeg-7.1.5-3, with the Android build (#ffmpeg-7-1-5-3). Before: 2026-12-15 · v0.61.0 Android engine and the OpenCV port, the shared key store, providers and the Assistant, OpenCode and Ollama in the dock (#android-suite). Before: 2026-12-14 · v0.60.1 the geometry kernels under pool.LOCK (the Mac workqueue abort), the crash log, CI on workqueue, app_restart (#workqueue-crash). Before: v0.60.0 external drives on macOS, Windows and Linux: drives.py, catalog journal by file system, safe catalog switch and start, Reconnect Drive, the AI models folder, explained file errors (#external-drives). Before: 2026-11-17 · unreleased: overlay.sharpen views, missingModel on 409 answers with model choices, BiRefNet and SAM 2.1 base plus as the recommended selection models, removable and card flags on file roots and camera roots (#review-gaps); camera import, bundled Lensfun profiles and DCP checks merged from feat/camera-import-profiles (#camera-import-profiles). Before: 2026-11-11 · v0.51.3 a failed move to the Trash leaves no copy behind; a cached thumbnail or preview removed while it is read no longer fails the request; setup picks Python by the interpreter's own architecture, native first on Apple silicon (#v0-51-3). Before: 2026-11-10 · v0.51.2 the i18n review covers the demo strings; clean --all removes the venv on Windows whatever else is there; the MCP status names the engine's real port; chat and first messages that start with a dash reach Claude Code as text; FTP makes relative remote folders; eject after import works on Windows; tethered and auto-imported shots count {seq} on; virtual copies follow their master in a copying catalog import; agents install writes a valid Codex config on Windows; session settings find their photos on Windows; video exports check collisions under the name they write; exports stack with their own originals; Rename and Move commit the files that went through when one fails; TIFF orientation and planar TIFFs read one way; agents cannot change the consent and program preferences or open a demo through run_command; TIFF and DNG leave non-ASCII text out of their ASCII tags; Delete from Disk moves each file before it removes the photo (#v0-51-2). Before: 2026-11-10 · v0.51.1 no engine changes (version string only). Before: 2026-11-09 · v0.51.0 demo.open builds the three browser demos as new demo catalogs under Formlit/Demos (#demo-open), _switch_catalog takes publish. Before: 2026-11-07 · v0.50.0 the Form extension host (formext_host.py vendored, cmd_extensions, the extensions router, the files-route guard exemption for GET and HEAD, extensions_list and extension_command); v0.49.3 no backend changes (version string only); v0.49.2 no backend changes (version string only); v0.49.1 no backend changes (version string only); v0.49.0 no backend changes (version string only); 2026-11-05 · v0.48.0 the engine install makes its environment with the same Python choice as the rest of setup (3.13 or 3.12 on Intel Macs), and remakes one an Intel Mac made with 3.14; v0.47.9 the install picks Python 3.12 to 3.14 (3.13 on Intel Macs) and Intel Macs pin the last libraries with Intel builds; 2026-11-04 · v0.47.8 no engine changes (the folder-removal test looks the folder up by its resolved path, as the importer stores it, so it passes on macOS where the temp folder is under the /var symlink); v0.47.7 no engine changes (README in the Form family template, Mackin's #6, merged with main); v0.47.6 no engine changes (version string only); 2026-11-03 · v0.47.5 no engine changes (version string only); 2026-10-31 · v0.47.4 .js, .mjs and .css keep their types on Windows, ffmpeg arrives on first run, the Linux packages pull in the media plugins; 2026-10-30 · v0.47.3 no engine changes (Windows desktop build passes --config, macOS OpenCV pinned, .gitattributes); 2026-10-26 · v0.47.1 the family test suite, no engine changes; 2026-10-23 · v0.46.2 Intelligent Previews and Adaptable preset groups with every built-in id kept (builtin_id), five presets retuned; v0.46.1 no engine changes (releases move to formcompiler, version string only); v0.46.0 no engine changes (the app icon was redrawn, see the frontend log); v0.45.3 no engine changes (LCM DreamShaper and MI-GAN fills measured against LaMa in Remove and not kept; for MI-GAN the mask is 255 to keep, the hole is not blanked, and input must be sRGB: RESEARCH_GENFILL.md); v0.45.2 no engine changes (the SD 1.5 Detail pass was built, measured softer than LaMa and not kept: RESEARCH_GENFILL.md in the sidecar); v0.45.1 no engine changes (generative fill researched and not added: see the sidecar's RESEARCH_GENFILL.md); v0.45.0 Same Surface and Same Depth sample windows, develop.sampleDepth; v0.44.0 Keep Lines for Remove (lines_fill, keep_lines), brush Edge Snap; v0.43.0 control maps (ai.controlMaps, get_control_maps), Remove from the same surface; v0.42.2 no engine changes; v0.42.1 no engine changes; v0.42.0 678 researched presets (978 built in), preset zip packs and group export, Edge Range masks, Remove from the same depth; v0.41.1 no engine changes; v0.41.0 the learned style calibrates itself per control on the person's edits; v0.40.0 PDF/X-1a:2001 passing the preflight gem, Check My Style, the i18n review round trip; v0.39.0 PDF/X-1a with embedded fonts and a self-check, shadows hidden behind the subject; v0.38.0 per-window blend exposure, SFTP, freeze collects all modules, Remove sample-from area, low-sun shadows, CMYK books; v0.37.0 KDP inside margin by page count, proofing pick limit, Send by FTP after export; v0.36.0 Apply My Style (develop.applyStyle, apply_my_style), collapsed-stack filtering, describe smart rule, skin maxSize; v0.35.1 new imports indexed for search; v0.35.0 book PDFs for Lulu, Amazon KDP and IngramSpark; v0.34.1 no engine changes (its user-facing strings are in the window's translation catalogs); v0.34.0 remove controls (shadows and reflections, seeded Refresh, plainest first), remove_object; v0.33.0 flash and window blending, ai.flashBlend, merge_flash_blend; v0.32.0 batch skin retouching, retouch.skin, retouch_skin; v0.31.0 search by description and Find Similar (SigLIP), search.* commands, two MCP tools; v0.30.2 astro sky line at full size, landscape aligned when the camera moved; v0.30.1 astro alignment for wide lenses, checked on a real time-lapse; v0.30.0 client proofing without accounts, astro check on a real photo; v0.29.0 astro stacking; v0.28.0 sessions, settings kept in the session folder, rendered exports without the recipe, MCP session tools; v0.27.0 the learned denoiser (SCUNet); v0.26.3 edge points on AI masks, develop.maskOutline; v0.26.2 hair and skin parts from the parts model, each person apart with the instances model, fills on a crop; v0.26.1 the model features on their real models, four fixes; v0.26.0 skin-tone uniformity, develop.skinPick; v0.25.0 focus stacking; v0.24.0 adjustment layers, addLayer and setLayer; v0.23.0 refine, shift and feather on AI mask components, the refine op; v0.22.0 code replacements, caption variables, required fields; v0.21.0 per-face cull scores, cull.groups, get_cull_groups; v0.20.0 no engine changes; v0.19.0 chat token usage, tool-result images, chat.sessions and chat.adopt, claudecode.open resume; v0.18.0 no engine changes; v0.17.0 photo ids on chat tool events; v0.16.0 chat text, context and note, Stop verified; v0.15.0 the Chat tab's chat.* commands; v0.14.0 Claude Code settings from preferences; v0.13.0 no engine changes; v0.12.0 show_in_window reference; v0.11.0 shoot recipes, templates, noise reduction by ISO, export presets, {shoot} at import; v0.10.0 professional workflow prompts, pro ingest, Refine Photos, version tools, 300 presets; v0.9.1 face-part model requirement, empty masks refused, model pins verified; v0.9.0 match_look, reports on writes, set analysis, save_preset, part masks, a forgiving run_command, 66 more presets; v0.8.0 photo analysis, 134 researched presets, preset previews and search, broken built-in profiles, scaled hues and curves; v0.7.0 the terminal, Claude Code in formlit, the in-app consent token, modern list fields; v0.6.0 outside-agent consent, MCP sessions, the sidecar port; v0.3.4 the preview deadlock, keyword and stack integrity, value ranges; v0.3.3 previews read before answering, search operators; v0.3.2 originals protected, undo moves files, typed parameters, sanitized settings; v0.3.0 look tables, maker notes, DCP baselines, the frozen engine
+Current build version: v0.64.2
+Last updated: 2026-12-25 · v0.64.2 a catalog cannot be closed under running work and starts clean, undo of chains of renames and of moves, one owner per file and per sidecar, locations in XMP and out of every export, `turn.py`, preset files with names of their own, dates and file types in intelligent collections, a start with a damaged catalog (the entries logged v0.64.2 stand beside the code they belong to). Before: 2026-12-23 · v0.64.1 no engine changes (version string only). Before: 2026-12-22 · v0.64.0 one answer for the Home page (#home-start), engine_start before any import, MCP from the engine itself, one-folder Windows engine (#family-start), service and gallery passwords in the key store (#kept-passwords), key status from keys.json (#key-index). Before: 2026-12-18 · v0.63.0 frame-ancestors for loopback and Tauri pages, and their iframe navigations through LocalGuard (#bench-framing). Before: 2026-12-17 · v0.62.0 the master point curve keeps each colour's hue, kernel and reference both (#curve-hue). Before: 2026-12-16 · v0.61.1 the ffmpeg record names ffmpeg-7.1.5-3, with the Android build (#ffmpeg-7-1-5-3). Before: 2026-12-15 · v0.61.0 Android engine and the OpenCV port, the shared key store, providers and the Assistant, OpenCode and Ollama in the dock (#android-suite). Before: 2026-12-14 · v0.60.1 the geometry kernels under pool.LOCK (the Mac workqueue abort), the crash log, CI on workqueue, app_restart (#workqueue-crash). Before: v0.60.0 external drives on macOS, Windows and Linux: drives.py, catalog journal by file system, safe catalog switch and start, Reconnect Drive, the AI models folder, explained file errors (#external-drives). Before: 2026-11-17 · unreleased: overlay.sharpen views, missingModel on 409 answers with model choices, BiRefNet and SAM 2.1 base plus as the recommended selection models, removable and card flags on file roots and camera roots (#review-gaps); camera import, bundled Lensfun profiles and DCP checks merged from feat/camera-import-profiles (#camera-import-profiles). Before: 2026-11-11 · v0.51.3 a failed move to the Trash leaves no copy behind; a cached thumbnail or preview removed while it is read no longer fails the request; setup picks Python by the interpreter's own architecture, native first on Apple silicon (#v0-51-3). Before: 2026-11-10 · v0.51.2 the i18n review covers the demo strings; clean --all removes the venv on Windows whatever else is there; the MCP status names the engine's real port; chat and first messages that start with a dash reach Claude Code as text; FTP makes relative remote folders; eject after import works on Windows; tethered and auto-imported shots count {seq} on; virtual copies follow their master in a copying catalog import; agents install writes a valid Codex config on Windows; session settings find their photos on Windows; video exports check collisions under the name they write; exports stack with their own originals; Rename and Move commit the files that went through when one fails; TIFF orientation and planar TIFFs read one way; agents cannot change the consent and program preferences or open a demo through run_command; TIFF and DNG leave non-ASCII text out of their ASCII tags; Delete from Disk moves each file before it removes the photo (#v0-51-2). Before: 2026-11-10 · v0.51.1 no engine changes (version string only). Before: 2026-11-09 · v0.51.0 demo.open builds the three browser demos as new demo catalogs under Formlit/Demos (#demo-open), _switch_catalog takes publish. Before: 2026-11-07 · v0.50.0 the Form extension host (formext_host.py vendored, cmd_extensions, the extensions router, the files-route guard exemption for GET and HEAD, extensions_list and extension_command); v0.49.3 no backend changes (version string only); v0.49.2 no backend changes (version string only); v0.49.1 no backend changes (version string only); v0.49.0 no backend changes (version string only); 2026-11-05 · v0.48.0 the engine install makes its environment with the same Python choice as the rest of setup (3.13 or 3.12 on Intel Macs), and remakes one an Intel Mac made with 3.14; v0.47.9 the install picks Python 3.12 to 3.14 (3.13 on Intel Macs) and Intel Macs pin the last libraries with Intel builds; 2026-11-04 · v0.47.8 no engine changes (the folder-removal test looks the folder up by its resolved path, as the importer stores it, so it passes on macOS where the temp folder is under the /var symlink); v0.47.7 no engine changes (README in the Form family template, Mackin's #6, merged with main); v0.47.6 no engine changes (version string only); 2026-11-03 · v0.47.5 no engine changes (version string only); 2026-10-31 · v0.47.4 .js, .mjs and .css keep their types on Windows, ffmpeg arrives on first run, the Linux packages pull in the media plugins; 2026-10-30 · v0.47.3 no engine changes (Windows desktop build passes --config, macOS OpenCV pinned, .gitattributes); 2026-10-26 · v0.47.1 the family test suite, no engine changes; 2026-10-23 · v0.46.2 Intelligent Previews and Adaptable preset groups with every built-in id kept (builtin_id), five presets retuned; v0.46.1 no engine changes (releases move to formcompiler, version string only); v0.46.0 no engine changes (the app icon was redrawn, see the frontend log); v0.45.3 no engine changes (LCM DreamShaper and MI-GAN fills measured against LaMa in Remove and not kept; for MI-GAN the mask is 255 to keep, the hole is not blanked, and input must be sRGB: RESEARCH_GENFILL.md); v0.45.2 no engine changes (the SD 1.5 Detail pass was built, measured softer than LaMa and not kept: RESEARCH_GENFILL.md in the sidecar); v0.45.1 no engine changes (generative fill researched and not added: see the sidecar's RESEARCH_GENFILL.md); v0.45.0 Same Surface and Same Depth sample windows, develop.sampleDepth; v0.44.0 Keep Lines for Remove (lines_fill, keep_lines), brush Edge Snap; v0.43.0 control maps (ai.controlMaps, get_control_maps), Remove from the same surface; v0.42.2 no engine changes; v0.42.1 no engine changes; v0.42.0 678 researched presets (978 built in), preset zip packs and group export, Edge Range masks, Remove from the same depth; v0.41.1 no engine changes; v0.41.0 the learned style calibrates itself per control on the person's edits; v0.40.0 PDF/X-1a:2001 passing the preflight gem, Check My Style, the i18n review round trip; v0.39.0 PDF/X-1a with embedded fonts and a self-check, shadows hidden behind the subject; v0.38.0 per-window blend exposure, SFTP, freeze collects all modules, Remove sample-from area, low-sun shadows, CMYK books; v0.37.0 KDP inside margin by page count, proofing pick limit, Send by FTP after export; v0.36.0 Apply My Style (develop.applyStyle, apply_my_style), collapsed-stack filtering, describe smart rule, skin maxSize; v0.35.1 new imports indexed for search; v0.35.0 book PDFs for Lulu, Amazon KDP and IngramSpark; v0.34.1 no engine changes (its user-facing strings are in the window's translation catalogs); v0.34.0 remove controls (shadows and reflections, seeded Refresh, plainest first), remove_object; v0.33.0 flash and window blending, ai.flashBlend, merge_flash_blend; v0.32.0 batch skin retouching, retouch.skin, retouch_skin; v0.31.0 search by description and Find Similar (SigLIP), search.* commands, two MCP tools; v0.30.2 astro sky line at full size, landscape aligned when the camera moved; v0.30.1 astro alignment for wide lenses, checked on a real time-lapse; v0.30.0 client proofing without accounts, astro check on a real photo; v0.29.0 astro stacking; v0.28.0 sessions, settings kept in the session folder, rendered exports without the recipe, MCP session tools; v0.27.0 the learned denoiser (SCUNet); v0.26.3 edge points on AI masks, develop.maskOutline; v0.26.2 hair and skin parts from the parts model, each person apart with the instances model, fills on a crop; v0.26.1 the model features on their real models, four fixes; v0.26.0 skin-tone uniformity, develop.skinPick; v0.25.0 focus stacking; v0.24.0 adjustment layers, addLayer and setLayer; v0.23.0 refine, shift and feather on AI mask components, the refine op; v0.22.0 code replacements, caption variables, required fields; v0.21.0 per-face cull scores, cull.groups, get_cull_groups; v0.20.0 no engine changes; v0.19.0 chat token usage, tool-result images, chat.sessions and chat.adopt, claudecode.open resume; v0.18.0 no engine changes; v0.17.0 photo ids on chat tool events; v0.16.0 chat text, context and note, Stop verified; v0.15.0 the Chat tab's chat.* commands; v0.14.0 Claude Code settings from preferences; v0.13.0 no engine changes; v0.12.0 show_in_window reference; v0.11.0 shoot recipes, templates, noise reduction by ISO, export presets, {shoot} at import; v0.10.0 professional workflow prompts, pro ingest, Refine Photos, version tools, 300 presets; v0.9.1 face-part model requirement, empty masks refused, model pins verified; v0.9.0 match_look, reports on writes, set analysis, save_preset, part masks, a forgiving run_command, 66 more presets; v0.8.0 photo analysis, 134 researched presets, preset previews and search, broken built-in profiles, scaled hues and curves; v0.7.0 the terminal, Claude Code in formlit, the in-app consent token, modern list fields; v0.6.0 outside-agent consent, MCP sessions, the sidecar port; v0.3.4 the preview deadlock, keyword and stack integrity, value ranges; v0.3.3 previews read before answering, search operators; v0.3.2 originals protected, undo moves files, typed parameters, sanitized settings; v0.3.0 look tables, maker notes, DCP baselines, the frozen engine
 
 ---
 
@@ -247,6 +247,7 @@ backend/
     │   ├── settings.py            control table, defaults, groups, clamping
     │   ├── render.py              stage orchestration, caching, render and render_region
     │   ├── geometry.py            Frame: crop, rotation, lens warp, Upright, sampling
+    │   ├── turn.py                quarter turns of the crop, masks, spots and perspective
     │   ├── planes.py              denoise, low-frequency planes, blurs
     │   ├── finish.py              numpy reference finish, overlays, output transfer
     │   ├── kernel.py              numba finish (the fast path)
@@ -624,7 +625,35 @@ Each change keeps its operations (insert, update with before and after, delete, 
 - kind: rationale
 - logged: v0.3.2 · 2026-10-08
 
-Undo used to restore only the catalog: undoing Rename Photos or Rename Folder left the files under their new names, so the photos went missing. A command that moves a file or folder now records `ch.moved(src, dst)` in its change; `_apply` checks every move first (the source must exist and the target must be free), then renames on disk in replay order, so undo and redo move the files with the rows. If a check fails, nothing is applied and the entry goes back on its stack, so the user can fix the clash and try again. Delete from Disk is not undoable (the files are in the system trash, which formlit cannot reach on every platform), so its catalog removal is recorded with `undoable=False` and the confirmation says so. `keyword_id` refuses an empty or non-text keyword, which had created keyword 0 and stray one-letter keywords.
+Undo used to restore only the catalog: undoing Rename Photos or Rename Folder left the files under their new names, so the photos went missing. A command that moves a file or folder now records `ch.moved(src, dst)` in its change; `_apply` checks every move first (the source must exist and the target must be free), then renames on disk in replay order, so undo and redo move the files with the rows. If a check fails, nothing is applied and the entry goes back on its stack, so the user can fix the clash and try again (which paths count as free: the next entry). Delete from Disk is not undoable (the files are in the system trash, which formlit cannot reach on every platform), so its catalog removal is recorded with `undoable=False` and the confirmation says so. `keyword_id` refuses an empty or non-text keyword, which had created keyword 0 and stray one-letter keywords.
+
+### app/engine/catalog.py · Catalog._apply, a chain of moves; Change.put_back
+- refers-to: app/engine/catalog.py :: Catalog._apply, _same_file, Change.put_back, undo, redo
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+The check of every move looked only at the disk as it was before the first one, so renumbering `Shoot-2, -3, -4` to `Shoot-1, -2, -3` could never be undone: each name is free only once the move before it has run, and the entry then blocked everything under it on the stack. The check now walks the moves in replay order and knows which names the earlier ones leave (`left`) and make (`made`). `folded` with `samefile` is for disks that do not tell `Shoot-3.JPG` from `Shoot-3.jpg` (Rename Photos lowers the extension): there the target exists, but as the file an earlier move takes away. A clash from outside still refuses with nothing applied. When a rename fails half way (a file held open on Windows), the moves already made are put back with the rolled-back rows.
+
+### app/engine/catalog.py · Catalog.untrimmed · app/engine/cmd_extensions.py · apply
+- refers-to: app/engine/catalog.py :: Catalog.untrimmed, undo_depth, change, push_undo; app/engine/cmd_extensions.py :: apply
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+`extensions.apply` finds its own entries by the length of the undo stack before the first op. With 300 entries on the stack each new one pushed the oldest out, the length stayed 300, and so a failed change was not taken back and a successful one had no step of its own. The stack is not trimmed while the ops run and goes back to `UNDO_DEPTH` afterwards, which also covers a change of more than 300 ops.
+
+### app/engine/catalog.py · claim, release, working, switching · app/engine/tasks.py · APART
+- refers-to: app/engine/catalog.py :: claim, release, working, switching; app/engine/tasks.py :: APART, start; app/engine/cmd_library.py :: _switch_catalog, _become_catalog; app/services/importer.py :: import_files; app/services/watch.py :: _loop; app/services/xmpwrite.py :: flush
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+A catalog switch closed the database under running work. An import asks `catalog.get()` again for every photo, so after the switch it raised on the closed catalog, and a Move import had by then taken the files off the card without registering them anywhere. Work now claims the open catalog by its label and a switch is refused, with the labels, while there is a claim; it waits two seconds first, because Auto Import claims it for a moment on each tick. A task holds its claim from `start`, not from its first line, because a queued task already carries photo ids of this catalog. `APART` are the tasks that never touch a catalog. A task cannot start while a switch is under way, for the same reason; `import_files` and the watcher wait, because they carry paths and read their settings afterwards. The watcher is restarted after the switch, not inside it, where it would be waited for while it waits. Metadata still due to be saved (1.5 s after a change) is saved before the switch, or its ids would be looked up in the other catalog.
+
+### app/engine/catalog.py · carry; app/engine/cmd_library.py · photo_move, folder_move can be undone
+- refers-to: app/engine/catalog.py :: carry, Catalog._apply; app/engine/cmd_library.py :: photo_move, folder_move
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+Undo skipped Move Photos and Move Folder, although what they moved can be moved back. They now record their moves like Rename Photos. Move to Selects, Move to Session Trash and Move Back to Capture go through `photo_move` and can be undone too; the session's settings file for the photo is written again at its old place by the saver. A move can cross drives, where `rename` fails with EXDEV, so replay goes through `carry`, which then copies and removes as the command itself does. `put_back` uses it too, or a replay that fails half way could not be taken back between drives; and a copy that breaks off (a full drive) is deleted, or it would be in the way of the next try. When the folder a photo came from is not there (a card that was taken out), Undo says which folder is offline and keeps the step, as it does for a file in the way.
 
 ---
 
@@ -661,6 +690,34 @@ Removing the top photo of a stack left the others hidden behind a missing top. R
 - logged: v0.3.4 · 2026-10-08
 
 From the command sweep: a keyword could be renamed to blank or to a sibling's name (an IntegrityError), moved under a keyword that does not exist or under itself or a child (which made the recursive queries loop while holding the catalog lock), and merged into a keyword that does not exist or into its own child. All are now refused with a sentence, and every recursive keyword and collection query uses `UNION` rather than `UNION ALL`, so a cycle already in a catalog ends instead of looping. Stacking photos that were already stacked left one-photo stacks behind and accepted duplicates and missing ids; `stack.group` now de-duplicates, keeps only existing photos and tidies the stacks they left. Folder subtree queries matched `_` and `%` in folder names as wildcards (removing a folder `a_b` also removed `aXb`); `like_under` escapes them. A cancelled task now ends as `cancelled`, not `done`, and the interface treats both as finished.
+
+### app/engine/query.py · _through, compile_rule (dates), parse_text
+- refers-to: app/engine/query.py :: _DAY, _through, compile_rule, parse_text
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+Dates are text, so `2026-05-31T10:00:00` sorts after `2026-05-31`, and "is before" or "is in the range" left out the whole last day. An upper bound that names a day, a month or a year now gets a `~`, which sorts after every character a stored time can hold, so it takes everything that begins with the bound: also the last month of `2026-01` to `2026-05`, fractions of a second and a time zone. A bound with a time stays as it is. Lower bounds were right. `<` and `>` keep their meaning (`< 2026-06-01` is still May and earlier), and "is" with a bare day means that day. In the search field `date>=2026-05-01` was read as `date:2026-05-01`; it compares now.
+
+### app/engine/query.py · compile_rule, File Type is Image
+- refers-to: app/engine/query.py :: compile_rule; frontend src/modules/library/smart.ts :: CHOICES.kind
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+The editor offered Image, a value `decode.kind_of` never stores, so such a collection stayed empty and "is not Image" held everything. Collections saved with it exist, so `image` keeps a meaning instead of being dropped: every kind that is not raw, video or other. The editor also lists the stored kinds one by one; a new kind in `kind_of` needs a line there.
+
+### app/engine/query.py and callers · photo ids as one JSON parameter
+- refers-to: app/engine/query.py :: source_clause (previousImport, ids); app/engine/cmd_library.py :: stack_auto, folder_sync, photo_move; app/engine/cmd_output.py :: _aspects, gps_lookup, gps_tracklog; app/output/slideshow.py :: clips; app/services/xmpwrite.py :: check
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+SQLite takes at most 32766 parameters in a statement, so Previous Import after a larger import, and every command given a selection that large, ended in "too many SQL variables". A list of photos goes in as one JSON text read by `json_each`, as the describe rule already did. New queries over a person's photos should do the same, or work in chunks.
+
+### app/engine/query.py · like_under, a drive's top folder · app/engine/cmd_library.py · _repath
+- refers-to: app/engine/query.py :: like_under; app/engine/cmd_library.py :: _repath
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+`E:\` and `\\nas\photos\` end in a separator, so `like_under` asked for `E:\\%` and Synchronize, Remove Folder and Update Folder Location passed over every subfolder. The end is stripped before the pattern is made; the exact match beside it still gets the path as stored. Now that the subfolders are found, `_repath` joins the rest of each path with the new folder instead of gluing the two texts together, which would have made `F:\PhotosDCIM` out of `E:\DCIM` (and `F:\\DCIM` when the new place is itself a drive's top folder). Tried with `PureWindowsPath` on Linux, not run on Windows.
 
 ### app/engine/cmd_library.py · collection rules and parents, photo.readMetadata
 - refers-to: app/engine/cmd_library.py :: collection_create, collection_update, _collection_descendants; query.py :: validate_rules, compile_rules, RULE_OPS
@@ -719,6 +776,17 @@ A plain threshold found about 200 false spots on textured photos. The criterion 
 
 Remove People fills showed ghost outlines; the alpha patches take their grain from outside the hole and feather into it.
 
+### app/engine/cmd_ai.py · find_faces, SAME_FACE, _own_keyword, people_name, people_rename
+- refers-to: app/engine/cmd_ai.py :: find_faces, faces_add, SAME_FACE, _own_keyword, people_name, people_rename; app/engine/cmd_library.py :: keyword_delete, keyword_merge
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+Find Faces keeps the confirmed faces of a photo and added every detection again beside them, so each run doubled a person's count. A detection that overlaps a kept face by more than 0.3 is now that face; 0.3 is the overlap at which the detector itself sees one face and at which a drawn region takes a detection's features. Suggestions doubled by earlier versions go away at the next run; ones that were confirmed have to be deleted by hand.
+
+`people.keyword_id` outlived its keyword, and SQLite gives a freed id to the next keyword, so naming Carl could tag the photo with Beach. Deleting a keyword now clears the reference in the same undo step and merging it points the person at the keyword that stays. `_own_keyword` trusts a reference only when the keyword is marked as a person's or carries the person's name; anything else is a leftover of an earlier version, and the next naming makes People|Carl again. Rename Person renamed the leftover's keyword as well.
+
+Renaming a person to a name in use ended in the text of the database error. It is refused with a sentence. Joining the two silently was the other choice; it cannot be told from a typing mistake, and the way to do it on purpose is there already.
+
 ---
 
 ## app/engine/cmd_output.py {#engine-cmd-output}
@@ -768,6 +836,13 @@ The owner's approved rename table: Lightroom's "Smart Previews" are formlit's In
 - logged: v0.3.2 · 2026-10-08
 
 A user preset id is `user:` plus a path under the Develop presets folder. `preset.delete` and `preset.update` joined that path without checking it, so `user:/any/file` or `user:../../x` deleted or overwrote any file the engine could reach, including over MCP. `user_file` resolves the id, requires a `.flpreset` inside the presets folder that exists, and answers 404 otherwise. Export presets are deleted only when their id is one `list_presets` returns.
+
+### app/engine/presets.py · create, _save, _add · app/output/export.py · save_preset
+- refers-to: app/engine/presets.py :: create, _user_presets, _save, _add, import_presets; app/output/export.py :: save_preset; frontend src/modules/develop/left.ts :: develop.newPreset
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+A preset's file is named by its slug, which keeps only a to z and 0 to 9. "Warm Look" and "Warm-Look" shared a file, and every name in Japanese, Chinese, Cyrillic, Greek or Arabic became `preset.flpreset`, so each new preset replaced the one before without a word. The file now takes a free name (`-1`, `-2`); the name people see is in the file, and ids of saved presets do not change. The same name in the same group is refused with the way to replace it, and the dialog comes back with what was typed. An import cannot ask: a preset already there with the same settings is left alone, one with other settings comes in as "Name 2". `.flpreset` files go the same way instead of being copied over a file of the same name. Export presets had the smaller form of it (`Web 1/2` and `Web 1:2`); saving one under its own name still updates it, which is the only way to.
 
 ### app/engine/presets.py · merge_masks, adaptive built-ins
 - refers-to: app/engine/presets.py :: merge_masks
@@ -842,7 +917,7 @@ A preset applied at an amount scales every number toward its default. Grading hu
 - kind: explainer
 - logged: v0.1.0 · 2026-10-07
 
-Three cached layers per slot: geometry (sampled image, spots, red eye), linear (white balance, noise reduction, defringe, lens blur) and masks. Each key includes everything its layer reads, so a slider in the finish stage never re-samples. Mask evaluation re-runs when masks change or when a luminance range depends on exposure.
+Three cached layers per slot: geometry (sampled image, spots, red eye), linear (white balance, noise reduction, defringe, lens blur) and masks. Each key includes everything its layer reads, so a slider in the finish stage never re-samples. Mask evaluation re-runs when masks change or when a luminance, colour or edge range depends on exposure.
 
 ### app/develop/render.py · apply_curves placement
 - refers-to: app/develop/render.py :: render, render_region
@@ -864,6 +939,17 @@ A DCP is applied right after white balance, in linear ProPhoto, which is where C
 - logged: v0.3.0 · 2026-10-07
 
 The linear stage is cached in two steps. `st.base` holds white balance, a DCP's matrices and hue/saturation map (`dcp.apply_camera`), noise reduction, defringe and lens blur, keyed without Exposure. `st.lin` adds the look step (`dcp.apply_look`): a DCP's look table or an imported Adobe look table with its Amount, keyed by the look and, only when the table depends on value, by Exposure. Dragging Exposure with such a table re-runs only the look step and the planes (0.64 s at 1600 px instead of 2.7 s). Without a look `st.lin` is `st.base`, so nothing is copied. Planes and masks key on the look key, since they read `st.lin`. The look now runs after noise reduction, defringe and lens blur rather than before them; all three are close to colour-neutral, and Camera Raw also denoises before its look.
+
+### app/develop/render.py · Whole, what a 1:1 tile needs from the rest of the photo
+- refers-to: app/develop/render.py :: Whole, stage_render, render_region; app/develop/masks.py :: _Ctx.whole_edges, edge_strength, edge_reach, EDGE_LONG, EDGE_SOBEL; app/develop/retouch.py :: _outside, apply_spots; app/develop/geometry.py :: Frame.part; app/develop/layers.py :: alpha, composite
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+`render_region` renders its rectangle as a photo of its own, which is right for everything that is local. Two things are not.
+
+Edge Range measures the blur from the picture's long side and calls the 99th percentile of the slopes "a full edge". A tile has its own long side and its own percentile, so sky and foliage got different thresholds. A tile now takes the photo's long side, and the percentile from the whole photo at 2000 px (kept in its own stage slot, so panning does not repeat it). Slope at another size: it falls with the blur, with 0.75 px for the Sobel kernel on top (`EDGE_SOBEL`), within 2 to 4 percent from 1000 to 4000 px on a photograph. The fit view and the export measure themselves as before, so saved edits look the same. The tile's margin grows by the reach of the two blurs. An Edge or Color Range also stayed where it was when Exposure moved, until something else changed: only a luminance range put exposure into the mask key.
+
+A heal or clone spot reads its source from the tile, and a source outside it was mirrored back in from the edge. `_outside` samples just that patch from the photo on the same pixel grid, with the earlier spots applied to it, so a chain of spots matches as well. Growing the tile to reach the source would render most of the photo. A source outside the crop is still mirrored at the edge of the crop, in every view and in the export, as before.
 
 ---
 
@@ -889,6 +975,21 @@ The numba kernel and the numpy reference must give the same picture. Any change 
 - logged: v0.3.0 · 2026-10-07
 
 FastAPI runs each render request on its own worker thread, and the interface sends several at once (the view, the zoomed region, Before, thumbnails). numba's default threading layer on macOS and on Linux without TBB or OpenMP is `workqueue`, which is not thread-safe: when two threads launch `parallel=True` kernels at the same moment it prints "Numba workqueue threading layer is terminating: Concurrent access has been detected" and aborts the whole engine process, which the interface sees as a 502 and every later request fails. Reported from v0.2.0 on macOS. Every call into a parallel kernel (`kernel.run`, `dcp_kernel.table`) now holds `pool.LOCK`. Each kernel already uses every core, so serializing them costs no throughput; decoding, planes and encoding still run concurrently. Checked with 24 overlapping renders (CR2, CR3, DNG and a 10401 px TIFF, view and region sizes): all 200, the engine stays up. A new parallel kernel must take the same lock. `warm` now also compiles the DCP kernel at boot, so its first compile does not hold the lock during a user's first render.
+
+---
+
+## app/develop/turn.py {#develop-turn}
+
+### app/develop/turn.py · turned, and who calls it
+- refers-to: app/develop/turn.py :: turned, turned_box, turned_masks, side_key, base_key; app/engine/cmd_library.py :: rotate; app/engine/cmd_develop.py :: _regrouped; app/engine/presets.py :: blended, merge_masks; app/routers/photos.py :: render; app/engine/cmd_retouch.py :: retouch_one
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+Crop, masks, spots, red eye, lens blur strokes and perspective are stored as fractions of the photo as it is turned, and Rotate changed only `orientation`, so all of them slid onto another part of the picture. `turned` moves every one of them with the photo. Points and offsets are rounded to nine places, so four turns give back the same numbers. A radial shape swaps `rx` and `ry` and keeps its angle (adding 90 degrees as well would turn it twice). One flip changes places with the other, or a mirrored photo would turn the wrong way. Vertical and Horizontal trade places through the rotation matrix they make (`_geometry`), which also gives the small Rotate value that two of them together need; Upright's matrix is turned as it is. Settings saved before stay as they are.
+
+Saved mask bitmaps and Remove fills are turned pixel for pixel into a new file, `<key>-r<orientation>`, and the old file stays: Undo, history steps and snapshots name it. `_free` takes the earlier file again when its pixels are the ones needed. A bitmap that is not on disk only gets the new name, and `adapt` makes it for the photo as it now stands. The fixed names of the Adaptable presets and Retouch Skin carry the orientation too (`side_key`), or a preset applied after a turn would pick up the bitmap from before it.
+
+Paste, Sync and Reset with the Crop group change `orientation` as well; `_regrouped` first turns what the photo keeps. Face regions turn with the photo.
 
 ---
 
@@ -1120,6 +1221,42 @@ Saved locations store a radius in kilometres. A photo whose GPS falls within the
 
 A DNG original is copied with fresh XMP; other raws are written as a CFA DNG with `dng.write_cfa_dng` (uncompressed), falling back to a linear DNG when the mosaic cannot be read.
 
+### app/output/location.py · copy_without, video_args, of_photo, of_video
+- refers-to: app/output/location.py (new); app/output/export.py :: _file_private, _video, _ffmpeg, export_one (hide, copy_file)
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+Original and a DNG source are byte copies, and a video keeps its container tags, so Remove location info and private locations did nothing there. The copy is now cleaned in memory before it is written; the original is only read. Everything is overwritten in place at the same length (the GPS directory zeroed and its entry taken out, XMP names blanked with spaces, IPTC place fields with spaces, the clip box of a motion photo turned into `free`), so no offset moves: the maker notes, the second picture of an MPF or Ultra HDR file and the item table of a HEIC stay valid. That is why JPEG, TIFF, DNG, HEIC, AVIF and WebP need no writer of their own. `_held` then reads the result back with the ordinary EXIF reader and by name; anything left means the export of that photo is refused. A raw, PNG or JPEG XL that holds a location is refused without trying, and so is a DNG with the raw file packed inside; one that holds none is copied as it is. `POINTER` stands in only where no EXIF can be read, because Canon writes a GPS directory with nothing but a version in it.
+
+The names removed are the ones `encode.filtered` leaves out of a rendered export, plus any that begin with GPS (DJI writes its own). Place names inside maker notes are not looked for.
+
+A video is copied stream by stream with only picture and sound, because a GoPro or DJI file keeps its track in data and subtitle streams, and the tags that name a place are emptied; `check_video` reads the result before it gets its name. A clip with nothing to remove is still copied byte for byte. AVCHD camcorders write the position into the picture stream itself, so such a clip is refused (`_gps_in_picture`). Without FFmpeg a video cannot be cleaned and is refused.
+
+Private locations look at the coordinates in the file as well as the ones in the catalog: a pin moved or cleared in the Map module leaves the camera's in the original. Without ffprobe a clip is read by `of_video` itself: the text form (`+48.1+011.5/`) and the 3GPP `loci` box, whose numbers are binary. Include (None, Copyright Only and so on) still says what goes into the sidecar of an Original, as before, not what is taken out of the file.
+
+### app/output/export.py · render_photo with the original offline
+- refers-to: app/services/previews.py :: source (fromPreview); app/output/export.py :: render_photo, export_one (dng branch); app/output/pages.py :: cell_image; app/output/slideshow.py :: Slide; app/output/web.py :: write_site; app/output/proof.py :: write
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+With the drive unplugged `previews.source(full=True)` answers with the 2560 px Intelligent Preview and the original's full size beside it, and `render_photo` enlarged the one to the other: a file with the right pixel count and a preview's detail, reported as done. The answer now carries `fromPreview` (on the copy that is returned, not in the cache, or the mark would outlive the drive's return). An export larger than the preview, Edit In and DNG are refused with what does work; a size that fits is exported as before. Pages, slideshows and galleries pass `soft`: one unplugged photo should not stop a book, so there the picture is limited to the preview, or drawn into its cell as before. The sums for photos whose original is there are unchanged.
+
+### app/output/export.py · place, two photos with one name
+- refers-to: app/output/export.py :: place, export_one, run (made); app/output/publish.py :: run (holders, keys, hold, let_go, shared)
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+Overwrite is for files of an earlier export, but it also let a photo replace one written a moment before in the same run, and Skip left that photo out. A name used in this run now counts as taken and the next free `-1`, `-2` is used; the same export run again gives the same names and overwrites them, where `rename.unique` would have added a new file each time. Names are compared without case, and only while the file is there, so `a.jpg` and `A.jpg` stay apart on a disk that keeps them apart.
+
+A published collection always writes with Overwrite, so two photos of one name shared one file on the server: the second replaced the first, and taking either out deleted the file of both. `holders` knows which photo of the collection has which name, from earlier runs too. A photo that shares a file from an earlier version gets its own at its next publish, and the shared file stays as long as another photo is listed with it. A new name is compared with the last part of every remote id, also as it reads without URL escapes (WebDAV stores `IMG%201.jpg`); whether a file may be deleted is asked with the whole id, because a plug-in's ids can all end alike (`albums/12/photo`).
+
+### app/engine/cmd_output.py · export_run, web_export after Cancel
+- refers-to: app/engine/cmd_output.py :: export_run, web_export; app/output/web.py :: _sftp_send, send_files, upload; app/output/publish.py :: run; frontend/src/modules/output/web.ts :: exportSite
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+`export.run` and `write_site` stop at Cancel and hand back what is finished, and the job then went on to send, import, open or upload it. The job now ends there: the files stay on disk and nothing else is done with them. Sending and uploading look at the flag after each file too, and Publish, which never looked at it, before each photo; photos taken out of the collection then stay on the server until the next Publish.
+
 ---
 
 ## app/output/encode.py {#output-encode}
@@ -1203,6 +1340,13 @@ Built-in plug-ins import as `app.output.services.*` (so the PyInstaller `--colle
 
 Comments are read live from each comment-capable service the photo is published to; a failing service yields a thread with its error instead of failing the request.
 
+### app/output/publish.py · run, _delete
+- refers-to: app/output/publish.py :: run (removed), _delete
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+`ftplib.all_errors` is a tuple, and inside another tuple in an `except` Python refuses it when it compares the raised error, so a server that said no to a delete ended the whole Publish with a TypeError. It is unpacked now. A refused delete is still not a failure for the person: the photo leaves the collection's list and the file's name goes to the engine log. `refusal` says what counts as one: a permanent FTP answer (550), a plug-in's RuntimeError, a file on this computer that cannot be deleted. Any other error (a lost connection, a busy server, a plug-in's own exception) keeps the photo in the list to be removed, counts it as failed and goes on with the next one; `removed` holds only what was removed. Cancel stops between two removals as well.
+
 ---
 
 ## app/output/services/s3.py {#output-services-s3}
@@ -1267,6 +1411,13 @@ Raw sources now record what DCPs and camera styles need: `camToRec2020`, LibRaw'
 - logged: v0.1.0 · 2026-10-07
 
 `clear(pid, keep_rev)` deletes cached renders for a photo, keeping the embedded preview and decoded source when a revision is given; `drop_source` evicts the in-memory decoded source.
+
+### app/services/previews.py · kept_source, pass_source · app/engine/cmd_library.py · _recheck
+- refers-to: app/services/previews.py :: kept_source, pass_source, source, drop_source; app/engine/cmd_library.py :: _recheck, folder_relocate, volume_reconnect, _remove
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+`drop_source` also deletes `{pid}-src.npy`, and that file is the photo's Intelligent Preview: with the original offline there is nothing to make it from again. `_recheck` called it for every photo under a relocated folder or a reconnected drive, the ones it had just marked missing included, so pointing a folder at the wrong place cost the previews and Undo could not bring them back. It now hands the photos it found to `changed_files`, which re-reads only a file whose size or time differs, and with it the thumbnail. The preview is kept under the master's id; when the master leaves the catalog `pass_source` gives it to the copy that takes its place, and `kept_source` finds it under any photo of the same file, which covers Set Copy as Master and the undo of both.
 
 ---
 
@@ -1812,6 +1963,13 @@ With Add to Catalog and Stack, the job stacked `zip(res["imported"], pids)`: imp
 
 `_session_rows` built its folder pattern by hand as `<root>/%`. Folder paths are stored with backslashes on Windows, so no photo matched there: session.save wrote no `.formlit/settings/*.json` and session.open restored nothing. The pattern was also unescaped, so a session `Shoot_1` also took the photos of `ShootX1` on every system. It now uses `query.like_under` with `ESCAPE '^'`, as the folder commands do. Checked in a scratch venv: with the Windows separator the pattern matches `C:\S\Shoot_1\Capture` and not `C:\S\ShootX1\Capture`; on Linux, through the booted app, a session root `Shoot_1` returns only its own Capture folder with a `ShootX1` beside it. Not run on Windows.
 
+### app/engine/cmd_sessions.py · _settings_file
+- refers-to: app/engine/cmd_sessions.py :: _settings_file, save, _restore, _move
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+The catalog stores resolved folders, and `_session_rows` resolves the session's folder to match them, but `_settings_file` measured the photo's path against the folder as it was typed. For a session reached through a link (a linked Work folder, `/tmp` on a Mac, a mapped drive on Windows) that raised ValueError for every photo, which `save` and `_restore` pass over: nothing was written and nothing came back. Both sides are resolved now; the settings still go to the folder as the person named it.
+
 ### setup/agents.py · install_codex
 - refers-to: setup/agents.py :: install_codex (the `[mcp_servers.formlit]` block)
 - kind: fix
@@ -1820,11 +1978,32 @@ With Add to Catalog and Stack, the job stacked `zip(res["imported"], pids)`: imp
 Setup scripts have no log of their own; their entries live here. `formlit.bat agents install` wrote `command = "C:\Users\...\formlit.bat"` into Codex's config.toml as a TOML basic string, where backslashes are escapes: `\U` followed by non-hex made the whole file unreadable, so Codex lost every MCP server and setting, not only formlit's. The path is now written with `json.dumps`, whose escaping is valid TOML (and turns non-ASCII into `\u` escapes, also valid). An existing block written the old way no longer equals the new one, so the next install replaces it. Checked with Python's tomllib: a block for `C:\Users\Zoë\formlit\formlit.bat` parses back to the same path; the old form fails with "Invalid hex value". Not run on Windows.
 
 ### app/services/catalog_io.py · import_catalog (copy mode)
-- refers-to: app/services/catalog_io.py :: import_catalog, new_folder
+- refers-to: app/services/catalog_io.py :: import_catalog, new_place
 - kind: fix
 - logged: v0.51.2 · 2026-11-10
 
-Import from Another Catalog in copy mode copied each master's file and pointed it at the destination, but a virtual copy is a row with its own folder and file name, and the copy step ran only for masters, so every virtual copy kept the source catalog's folder (a card, a colleague's drive) and showed "The original is missing" once that was gone, while its master was fine. Masters come first (`ORDER BY p.master_id IS NOT NULL`), so `new_folder` remembers each master's folder after the copy and a virtual copy takes its master's; `_copy_file` keeps the file name, so only the folder changes. Add mode is unchanged. Checked in a scratch venv with cv2 and numba stubbed, through the booted app: a photo and its virtual copy, saved to another catalog file and imported back with mode copy, both point at the destination folder.
+Import from Another Catalog in copy mode copied each master's file and pointed it at the destination, but a virtual copy is a row with its own folder and file name, and the copy step ran only for masters, so every virtual copy kept the source catalog's folder (a card, a colleague's drive) and showed "The original is missing" once that was gone, while its master was fine. Masters come first (`ORDER BY p.master_id IS NOT NULL`), so `new_place` remembers each master's folder and file name after the copy and a virtual copy takes its master's. Add mode is unchanged. Checked in a scratch venv with cv2 and numba stubbed, through the booted app: a photo and its virtual copy, saved to another catalog file and imported back with mode copy, both point at the destination folder.
+
+### app/services/catalog_io.py · _landing, import_catalog, export_catalog
+- refers-to: app/services/catalog_io.py :: _copy_file, _landing, import_catalog (landed, taken, used, new_place), export_catalog (neg_dirs)
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+Copy mode puts every source folder with the same last name (`100CANON` on two cards) into one destination folder. A name that was already there was taken for the same file: the second photo's file was never copied, and its row was laid over the first photo's settings. `_landing` finds each file its own name. A name counts as this photo's own only when nothing else in this run took it (`taken`) and it holds the same photo: the catalog's `content_hash` when a photo stands there, because saving metadata changes the file but not that hash, and a full comparison of the two files when it is only a file on disk (an import that broke off). So importing the same catalog again still finds its photos, also the renumbered ones. A photo whose file is gone from the disk keeps its name too, or a new file would slip under its settings. `used` keeps two rows of the other catalog that share one file (copies left after their master was removed) from landing on one photo, in add mode as well. Export as Catalog never copies originals into a folder that is already there, which could hold other files of the same names.
+
+### app/services/catalog_io.py · _same_copies, importedCopies
+- refers-to: app/services/catalog_io.py :: _same_copies, _copy_missing, _copy_tree (keep), import_catalog (brought, renewed)
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+Only masters were matched against the open catalog, so every further import of the same catalog added all its virtual copies again. A copy is now found under its master by name. The name alone is not enough: "Copy 1" is what every catalog calls its first copy, and Replace would write the other person's settings over a copy made here. So the catalog's meta keeps `importedCopies`, the ids of the copies an import brought with their import time (an id can be used again after a delete, the time then differs), and only those take the other catalog's changes. A copy without that mark counts as the same when its settings, metadata and marks are equal, which also covers copies brought in by an earlier version. Where two copies have one name, the one with equal settings comes first, then the one at the same place in the stack. A photo that takes new settings also gets the mask bitmaps it lacks; the ones it has are never replaced.
+
+### app/services/catalog_io.py · _own_fills
+- refers-to: app/services/catalog_io.py :: _own_fills, export_catalog, import_catalog (homes); app/develop/retouch.py :: _patch
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+A fill made by Remove is named in the settings with the number of the photo it was made for (`12/remove-...`), unlike a mask bitmap, which is looked up under the photo that uses it. Export as Catalog and Import from Another Catalog gave the photo a new number and copied the files there, but the settings, history steps and snapshots kept the old one, so the removed object came back. `_own_fills` gives each photo the fills its settings name in its own folder and writes the new number; a virtual copy gets files of its own, so nothing hangs on its master coming along. `homes` finds the fills of a catalog an earlier version exported, where the files lie under the new number and the settings still say the old one.
 
 ### app/services/importer.py · import_files start_seq; tether.py · Session._arrived; watch.py · _tick
 - refers-to: app/services/importer.py :: import_files (start_seq); app/services/tether.py :: Session._arrived; app/services/watch.py :: _seq, _tick
@@ -1832,6 +2011,13 @@ Import from Another Catalog in copy mode copied each master's file and pointed i
 - logged: v0.51.2 · 2026-11-10
 
 `{seq}` in a rename template counted from 1 inside one `import_files` call, and tethering imports each shot in its own call (auto import each tick's files), so every shot was number 1 and names came out Shoot-0001, Shoot-0001-1, Shoot-0001-2. `import_files` takes `start_seq` (default 1, so every other caller is unchanged); tethering passes the number of shots already in the session plus one, and auto import keeps a running count per watched folder in `_seq`. The auto-import count lives as long as the engine: after a restart it starts at 1 again, and `rename.unique` keeps the names apart as before. Checked in a scratch venv with cv2 and numba stubbed, through the booted app: two tether-style single-file imports with `{seq:4}` give 0001 and 0002, and two auto-import ticks with `W{seq:3}` give W001 and W002.
+
+### app/services/importer.py · walk report, scan budget · app/engine/cmd_library.py · scan everything, folder_sync
+- refers-to: app/services/importer.py :: walk, scan, import_files; app/services/cameras/transfer.py :: scan; app/engine/cmd_library.py :: scan, folder_sync; frontend/src/modules/library/importer.ts :: ImportDialog.scan
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+`library.scan` stops at 5000 files or after six seconds, so browsing a whole drive stays quick, but it said `truncated` only for the first reason, and the window, which imports exactly the files it was given, never looked. `walk` now notes in `report` that it stopped, checks the time per file and not only per folder, and no longer calls a folder with exactly `limit` files cut. `everything` lists without a limit or a time budget for the dialog's List All. Synchronize Folder used the same six seconds and then imported what it had found; it now lists everything, and so does an import of a folder (it stopped at 200,000 files).
 
 ### app/engine/cmd_library.py · _eject
 - refers-to: app/engine/cmd_library.py :: _eject
@@ -1890,6 +2076,13 @@ The 0.51.2 fallback used `shutil.move`, which on EXDEV copies the file into the 
 - logged: v0.51.3 · 2026-11-11
 
 The entry above removed the Trash copy on any failure of `copy2` or `unlink`, FileNotFoundError included. When the original vanished between the copy and the unlink (another program deleted it, the card was pulled), that removed the only copy left. The copy and the unlink now fail separately: a failed `copy2` still removes its partial copy; an unlink that raises FileNotFoundError counts as the move done and keeps the copy; any other unlink error removes the copy only while the original still exists, then raises. Tests: `tests/test_trash_and_thumbs.py::test_a_photo_that_vanishes_after_its_copy_keeps_the_copy_in_the_trash` and `::test_a_failed_unlink_after_the_original_vanished_keeps_the_copy` (both failed on the code above: the Trash was empty and the first raised FileNotFoundError).
+
+### app/engine/cmd_library.py · _remove, delete, one owner for a file
+- refers-to: app/engine/cmd_library.py :: _remove, delete; frontend/src/modules/shared/actions.ts :: removePhotos
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+A photo without `master_id` owns its file, and removing a master used to clear `master_id` on every virtual copy that stayed, so each of them owned it: Delete from Disk on one trashed the file the others still used. The first copy in the stack is now the master and the others point at it. `delete` also leaves a file alone while any photo that stays uses it (`staying`, one query for the whole selection), which covers catalogs that already hold several owners and a master deleted without its copies; the photo leaves the catalog, `kept` names the file and the window says so. The file goes to the trash with the last photo that uses it.
 
 ### app/services/previews.py · _newest, best_thumb, best_preview; app/routers/photos.py · thumb
 - refers-to: app/services/previews.py :: _newest, best_thumb, best_preview; app/routers/photos.py :: thumb
@@ -2450,6 +2643,24 @@ On Windows a `.cmd` or `.bat` program went through `cmd.exe /c`, which reads per
 
 Exporting an original, or a DNG whose metadata cannot go into the file, wrote `<stem>.xmp` in the export folder even when a raw file of the same name there owns it. Such a file now takes its metadata in the file (or keeps what it has), and the other sidecar stays. Exporting photos into a new catalog copies a sidecar only beside the photo that owns it, so a JPEG copied without its raw no longer takes the raw's settings with it.
 
+### app/services/metadata.py · owns_sidecar, _sidecar_rank · app/services/xmpwrite.py · write · app/engine/cmd_library.py · save_metadata
+- refers-to: app/services/metadata.py :: _sidecar_rank, owns_sidecar, own_sidecar; app/services/xmpwrite.py :: write; app/engine/cmd_library.py :: save_metadata; frontend/src/modules/shared/actions.ts :: act, photo.saveMetadata
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+Only files that can hold XMP themselves (JPEG, TIFF, DNG) ever gave way to another file of the same name; a HEIC and the MOV of its Live Photo, or a raw and a PNG, both owned `IMG_7.xmp`, and the one saved last wiped the other's rating, title and develop settings. `_sidecar_rank` puts every kind in one order, so exactly one file of a name owns the sidecar: raw, then photos that cannot hold XMP, then video, then DNG, TIFF and JPEG, which have a place of their own. A JPEG still gives way to a video, as before: the video has nowhere else to go, and a sidecar it wrote earlier stays its own. The clip of a Live Photo can no longer save its metadata; `write` says so and suggests a rename. Save Metadata to Files goes on past a photo that cannot be saved and names it at the end, because one such clip in a selection had stopped the rest, and the window no longer says "Metadata saved" after an error.
+
+### app/services/metadata.py · the location in XMP, _place_of, _place_attrs, placed, merge_xmp
+- refers-to: app/services/metadata.py :: _GPS, GPS_FIELDS, _degrees, _place_of, _place_attrs, placed, parse_xmp, build_xmp, merge_xmp, probe; app/services/xmpwrite.py :: record_of, WATCH; app/engine/cmd_library.py :: read_metadata; app/output/encode.py :: xmp_packet
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+A location set in the Map module marked the photo as changed, but `build_xmp` never wrote it and `parse_xmp` never read it, so saving cleared the badge and the place stayed in the catalog alone. Latitude and longitude are now written as XMP wants them (`48,6.000000N`, degrees and minutes), with altitude and direction; `_degrees` also reads seconds and the plain decimals of formlit's own older exports, whose packet now comes from the same place. On import and Read Metadata the XMP location wins over the one in EXIF, because EXIF keeps what the camera wrote; altitude and direction from EXIF stay only when the place is the same.
+
+`fl:location` says whose the location is. `set`: formlit wrote it, so it may replace or remove it later. `removed`: the person took it away, so the camera's EXIF location does not come back on the next import. Without the mark, and with no location in the catalog, a location in an existing sidecar stays: earlier versions never read it, so the catalog cannot know that it was removed. A location the catalog did know (in the photo's `exif`) and that is gone from it counts as removed.
+
+A removed location also leaves the EXIF of a JPEG, TIFF or DNG when its metadata is saved into the file (`output/location.py :: drop_camera_place`), because other programs read it there. Only the GPS directory goes, in place, so nothing else in the file moves. With sidecars chosen, or a sidecar already there, the file is not touched. The catalog keeps the camera's coordinates in `exif`, so Undo brings the place back, and the next save writes it as XMP.
+
 ### app/engine/agent_lookup.py at 1.1.0 · setup/agents.py · LOOKUP_HASHES
 - refers-to: app/engine/agent_lookup.py :: plain_name, batch_file, shim_target, cmd_safe, start_argv, CommandLineRefused; setup/agents.py :: LOOKUP_HASHES; tests/test_agent_start_windows.py
 - kind: fix
@@ -2607,12 +2818,28 @@ One place that knows the volume of any path, existing or not. Linux reads `/proc
 
 The catalog's journal comes from `drives.journal_mode` and is kept on `Catalog.journal` as SQLite reports it. `adopt` makes an already opened catalog current and only then closes the old one; `reopen` opens then adopts. At start, a last catalog whose drive is not connected, or one that raises on open, gives way to formlit's own catalog and sets `notice`, which `catalog.recent` hands the window once; a catalog switch clears it.
 
+### app/engine/boot.py · _try_catalog, _open_catalog · app/engine/catalog.py · Catalog._prepare
+- refers-to: app/engine/boot.py :: _try_catalog, _open_catalog; app/engine/catalog.py :: Catalog.__init__, _prepare
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+When formlit's own catalog was the damaged one, the second try opened the same file, raised the same error, and the engine never started. It now opens a new catalog in the folder beside it (`Catalog 2/formlit 2.fldb`, then 3 and so on) and leaves the damaged one exactly where it was. It is not moved aside for a new file of the same name: previews, masks, faces and the search index lie in the catalog's folder under photo ids, so a new catalog there would show the old one's pictures and delete its Intelligent Previews one by one, and a repaired or restored file opens again in place. A damaged catalog is followed by the new one on later starts too (`prefs.catalog`), so what the person does there is not lost from sight; after any other failure (locked, no access, a full disk) the own catalog is tried again at the next start. Both are in Home's list. `_prepare` holds the rest of the constructor so that a file SQLite refuses is closed again; Windows keeps an open file from being repaired or deleted.
+
 ### app/engine/cmd_library.py · _switch_catalog, catalog.open, catalog.create, catalog.recent, _volume, tree movedTo, volume.reconnect, files.newFolder
 - refers-to: app/engine/cmd_library.py :: _switch_catalog, catalog_open, catalog_create, catalog_recent, _volume, tree, volume_reconnect, files_new_folder
 - kind: fix, feat
 - logged: v0.60.0 · 2026-12-14
 
 `_switch_catalog` opens the new catalog before it touches the environment, the caches or the session, so a refused catalog leaves everything as it was; OSError goes through `drives.explain`, and an sqlite3 error is explained by a write check of its folder or named as not a catalog or damaged. `catalog.open` refuses a drive that is not connected with a sentence and skips dot files (`._` AppleDouble) when given a folder. `catalog.create` checks the folder first and, when the open fails, removes the database, its `-wal`, `-shm` and `-journal`, and the folder it made, unless the new catalog did become current. `catalog.recent` adds `offline` (recent catalogs whose drive is not connected) and `notice`. On Windows a volume in the Folders panel carries the drive's label (`drives.info`) instead of Local Disk. `library.tree` gives an offline volume `movedTo`. `volume.reconnect` repoints each top folder of the offline mount to the same relative place under the new root in one undoable change ("Reconnect Drive"), then rechecks their photos; folders not found there stay as they were and are listed in `missing`. `files.newFolder` makes a folder for the picker after a write check; window only.
+
+### app/engine/cmd_library.py · _switch_catalog, what the old catalog left in memory
+- refers-to: app/engine/cmd_library.py :: _become_catalog; app/ai/semantic.py :: reset; app/services/previews.py :: source, rendered; app/core/signed_urls.py :: renew; app/routers/system.py :: _another_catalog
+- kind: fix
+- logged: v0.64.2 · 2026-12-25
+
+Photo ids start at 1 in every catalog, so anything kept by id belongs to the wrong photo after a switch. Cleared now besides the decoded sources and stages: the Auto white balances, the search vectors, the previews being made (a request for photo 5 joined the old catalog's photo 5), the files watched after Edit In and the photo that Previous copies from. A decode that began before the switch no longer goes into the source cache, and `rendered` drops a picture whose catalog was closed meanwhile: its file name was chosen in the old catalog's Previews folder, but the photo was read from the new one, so the old catalog would have kept another photo's picture. The mask bitmap and Remove patch caches go by file path and stay, and so do copied settings: pasting them into another catalog is useful.
+
+A thumbnail address is the same in two catalogs and is kept by the browser for good, within the fifteen minutes of its signature. `catalog.changed` therefore renews the signing key, before the event reaches the windows; they reload, fetch the new key and ask for every picture under a new address. The alternative, a catalog mark in the address made by the window, has to be known before Home shows its first picture.
 
 ### app/engine/commands.py · dispatch, WINDOW_IDS, WINDOW_PREFS · app/engine/tasks.py · start
 - refers-to: app/engine/commands.py :: dispatch, WINDOW_IDS, WINDOW_PREFS · app/engine/tasks.py :: start.run

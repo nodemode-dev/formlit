@@ -1,0 +1,6 @@
+{
+"0": "Förinställningen {0} finns redan i {1}. Använd Uppdatera med aktuella inställningar i dess meny för att ersätta den, eller ge den nya ett annat namn.",
+"1": "Katalogen {0} kunde inte öppnas ({1}). formlit öppnade sin egen katalog i stället.",
+"2": "Katalogen {0} kunde inte öppnas ({1}). Den har lämnats som den är och formlit öppnade {2} i stället.",
+"3": "filen är skadad"
+}

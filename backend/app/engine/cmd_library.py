@@ -1,9 +1,11 @@
 import errno
 import json
+import math
 import os
 import platform
 import shutil
 import subprocess
+import sys
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -120,20 +122,22 @@ def get_photo(id: int | None = None) -> dict:
     return d
 
 
-@command("library.scan", "Scan for Photos", {"paths": {"type": "array"}, "recursive": {"type": "boolean"}}, mutates=False)
-def scan(paths: list[str], recursive: bool = True, limit: int = 5000) -> dict:
+@command("library.scan", "Scan for Photos", {"paths": {"type": "array"}, "recursive": {"type": "boolean"},
+                                            "everything": {"type": "boolean", "description": "list every photo, however long it takes; without it the list stops at limit or after a few seconds and says truncated"}}, mutates=False)
+def scan(paths: list[str], recursive: bool = True, limit: int = 5000, everything: bool = False) -> dict:
     from app.services.cameras import CameraError, transfer
     local, camera = transfer.split(paths)
-    cap = max(1, min(int(limit), 200_000))
+    cap = sys.maxsize if everything else max(1, min(int(limit), 200_000))
+    budget = None if everything else 6.0
     if not camera:
-        return importer.scan(local, recursive, cap)
+        return importer.scan(local, recursive, cap, budget)
     try:
-        found = transfer.scan(camera, recursive, cap)
+        found = transfer.scan(camera, recursive, cap, math.inf) if everything else transfer.scan(camera, recursive, cap)
     except CameraError as exc:
         raise CommandError(str(exc), 404) from exc
     if not local:
         return found
-    rest = importer.scan(local, recursive, cap)
+    rest = importer.scan(local, recursive, cap, budget)
     files = rest["files"] + found["files"]
     return {"files": files, "count": len(files), "duplicates": rest["duplicates"] + found["duplicates"], "truncated": rest["truncated"] or found["truncated"]}
 
@@ -357,16 +361,19 @@ def set_keywords(ids: Any = None, keywords: list[str] | None = None) -> dict:
 
 @command("photo.rotate", "Rotate", {"ids": {"type": "array"}, "turns": {"type": "integer"}})
 def rotate(ids: Any = None, turns: int = 1) -> dict:
+    from app.develop.turn import turned, turned_box
     from app.engine import cmd_develop
+    from app.engine.cmd_ai import adapt
     pids = _ids(ids)
     c = cat()
     with c.change("Rotate Left" if turns < 0 else "Rotate Right") as ch:
         for pid in pids:
             dev = records.loads(c.db.execute("SELECT develop FROM photos WHERE id=?", (pid,)).fetchone()["develop"], {})
-            dev["orientation"] = (int(dev.get("orientation", 0)) + int(turns)) % 4
-            if not dev["orientation"]:
-                dev.pop("orientation")
-            cmd_develop.store(ch, pid, dev, "Rotate")
+            cmd_develop.store(ch, pid, turned(dev, turns, pid), "Rotate")
+            for f in c.db.execute("SELECT id, x, y, w, h FROM faces WHERE photo_id=?", (pid,)).fetchall():
+                x, y, w, h = turned_box(f["x"], f["y"], f["w"], f["h"], turns)
+                ch.update("faces", int(f["id"]), x=x, y=y, w=w, h=h)
+    adapt(pids)
     return {"ids": pids}
 
 
@@ -422,14 +429,16 @@ def remove(ids: Any = None) -> dict:
 
 def _remove(pids: list[int], undoable: bool) -> dict:
     c = cat()
+    heirs: dict[int, int] = {}
     with c.change("Remove Photos", undoable=undoable) as ch:
         stacks = {int(r["stack_id"]) for pid in pids for r in c.db.execute("SELECT stack_id FROM photos WHERE id=? AND stack_id IS NOT NULL", (pid,)).fetchall()}
         for pid in pids:
             for table, col in (("photo_keywords", "photo_id"), ("collection_photos", "photo_id"), ("history", "photo_id"), ("snapshots", "photo_id"), ("faces", "photo_id")):
                 ch.delete(table, **{col: pid})
-            for vc in c.db.execute("SELECT id FROM photos WHERE master_id=?", (pid,)).fetchall():
+            for vc in c.db.execute("SELECT id FROM photos WHERE master_id=? ORDER BY stack_pos, id", (pid,)).fetchall():
                 if int(vc["id"]) not in pids:
-                    ch.update("photos", int(vc["id"]), master_id=None)
+                    heir = heirs.setdefault(pid, int(vc["id"]))
+                    ch.update("photos", int(vc["id"]), master_id=None if heir == int(vc["id"]) else heir)
             ch.delete("photos", id=pid)
         for sid in stacks:
             left = [int(r["id"]) for r in c.db.execute("SELECT id FROM photos WHERE stack_id=? ORDER BY stack_pos, id", (sid,)).fetchall()]
@@ -441,6 +450,8 @@ def _remove(pids: list[int], undoable: bool) -> dict:
                 for pos, one in enumerate(left):
                     ch.update("photos", one, stack_pos=pos)
     for pid in pids:
+        if pid in heirs:
+            previews.pass_source(pid, heirs[pid])
         previews.drop_source(pid)
         previews.clear(pid)
     with SESSION.lock:
@@ -485,10 +496,15 @@ def _trash(path: Path) -> None:
 def delete(ids: Any = None) -> dict:
     pids = _ids(ids)
     c = cat()
-    gone, trashed, failed = [], [], []
+    gone, trashed, kept, failed = [], [], [], []
+    staying = {(int(r["folder_id"]), r["file_name"]) for r in c.rows("SELECT id, folder_id, file_name FROM photos WHERE (folder_id, file_name) IN (SELECT folder_id, file_name FROM photos GROUP BY folder_id, file_name HAVING COUNT(*) > 1)")
+               if int(r["id"]) not in pids}
     for pid in pids:
-        r = c.row("SELECT master_id FROM photos WHERE id=?", (pid,))
+        r = c.row("SELECT master_id, folder_id, file_name FROM photos WHERE id=?", (pid,))
         p = c.photo_path(pid) if r and not r["master_id"] else None
+        if p is not None and (int(r["folder_id"]), r["file_name"]) in staying:
+            kept.append(str(p))
+            p = None
         if p is not None and p.is_file():
             try:
                 _trash(p)
@@ -507,7 +523,7 @@ def delete(ids: Any = None) -> dict:
         _remove(gone, False)
     if failed:
         raise CommandError(f"{len(failed)} of {len(pids)} photos could not be moved to the Trash and stay in the catalog ({'; '.join(failed[:3])})")
-    return {"ids": gone, "trashed": trashed}
+    return {"ids": gone, "trashed": trashed, "kept": kept}
 
 
 @command("photo.setCaptureTime", "Edit Capture Time", {"ids": {"type": "array"}, "time": {"type": "string"}, "shiftSeconds": {"type": "number"}})
@@ -666,15 +682,20 @@ def find_missing() -> dict:
 def save_metadata(ids: Any = None) -> dict:
     from app.services import xmpwrite
     pids = _ids(ids)
-    written, where = [], {}
+    written, where, failed = [], {}, []
     for pid in pids:
         try:
             w = xmpwrite.write(pid)
         except OSError as exc:
-            raise CommandError(f"Could not write the metadata of photo {pid}: {exc}")
+            failed.append(str(exc))
+            continue
         if w:
             written.append(pid)
             where[w] = where.get(w, 0) + 1
+    if failed and len(pids) == 1:
+        raise CommandError(f"Could not write the metadata of photo {pids[0]}: {failed[0]}")
+    if failed:
+        raise CommandError(f"Saved the metadata of {len(written)}; {len(failed)} could not be saved ({'; '.join(failed[:3])})")
     return {"ids": written, "into": where}
 
 
@@ -735,7 +756,7 @@ def read_metadata(ids: Any = None) -> dict:
                 continue
             x = metadata.read_xmp(p)
             cols: dict = {}
-            r = c.row("SELECT kind, camera, capture_time, file_mtime, gps_lat, gps_lon, gps_alt, gps_dir FROM photos WHERE id=?", (pid,))
+            r = c.row("SELECT kind, camera, capture_time, file_mtime, gps_lat, gps_lon, gps_alt, gps_dir, exif FROM photos WHERE id=?", (pid,))
             e = metadata.read_exif(p) if r and not r["camera"] and r["kind"] != "video" else {}
             if e.get("camera"):
                 cols.update(camera=e["camera"], lens=e.get("lens", ""), focal=e.get("focal"), aperture=e.get("aperture"), shutter=e.get("shutter"),
@@ -745,6 +766,12 @@ def read_metadata(ids: Any = None) -> dict:
                 fallback = time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(r["file_mtime"])) if r["file_mtime"] else None
                 if e.get("captureTime") and r["capture_time"] in (None, "", fallback):
                     cols["capture_time"] = e["captureTime"]
+            if "gps" in x:
+                known = {key: r[col] for key, col in metadata.GPS_FIELDS.items() if r[col] is not None}
+                place = metadata.placed(known, x)
+                cols.update({col: place.get(key) for key, col in metadata.GPS_FIELDS.items()})
+                exif = cols.get("exif") or records.loads(r["exif"], {})
+                cols["exif"] = {**{k: v for k, v in exif.items() if k not in metadata.GPS_FIELDS}, **place}
             if "rating" in x:
                 cols["rating"] = max(0, min(5, int(x["rating"])))
             if "label" in x and x["label"].lower() in LABELS:
@@ -847,7 +874,7 @@ def stack_auto(seconds: float = 30.0, ids: Any = None) -> dict:
         rows = c.rows("SELECT id, capture_time FROM photos WHERE stack_id IS NULL AND master_id IS NULL ORDER BY capture_time")
     else:
         pids = _ids(ids)
-        rows = c.rows(f"SELECT id, capture_time FROM photos WHERE id IN ({','.join('?' * len(pids))}) AND stack_id IS NULL ORDER BY capture_time", tuple(pids))
+        rows = c.rows("SELECT id, capture_time FROM photos WHERE id IN (SELECT value FROM json_each(?)) AND stack_id IS NULL ORDER BY capture_time", (json.dumps(pids),))
     groups: list[list[int]] = []
     last = None
     for r in rows:
@@ -1086,6 +1113,8 @@ def keyword_delete(id: int) -> dict:
     rows = c.rows("WITH RECURSIVE t(id) AS (SELECT ? UNION SELECT k.id FROM keywords k JOIN t ON k.parent_id=t.id) SELECT id FROM t", (int(id),))
     with c.change("Delete Keyword") as ch:
         for r in rows:
+            for p in c.db.execute("SELECT id FROM people WHERE keyword_id=?", (int(r["id"]),)).fetchall():
+                ch.update("people", int(p["id"]), keyword_id=None)
             ch.delete("photo_keywords", keyword_id=int(r["id"]))
             ch.delete("keywords", id=int(r["id"]))
     return {"deleted": [int(r["id"]) for r in rows]}
@@ -1108,6 +1137,9 @@ def keyword_merge(ids: list[int], into: int) -> dict:
             ch.delete("photo_keywords", keyword_id=int(kid))
             for child in c.db.execute("SELECT id FROM keywords WHERE parent_id=?", (int(kid),)).fetchall():
                 ch.update("keywords", int(child["id"]), parent_id=int(into))
+            for p in c.db.execute("SELECT p.id FROM people p JOIN keywords k ON k.id=p.keyword_id WHERE k.id=? AND (k.person OR k.name=p.name)", (int(kid),)).fetchall():
+                ch.update("people", int(p["id"]), keyword_id=int(into))
+                ch.update("keywords", int(into), person=1)
             ch.delete("keywords", id=int(kid))
     return {"into": int(into)}
 
@@ -1210,9 +1242,9 @@ def folder_sync(id: int, importNew: bool = True, removeMissing: bool = False, sc
             for x in flip:
                 ch.update("photos", int(x["id"]), missing=1 if int(x["id"]) in gone else 0)
     missing = sorted(gone)
-    missing += [int(x["id"]) for x in c.rows(f"SELECT id FROM photos WHERE master_id IN ({','.join('?' * len(gone))})", tuple(gone))] if gone else []
+    missing += [int(x["id"]) for x in c.rows("SELECT id FROM photos WHERE master_id IN (SELECT value FROM json_each(?))", (json.dumps(missing),))]
     present = [int(x["id"]) for x in rows if int(x["id"]) not in gone]
-    new = [f["path"] for f in importer.scan([r["path"]], True, 50_000)["files"] if not f["inCatalog"]] if importNew or dryRun else []
+    new = [f["path"] for f in importer.scan([r["path"]], True, sys.maxsize, None)["files"] if not f["inCatalog"]] if importNew or dryRun else []
     if dryRun:
         return {"new": len(new), "missing": len(gone), "changed": len(changed_files(present, apply=False)), "path": r["path"]}
     res: dict = {"imported": 0, "missing": len(gone), "removed": 0, "changed": [], "conflicts": []}
@@ -1245,22 +1277,23 @@ def folder_remove(id: int) -> dict:
 def _repath(ch, fid: int, old: Path, new: Path) -> None:
     c = cat()
     for f in c.db.execute("SELECT id, path FROM folders WHERE path=? OR path LIKE ? ESCAPE '^'", (str(old), query.like_under(str(old)))).fetchall():
-        p = str(new) + f["path"][len(str(old)):]
-        ch.update("folders", int(f["id"]), path=p, name=Path(p).name)
+        p = str(new / f["path"][len(str(old)):].lstrip(os.sep))
+        ch.update("folders", int(f["id"]), path=p, name=Path(p).name or p)
     up = c.row("SELECT id FROM folders WHERE path=?", (str(new.parent),))
     ch.update("folders", int(fid), parent_id=int(up["id"]) if up else None)
 
 
 def _recheck(root: Path) -> int:
     c = cat()
-    found = 0
+    found: list[int] = []
     with c.change("Check Files", undoable=False) as ch:
         for p in c.db.execute("SELECT p.id, p.file_name, f.path FROM photos p JOIN folders f ON f.id=p.folder_id WHERE f.path=? OR f.path LIKE ? ESCAPE '^'", (str(root), query.like_under(str(root)))).fetchall():
             ok = (Path(p["path"]) / p["file_name"]).is_file()
             ch.update("photos", int(p["id"]), missing=0 if ok else 1)
-            found += int(ok)
-            previews.drop_source(int(p["id"]))
-    return found
+            if ok:
+                found.append(int(p["id"]))
+    changed_files(found)
+    return len(found)
 
 
 @command("folder.relocate", "Update Folder Location", {"id": {"type": "integer"}, "path": {"type": "string"}})
@@ -1346,7 +1379,8 @@ def folder_move(id: int, into: int) -> dict:
     if new.exists():
         raise CommandError(f"{new} already exists")
     shutil.move(str(old), str(new))
-    with c.change("Move Folder", undoable=False) as ch:
+    with c.change("Move Folder") as ch:
+        ch.moved(old, new)
         _repath(ch, int(id), old, new)
     return {"id": int(id), "path": str(new)}
 
@@ -1362,14 +1396,14 @@ def photo_move(ids: Any = None, folder: int = 0) -> dict:
     if not dest.is_dir():
         raise CommandError(f"The folder {dest} is offline")
     masters = []
-    for row in c.rows(f"SELECT id, master_id FROM photos WHERE id IN ({','.join('?' * len(pids))})", tuple(pids)):
+    for row in c.rows("SELECT id, master_id FROM photos WHERE id IN (SELECT value FROM json_each(?))", (json.dumps(pids),)):
         mid = int(row["master_id"] or row["id"])
         if mid not in masters:
             masters.append(mid)
     moved: list[int] = []
     skipped: list[int] = []
     failed: list[str] = []
-    with c.change("Move Photos", undoable=False) as ch:
+    with c.change("Move Photos") as ch:
         for mid in masters:
             m = c.row("SELECT p.file_name, f.path FROM photos p JOIN folders f ON f.id=p.folder_id WHERE p.id=?", (mid,))
             if m is None or Path(m["path"]) == dest:
@@ -1392,6 +1426,9 @@ def photo_move(ids: Any = None, folder: int = 0) -> dict:
                     shutil.move(str(target), str(src))
                     failed.append(f"{side.name}: {exc}")
                     continue
+            ch.moved(src, target)
+            if side is not None:
+                ch.moved(side, metadata.sidecar_path(target))
             for pid in [mid] + [int(v["id"]) for v in c.db.execute("SELECT id FROM photos WHERE master_id=?", (mid,)).fetchall()]:
                 ch.update("photos", pid, folder_id=int(folder), file_name=target.name)
             moved.append(mid)
@@ -1525,6 +1562,24 @@ def redo() -> dict:
 
 def _switch_catalog(path: Path, publish: bool = True) -> dict:
     import sqlite3
+    import traceback
+    from app.engine import events
+    from app.services import watch, xmpwrite
+    try:
+        xmpwrite.flush()
+    except sqlite3.Error:
+        traceback.print_exc()
+    with catalog_mod.switching():
+        done = _become_catalog(path)
+    watch.restart()
+    if publish:
+        events.publish("catalog.changed", path=done["path"], name=done["name"])
+    return done
+
+
+def _become_catalog(path: Path) -> dict:
+    import sqlite3
+    from app.ai import semantic
     from app.core import prefs
     from app.develop import render as render_mod
     from app.services import drives
@@ -1540,18 +1595,20 @@ def _switch_catalog(path: Path, publish: bool = True) -> dict:
     catalog_mod.notice = ""
     with previews._sources_lock:
         previews._sources.clear()
+    with previews._inflight_lock:
+        previews._inflight.clear()
     with render_mod._stages_lock:
         render_mod._stages.clear()
+    with render_mod._auto_lock:
+        render_mod._auto_wb.clear()
+    semantic.reset()
+    WATCH.clear()
     with SESSION.lock:
+        SESSION.previous_photo = None
         SESSION.selection.clear()
         SESSION.active = None
     c = catalog_mod.adopt(fresh)
-    from app.services import watch
-    watch.restart()
     prefs.update({"catalog": str(path), "recentCatalogs": [str(path)] + [p for p in (prefs.load().get("recentCatalogs") or []) if p != str(path)][:7]})
-    from app.engine import events
-    if publish:
-        events.publish("catalog.changed", path=str(path), name=path.stem)
     return {"path": str(path), "name": path.stem, "photos": int(c.scalar("SELECT COUNT(*) FROM photos") or 0)}
 
 

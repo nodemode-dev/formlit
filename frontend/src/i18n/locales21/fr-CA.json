@@ -1,0 +1,13 @@
+{
+"0": "formlit travaille encore dans ce catalogue ({0}). Attendez la fin ou annulez, puis ouvrez l’autre catalogue",
+"1": "formlit ouvre un autre catalogue. Réessayez quand il sera ouvert",
+"2": "La liste s’est arrêtée à {0}, le reste n’est pas importé",
+"3": "{0} photos, les {1} premières sont affichées",
+"4": "{0} déjà dans le catalogue",
+"5": "Tout lister",
+"6": "Parcourir tout le dossier. Sur un disque lent, cela peut prendre un moment.",
+"7": "{0} reste sur le disque, car une autre copie de la photo dans le catalogue l’utilise.",
+"8": "{0} fichiers restent sur le disque, car d’autres copies des photos dans le catalogue les utilisent.",
+"9": "{0} appartient à une autre photo portant le même nom que {1}; renommez l’une des deux pour enregistrer",
+"10": "Métadonnées enregistrées : {0}; échec de l’enregistrement : {1} ({2})"
+}

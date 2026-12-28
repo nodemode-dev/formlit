@@ -122,9 +122,6 @@ def xmp_packet(r: dict) -> bytes:
         v = r.get(key)
         if v not in (None, ""):
             extra.append(f'{tag}="{metadata._esc(str(v))}"')
-    if r.get("gpsLat") is not None and r.get("gpsLon") is not None:
-        extra.append(f'exif:GPSLatitude="{abs(r["gpsLat"]):.7f}{"N" if r["gpsLat"] >= 0 else "S"}"')
-        extra.append(f'exif:GPSLongitude="{abs(r["gpsLon"]):.7f}{"E" if r["gpsLon"] >= 0 else "W"}"')
     if extra:
         text = text.replace('xmp:CreatorTool="formlit"', 'xmp:CreatorTool="formlit" ' + " ".join(extra), 1)
     return text.encode("utf-8")

@@ -1,0 +1,6 @@
+{
+"0": "Předvolba {0} už je ve skupině {1}. Chcete-li ji nahradit, použijte v její nabídce Aktualizovat aktuálním nastavením, nebo dejte nové předvolbě jiný název.",
+"1": "Katalog {0} se nepodařilo otevřít ({1}). formlit místo něj otevřel vlastní katalog.",
+"2": "Katalog {0} se nepodařilo otevřít ({1}). Zůstal beze změny a formlit místo něj otevřel {2}.",
+"3": "soubor je poškozený"
+}

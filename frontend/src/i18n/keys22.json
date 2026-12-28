@@ -1,0 +1,6 @@
+[
+"formlit cannot remove the location from {0}. Choose another format for it",
+"formlit needs ffmpeg to remove the location from {0}",
+"The original of {0} is offline. Connect its drive, or export it at {1} px or less from its Intelligent Preview",
+"Another person is already called {0}. To join the two, give this person's faces that name in the photos"
+]

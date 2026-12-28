@@ -1,0 +1,6 @@
+{
+"0": "Preset {0} đã có trong {1}. Để thay thế, hãy dùng Cập nhật bằng thiết lập hiện tại trong menu của preset đó, hoặc đặt tên khác cho preset mới.",
+"1": "Không thể mở danh mục {0} ({1}). formlit đã mở danh mục riêng của mình thay thế.",
+"2": "Không thể mở danh mục {0} ({1}). Danh mục đó được giữ nguyên và formlit đã mở {2} thay thế.",
+"3": "tệp bị hỏng"
+}

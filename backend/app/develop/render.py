@@ -117,21 +117,36 @@ def _planes(st: Stages, lin: np.ndarray, eff: dict, ppl: float) -> dict:
     return planes_mod.build(st.planes, lin, eff, ppl)
 
 
+class Whole:
+    def __init__(self, img: np.ndarray, info: dict, eff: dict, frame: Frame, w: int, h: int, photo_id: int | None, src_long: int | None, slot: tuple | None) -> None:
+        self.img, self.info, self.eff, self.frame, self.w, self.h = img, info, eff, frame, w, h
+        self.photo_id, self.src_long, self.slot = photo_id, src_long, slot
+        self._lin: np.ndarray | None = None
+
+    def lin(self, long: int) -> np.ndarray:
+        if self._lin is None:
+            w, h = self.frame.fit_long(min(long, max(self.w, self.h)))
+            light = {"exposure": (self.eff.get("light") or {}).get("exposure", 0)}
+            self._lin = stage_render(self.img, self.info, {**self.eff, "masks": [], "effects": {}, "light": light}, self.frame, w, h, self.frame.px_per_long(w), self.photo_id, self.src_long,
+                                     (*self.slot, "whole") if self.slot else None)[0]
+        return self._lin
+
+
 def stage_render(img: np.ndarray, info: dict, eff: dict, frame: Frame, w: int, h: int, ppl: float, photo_id: int | None, src_long: int | None,
-                 slot: tuple | None, region: tuple[int, int] = (0, 0), out_long: int | None = None) -> tuple[np.ndarray, dict, list]:
+                 slot: tuple | None, region: tuple[int, int] = (0, 0), out_long: int | None = None, whole: Whole | None = None) -> tuple[np.ndarray, dict, list]:
     st = stages_for(slot) if slot is not None else Stages()
     with st.lock:
-        return _stage_render(st, img, info, eff, frame, w, h, ppl, photo_id, src_long, region, out_long or max(w, h))
+        return _stage_render(st, img, info, eff, frame, w, h, ppl, photo_id, src_long, region, out_long or max(w, h), whole)
 
 
 def _stage_render(st: Stages, img: np.ndarray, info: dict, eff: dict, frame: Frame, w: int, h: int, ppl: float, photo_id: int | None,
-                  src_long: int | None, region: tuple[int, int], out_long: int) -> tuple[np.ndarray, dict, list]:
+                  src_long: int | None, region: tuple[int, int], out_long: int, whole: Whole | None) -> tuple[np.ndarray, dict, list]:
     sh, sw = img.shape[:2]
     geo = _key(id(img), sw, sh, w, h, frame.rect, frame.angle, frame.flip_h, frame.flip_v, frame.turns, eff.get("geometry"), eff.get("optics"),
                eff.get("disabled"), eff.get("spots"), eff.get("redEye"), region)
     if st.geo != geo or st.sampled is None:
         sampled = frame.sample(img, w, h)
-        sampled = retouch.apply_spots(sampled, eff.get("spots") or [], frame, ppl)
+        sampled = retouch.apply_spots(sampled, eff.get("spots") or [], frame, ppl, whole, region)
         st.sampled = retouch.apply_red_eye(sampled, eff.get("redEye") or [], frame, ppl)
         st.geo = geo
         st.lin_key = ""
@@ -166,9 +181,9 @@ def _stage_render(st: Stages, img: np.ndarray, info: dict, eff: dict, frame: Fra
         st.planes = {}
         st.mask_key = ""
     planes = _planes(st, st.lin, eff, ppl)
-    mask_key = _key(look_key, eff.get("masks"), ev if any(c.get("shape", {}).get("kind") == "luminanceRange" for m in eff.get("masks") or [] for c in m.get("components", [])) else 0)
+    mask_key = _key(look_key, eff.get("masks"), ev if any(c.get("shape", {}).get("kind") in ("luminanceRange", "colorRange", "edgeRange") for m in eff.get("masks") or [] for c in m.get("components", [])) else 0)
     if st.mask_key != mask_key:
-        st.masks = masks_mod.evaluate(eff, frame, w, h, st.lin, ev, photo_id)
+        st.masks = masks_mod.evaluate(eff, frame, w, h, st.lin, ev, photo_id, whole)
         st.mask_key = mask_key
     return st.lin, planes, st.masks
 
@@ -238,7 +253,7 @@ def render_region(img: np.ndarray, info: dict, dev: dict, region: list[float], o
     full = Frame(sw, sh, eff, True)
     W, H = full.fit_long(out_long)
     if margin is None:
-        margin = planes_mod.margin(eff, full.px_per_long(W))
+        margin = max(planes_mod.margin(eff, full.px_per_long(W)), masks_mod.edge_reach(eff, max(W, H)))
     u0, v0, u1, v1 = (min(1.0, max(0.0, float(v))) for v in region)
     rx0, ry0 = int(np.floor(min(u0, u1) * W)), int(np.floor(min(v0, v1) * H))
     rx1, ry1 = max(rx0 + 1, int(np.ceil(max(u0, u1) * W))), max(ry0 + 1, int(np.ceil(max(v0, v1) * H)))
@@ -254,9 +269,10 @@ def render_region(img: np.ndarray, info: dict, dev: dict, region: list[float], o
     frame = Frame(sw, sh, eff2, True)
     w, h = px1 - px0, py1 - py0
     ppl = full.px_per_long(W)
-    lin, planes, evaluated = stage_render(img, info, eff2, frame, w, h, ppl, photo_id, src_long, slot, region=(px0, py0), out_long=max(W, H))
+    whole = Whole(img, info, eff, full, W, H, photo_id, src_long, slot)
+    lin, planes, evaluated = stage_render(img, info, eff2, frame, w, h, ppl, photo_id, src_long, slot, region=(px0, py0), out_long=max(W, H), whole=whole)
     fin = lambda e, p: _skin(kernel.best_finish()(lin, p, e, full, info, W, H, ppl, evaluated, space, region=(px0, py0)), e, ppl, space)
-    out = layers_mod.composite(fin(eff2, planes), fin, lin, planes, eff2, ppl, frame, w, h, photo_id)
+    out = layers_mod.composite(fin(eff2, planes), fin, lin, planes, eff2, ppl, frame, w, h, photo_id, whole)
     if overlay:
         if overlay.get("proof"):
             out = proof(out, lambda: kernel.best_finish()(lin, planes, eff2, full, info, W, H, ppl, evaluated, "rec2020", region=(px0, py0)), overlay["proof"])

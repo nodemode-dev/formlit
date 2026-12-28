@@ -33,7 +33,7 @@ def _wait(tid: int, wait: bool) -> dict:
 
 def _aspects(ids: list[int]) -> dict[int, float]:
     out = {}
-    for r in cat().rows(f"SELECT id, width, height, develop FROM photos WHERE id IN ({','.join('?' * len(ids))})", tuple(ids)) if ids else []:
+    for r in cat().rows("SELECT id, width, height, develop FROM photos WHERE id IN (SELECT value FROM json_each(?))", (json.dumps(ids),)) if ids else []:
         out[int(r["id"])] = aspect(int(r["width"] or 1), int(r["height"] or 1), loads(r["develop"], {}))
     return out
 
@@ -109,6 +109,9 @@ def export_run(ids: Any = None, settings: dict | None = None, preset: str | None
 
     def job(progress):
         res = export.run(pids, s, progress)
+        if progress.cancelled:
+            res.pop("settings", None)
+            return res
         post = res["settings"]["post"]
         paths = [Path(p) for p in res["paths"]]
         if res["settings"]["destination"].get("addToCatalog") and paths:
@@ -513,7 +516,9 @@ def web_export(ids: Any = None, collection: int | None = None, settings: dict | 
     def job(progress):
         index = web.write_site(pids, s, dest, progress)
         res: dict = {"path": str(index), "folder": str(dest), "photos": len(pids)}
-        if upload:
+        if progress.cancelled:
+            res["photos"] = len(list((dest / "images" / "large").glob("*.jpg")))
+        elif upload:
             res["uploaded"] = web.upload(dest, s["upload"], progress)
         return res
     return _wait(tasks.start("web", "Uploading web gallery" if upload else "Exporting web gallery", job), wait)
@@ -755,7 +760,7 @@ def gps_lookup(ids: Any = None, overwrite: bool = False, wait: bool = True) -> d
     import httpx
     from app import __version__
     pids = resolve_ids(ids)
-    rows = [r for r in cat().rows(f"SELECT id, gps_lat, gps_lon, meta FROM photos WHERE id IN ({','.join('?' * len(pids))}) AND gps_lat IS NOT NULL", tuple(pids))] if pids else []
+    rows = [r for r in cat().rows("SELECT id, gps_lat, gps_lon, meta FROM photos WHERE id IN (SELECT value FROM json_each(?)) AND gps_lat IS NOT NULL", (json.dumps(pids),))] if pids else []
 
     def job(progress):
         groups: dict[tuple, list] = {}
@@ -863,7 +868,7 @@ def gps_tracklog(ids: Any = None, path: str | None = None, gpx: str | None = Non
         offsetMinutes = local.total_seconds() / 60
     times = [p[0] for p in pts]
     matched: dict[int, list[float]] = {}
-    for r in cat().rows(f"SELECT id, capture_time FROM photos WHERE id IN ({','.join('?' * len(pids))})", tuple(pids)):
+    for r in cat().rows("SELECT id, capture_time FROM photos WHERE id IN (SELECT value FROM json_each(?))", (json.dumps(pids),)):
         if not r["capture_time"]:
             continue
         try:

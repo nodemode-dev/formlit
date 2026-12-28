@@ -1,5 +1,8 @@
+import errno
 import json
+import shutil
 import sqlite3
+import sys
 import threading
 import time
 from contextlib import contextmanager
@@ -8,6 +11,7 @@ from typing import Any, Iterator
 
 from app.core import config
 from app.engine import events
+from app.engine.commands import CommandError
 
 SCHEMA_VERSION = 1
 UNDO_DEPTH = 300
@@ -84,6 +88,13 @@ def now_iso() -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime())
 
 
+def _same_file(a: Path, b: Path | None) -> bool:
+    try:
+        return b is not None and a.samefile(b)
+    except OSError:
+        return False
+
+
 class Change:
     def __init__(self, cat: "Catalog", label: str, undoable: bool):
         self.cat = cat
@@ -103,6 +114,11 @@ class Change:
 
     def moved(self, src: Path, dst: Path) -> None:
         self.ops.append(("move", str(src), str(dst)))
+
+    def put_back(self) -> None:
+        for op in reversed(self.ops):
+            if op[0] == "move":
+                carry(Path(op[2]), Path(op[1]))
 
     def touch(self, table: str, row_id: int | None, fields) -> None:
         if table == "photos" and row_id is not None:
@@ -193,12 +209,35 @@ class Change:
         self.touch("meta", None, ())
 
 
+def carry(src: Path, dst: Path) -> None:
+    if not dst.parent.is_dir():
+        raise CommandError(f"The folder {dst.parent} is offline")
+    try:
+        src.rename(dst)
+    except OSError as exc:
+        if exc.errno != errno.EXDEV:
+            raise
+        try:
+            shutil.move(str(src), str(dst))
+        except OSError:
+            if src.is_file():
+                dst.unlink(missing_ok=True)
+            raise
+
+
 class Catalog:
     def __init__(self, path: Path):
         self.path = path
         self.lock = threading.RLock()
         self.db = sqlite3.connect(str(path), check_same_thread=False, isolation_level=None)
         self.db.row_factory = sqlite3.Row
+        try:
+            self._prepare(path)
+        except BaseException:
+            self.db.close()
+            raise
+
+    def _prepare(self, path: Path) -> None:
         from app.services import drives
         self.journal = drives.journal_mode(path)
         try:
@@ -213,6 +252,7 @@ class Catalog:
             if col not in have:
                 self.db.execute(f"ALTER TABLE photos ADD COLUMN {col} {decl}")
         self.revision = 0
+        self.undo_depth = UNDO_DEPTH
         self.undo_stack: list[Change] = []
         self.redo_stack: list[Change] = []
         if self.get_meta("schema") is None:
@@ -246,7 +286,7 @@ class Catalog:
             self.revision += 1
             if undoable:
                 self.undo_stack.append(ch)
-                del self.undo_stack[:-UNDO_DEPTH]
+                del self.undo_stack[:-self.undo_depth]
                 self.redo_stack.clear()
         self._announce(ch, label)
 
@@ -257,8 +297,18 @@ class Catalog:
             entry = Change(self, label, True)
             entry.ops = list(ops)
             self.undo_stack.append(entry)
-            del self.undo_stack[:-UNDO_DEPTH]
+            del self.undo_stack[:-self.undo_depth]
             self.redo_stack.clear()
+
+    @contextmanager
+    def untrimmed(self) -> Iterator[None]:
+        self.undo_depth = sys.maxsize
+        try:
+            yield
+        finally:
+            with self.lock:
+                self.undo_depth = UNDO_DEPTH
+                del self.undo_stack[:-UNDO_DEPTH]
 
     def _announce(self, ch: Change, label: str) -> None:
         if ch.added:
@@ -273,16 +323,27 @@ class Catalog:
 
     def _apply(self, ops: list[tuple], reverse: bool, ch: Change) -> None:
         seq = list(reversed(ops) if reverse else ops)
+        made: set[Path] = set()
+        left: set[Path] = set()
+        folded: dict[str, Path] = {}
         for op in seq:
             if op[0] == "move":
                 a, b = (Path(op[2]), Path(op[1])) if reverse else (Path(op[1]), Path(op[2]))
-                if not a.exists() or b.exists():
+                here = a in made or (a not in left and a.exists())
+                taken = b in made or (b not in left and b.exists() and not _same_file(b, folded.get(str(b).casefold())))
+                if not here or taken:
                     raise ValueError(f"Cannot {'undo' if reverse else 'redo'} this: {a} is missing or {b.name} is in the way")
+                made.discard(a)
+                made.add(b)
+                left.discard(b)
+                left.add(a)
+                folded[str(a).casefold()] = a
         for op in seq:
             kind = op[0]
             if kind == "move":
                 a, b = (Path(op[2]), Path(op[1])) if reverse else (Path(op[1]), Path(op[2]))
-                a.rename(b)
+                carry(a, b)
+                ch.moved(a, b)
             elif kind == "update":
                 _, table, rid, before, after = op
                 vals = before if reverse else after
@@ -321,6 +382,7 @@ class Catalog:
             except BaseException:
                 self.db.execute("ROLLBACK")
                 self.undo_stack.append(entry)
+                ch.put_back()
                 raise
             self.redo_stack.append(entry)
             self.revision += 1
@@ -341,6 +403,7 @@ class Catalog:
             except BaseException:
                 self.db.execute("ROLLBACK")
                 self.redo_stack.append(entry)
+                ch.put_back()
                 raise
             self.undo_stack.append(entry)
             self.revision += 1
@@ -414,7 +477,49 @@ class Catalog:
 
 _catalog: Catalog | None = None
 _catalog_lock = threading.Lock()
+_in_use = threading.Condition()
+_work: list[str] = []
+_switching = False
 notice = ""
+
+
+def claim(label: str, wait: bool = True) -> None:
+    with _in_use:
+        if _switching and not wait:
+            raise CommandError("formlit is opening another catalog. Try again when it is open")
+        _in_use.wait_for(lambda: not _switching)
+        _work.append(label)
+
+
+def release(label: str) -> None:
+    with _in_use:
+        _work.remove(label)
+        _in_use.notify_all()
+
+
+@contextmanager
+def working(label: str) -> Iterator[None]:
+    claim(label)
+    try:
+        yield
+    finally:
+        release(label)
+
+
+@contextmanager
+def switching(patience: float = 2.0) -> Iterator[None]:
+    global _switching
+    with _in_use:
+        if not _in_use.wait_for(lambda: not _work and not _switching, patience):
+            doing = ", ".join(dict.fromkeys(_work)) or "Opening another catalog"
+            raise CommandError(f"formlit is still working in this catalog ({doing}). Wait for it to finish or cancel it, then open the other catalog")
+        _switching = True
+    try:
+        yield
+    finally:
+        with _in_use:
+            _switching = False
+            _in_use.notify_all()
 
 
 def get() -> Catalog:

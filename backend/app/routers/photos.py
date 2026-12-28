@@ -159,8 +159,9 @@ def render(pid: int, body: dict | None = Body(default=None)) -> Any:
         base_masks = (dev or {}).get("masks") or []
         dev = S.apply_groups(dev, src, groups, float(body.get("presetAmount", 100)) / 100.0)
         if src.get("masks"):
+            from app.develop.turn import orientation
             from app.engine.cmd_ai import ensure_masks
-            dev["masks"] = presets.merge_masks(base_masks, src["masks"], float(body.get("presetAmount", 100)) / 100.0)
+            dev["masks"] = presets.merge_masks(base_masks, src["masks"], float(body.get("presetAmount", 100)) / 100.0, orientation(dev))
             try:
                 ensure_masks(pid, dev)
             except Exception:

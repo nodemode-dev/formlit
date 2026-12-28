@@ -20,10 +20,10 @@ def _same(entry: Entry, size: int) -> bool:
     return entry.size == size if entry.exact else abs(entry.size - size) < 1024
 
 
-def scan(paths: list[str], recursive: bool = True, limit: int = 5000) -> dict:
+def scan(paths: list[str], recursive: bool = True, limit: int = 5000, seconds: float = cameras.WALK_SECONDS) -> dict:
     cat = catalog_mod.get()
     report: dict = {}
-    found = cameras.walk(paths, recursive, limit, report=report)
+    found = cameras.walk(paths, recursive, limit, seconds=seconds, report=report)
     sizes: dict[str, list[int]] = {}
     for r in cat.rows("SELECT file_name, file_size FROM photos"):
         sizes.setdefault(str(r["file_name"]).lower(), []).append(int(r["file_size"] or 0))

@@ -22,6 +22,7 @@ from app.engine.records import loads
 from app.services import previews
 
 VIEW_DROP = ("crop", "masks", "vignette", "grain", "lensBlur")
+SAME_FACE = 0.3
 DENOISE_LABELS = {"learned": "Denoise (learned, SCUNet)", "classic": "Denoise (classic)"}
 _download_lock = threading.Lock()
 _download_tasks: dict[str, int] = {}
@@ -1240,11 +1241,14 @@ def find_faces(ids: Any = None, all: bool = False, wait: bool = False) -> dict:
             with cat().change("Find Faces", undoable=False) as ch:
                 for r in cat().rows("SELECT id FROM faces WHERE photo_id=? AND confirmed=0", (pid,)):
                     ch.delete("faces", id=int(r["id"]))
+                known = [[r["x"], r["y"], r["x"] + r["w"], r["y"] + r["h"]] for r in cat().rows("SELECT x, y, w, h FROM faces WHERE photo_id=?", (pid,))]
                 for f in fs:
+                    found += 1
+                    if any(_overlap(f["box"], k) > SAME_FACE for k in known):
+                        continue
                     x0, y0, x1, y1 = f["box"]
                     fid = ch.insert("faces", photo_id=pid, x=x0, y=y0, w=x1 - x0, h=y1 - y0, score=f["score"], embedding=np.asarray(f["embedding"], np.float32).tobytes(), person_id=None, confirmed=0)
                     _save_face(int(fid), rgb8, f["box"])
-                    found += 1
             progress(i + 1, len(pids), f"Finding faces {i + 1} of {len(pids)}")
         _assign_known()
         return {"photos": len(pids), "faces": found}
@@ -1313,6 +1317,11 @@ def people_list() -> dict:
     return {"named": named, "unnamed": unnamed, "faces": int(cat().scalar("SELECT COUNT(*) FROM faces") or 0)}
 
 
+def _own_keyword(person: int) -> int | None:
+    r = cat().row("SELECT k.id, k.person, k.name=p.name AS same FROM people p JOIN keywords k ON k.id=p.keyword_id WHERE p.id=?", (person,))
+    return int(r["id"]) if r is not None and (r["person"] or r["same"]) else None
+
+
 @command("people.name", "Name People", {"faces": {"type": "array"}, "name": {"type": "string"}})
 def people_name(faces: list[int], name: str) -> dict:
     name = name.strip()
@@ -1322,10 +1331,12 @@ def people_name(faces: list[int], name: str) -> dict:
     with c.change(f"Name {name}") as ch:
         pid = c.scalar("SELECT id FROM people WHERE name=? COLLATE NOCASE", (name,))
         if pid is None:
-            kid = c.keyword_id(ch, f"People|{name}")
+            pid = ch.insert("people", name=name, keyword_id=None)
+        kid = _own_keyword(int(pid))
+        if kid is None:
+            kid = c.keyword_id(ch, f"People|{c.scalar('SELECT name FROM people WHERE id=?', (pid,))}")
             ch.update("keywords", kid, person=1)
-            pid = ch.insert("people", name=name, keyword_id=kid)
-        kid = c.scalar("SELECT keyword_id FROM people WHERE id=?", (pid,))
+            ch.update("people", int(pid), keyword_id=kid)
         photos = set()
         for fid in faces:
             ch.update("faces", int(fid), person_id=int(pid), confirmed=1)
@@ -1333,7 +1344,7 @@ def people_name(faces: list[int], name: str) -> dict:
             if ph is not None:
                 photos.add(int(ph))
         for ph in photos:
-            if kid and not c.scalar("SELECT 1 FROM photo_keywords WHERE photo_id=? AND keyword_id=?", (ph, kid)):
+            if not c.scalar("SELECT 1 FROM photo_keywords WHERE photo_id=? AND keyword_id=?", (ph, kid)):
                 ch.insert("photo_keywords", photo_id=ph, keyword_id=kid)
     _assign_known()
     return {"person": int(pid), "photos": sorted(photos)}
@@ -1403,7 +1414,7 @@ def faces_add(box: list[float], id: int | None = None, name: str = "") -> dict:
             H, W = rgb8.shape[:2]
             found = nets.faces(rgb8)
             best = max(found, key=lambda f: _overlap(f["box"], [x, y, x + w, y + h]), default=None)
-            if best is not None and _overlap(best["box"], [x, y, x + w, y + h]) > 0.3:
+            if best is not None and _overlap(best["box"], [x, y, x + w, y + h]) > SAME_FACE:
                 emb = np.asarray(best["embedding"], np.float32).tobytes()
     except Exception:
         rgb8 = None
@@ -1436,11 +1447,19 @@ def faces_delete(faces: list[int]) -> dict:
 
 @command("people.rename", "Rename Person", {"person": {"type": "integer"}, "name": {"type": "string"}})
 def people_rename(person: int, name: str) -> dict:
-    with cat().change("Rename Person") as ch:
-        ch.update("people", int(person), name=name.strip())
-        kid = cat().scalar("SELECT keyword_id FROM people WHERE id=?", (int(person),))
+    c, name = cat(), name.strip()
+    if not name:
+        raise CommandError("A name is needed")
+    other = c.scalar("SELECT name FROM people WHERE name=? COLLATE NOCASE AND id!=?", (name, int(person)))
+    if other:
+        raise CommandError(f"Another person is already called {other}. To join the two, give this person's faces that name in the photos")
+    kid = _own_keyword(int(person))
+    if kid and c.row("SELECT 1 FROM keywords k JOIN keywords own ON COALESCE(k.parent_id, 0)=COALESCE(own.parent_id, 0) WHERE own.id=? AND k.id!=own.id AND k.name=?", (kid, name)):
+        raise CommandError(f"There is already a keyword {name} there")
+    with c.change("Rename Person") as ch:
+        ch.update("people", int(person), name=name)
         if kid:
-            ch.update("keywords", int(kid), name=name.strip())
+            ch.update("keywords", kid, name=name)
     return {"person": person}
 
 

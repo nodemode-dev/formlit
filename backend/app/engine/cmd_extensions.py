@@ -121,7 +121,7 @@ def apply(label: str = "Extension", ops: list | None = None) -> dict:
         if o.get("args") is not None and not isinstance(o["args"], dict):
             raise CommandError(f"{o['command']}: args must be an object")
     cat = catalog_mod.get()
-    with _lock:
+    with _lock, cat.untrimmed():
         start = len(cat.undo_stack)
         results = []
         try:

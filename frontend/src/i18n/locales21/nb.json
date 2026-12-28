@@ -1,0 +1,13 @@
+{
+"0": "formlit arbeider fortsatt i denne katalogen ({0}). Vent til det er ferdig, eller avbryt det, og åpne så den andre katalogen",
+"1": "formlit holder på å åpne en annen katalog. Prøv igjen når den er åpen",
+"2": "Listen stoppet ved {0}, resten importeres ikke",
+"3": "{0} bilder, de første {1} vises",
+"4": "{0} finnes allerede i katalogen",
+"5": "Vis alle i listen",
+"6": "Gå gjennom hele mappen. På en treg stasjon kan dette ta litt tid.",
+"7": "{0} blir værende på disken fordi en annen kopi av bildet i katalogen bruker den.",
+"8": "{0} filer blir værende på disken fordi andre kopier av bildene i katalogen bruker dem.",
+"9": "{0} hører til et annet bilde med samme navn som {1}; gi ett av dem nytt navn for å lagre",
+"10": "Metadata lagret for {0}; {1} kunne ikke lagres ({2})"
+}

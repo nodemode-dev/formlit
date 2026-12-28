@@ -136,6 +136,12 @@ def forget(ids: list[int]) -> None:
         _matrix, _last = None, None
 
 
+def reset() -> None:
+    global _matrix, _last
+    with _lock:
+        _matrix, _last = None, None
+
+
 def matrix() -> tuple[np.ndarray, np.ndarray]:
     global _matrix
     with _lock:

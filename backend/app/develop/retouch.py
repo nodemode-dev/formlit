@@ -1,8 +1,9 @@
 import json
 import logging
 import math
-from functools import lru_cache
+from functools import lru_cache, partial
 from pathlib import Path
+from typing import Callable
 
 import cv2
 import numpy as np
@@ -275,7 +276,29 @@ def _source(s: dict, out: np.ndarray, pts: np.ndarray, r: float, to_out: np.ndar
     return _find_source(out, pts, r)
 
 
-def _spot(out: np.ndarray, s: dict, to_out: np.ndarray, ppl: float) -> None:
+def _reach(r: float) -> float:
+    return r + 3.0 + math.ceil(3.0 * min(max(HEAL_BLUR * r, HEAL_BLUR_RANGE[0]), HEAL_BLUR_RANGE[1]))
+
+
+def _outside(whole, at: tuple[int, int], shape: tuple[int, int], before: list, ppl: float, box: tuple[int, int, int, int], dx: float, dy: float) -> np.ndarray | None:
+    (ax, ay), (h, w), (x0, y0, x1, y1) = at, shape, box
+    ix, iy = math.floor(dx), math.floor(dy)
+    xs, ys = _reflect(np.arange(x0 + ix, x1 + ix + 1) + ax, whole.w), _reflect(np.arange(y0 + iy, y1 + iy + 1) + ay, whole.h)
+    l, t, r, b = int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
+    if l >= ax and t >= ay and r <= ax + w and b <= ay + h:
+        return None
+    to_whole = np.asarray(whole.frame.norm_to_out(whole.w, whole.h), np.float64)
+    for s in reversed(before):
+        pts = _points(s.get("points"), to_whole) if isinstance(s, dict) and not s.get("hidden") else None
+        got = None if pts is None else _box(pts.min(axis=0), pts.max(axis=0), _reach(max(0.5, float(s.get("size", SPOT["size"])) * ppl)), whole.w, whole.h)
+        if got and got[0] < r and got[2] > l and got[1] < b and got[3] > t:
+            l, t, r, b = min(l, got[0]), min(t, got[1]), max(r, got[2]), max(b, got[3])
+    part = whole.frame.part((l, t, r, b), whole.w, whole.h)
+    px = apply_spots(part.sample(whole.img, r - l, b - t), before, part, ppl, whole, (l, t))
+    return _shifted(px[np.ix_(ys - t, xs - l)], (0, 0, x1 - x0, y1 - y0), dx - ix, dy - iy)
+
+
+def _spot(out: np.ndarray, s: dict, to_out: np.ndarray, ppl: float, outside: Callable[..., np.ndarray | None] | None = None) -> None:
     pts = _points(s.get("points"), to_out)
     if pts is None:
         return
@@ -289,8 +312,7 @@ def _spot(out: np.ndarray, s: dict, to_out: np.ndarray, ppl: float) -> None:
     if mode == "remove":
         _remove(out, s, pts, r, feather, opacity, to_out)
         return
-    sigma = min(max(HEAL_BLUR * r, HEAL_BLUR_RANGE[0]), HEAL_BLUR_RANGE[1])
-    box = _box(pts.min(axis=0), pts.max(axis=0), r + 3.0 + math.ceil(3.0 * sigma), w, h)
+    box = _box(pts.min(axis=0), pts.max(axis=0), _reach(r), w, h)
     if box is None:
         return
     x0, y0, x1, y1 = box
@@ -299,23 +321,25 @@ def _spot(out: np.ndarray, s: dict, to_out: np.ndarray, ppl: float) -> None:
     if not inside.any():
         return
     dx, dy = _source(s, out, pts, r, to_out)
-    src = _shifted(out, box, dx, dy)
+    src = outside(box, dx, dy) if outside else None
+    if src is None:
+        src = _shifted(out, box, dx, dy)
     tgt = out[y0:y1, x0:x1]
     fill = src if mode == "clone" else _heal(tgt, src, inside, r)
     out[y0:y1, x0:x1] = tgt + (fill - tgt) * (alpha * np.float32(opacity))[..., None]
 
 
-def apply_spots(img: np.ndarray, spots: list, frame: Frame, ppl: float) -> np.ndarray:
+def apply_spots(img: np.ndarray, spots: list, frame: Frame, ppl: float, whole=None, at: tuple[int, int] = (0, 0)) -> np.ndarray:
     out = np.array(img, np.float32, copy=True)
     if not isinstance(spots, list) or not spots:
         return out
     h, w = out.shape[:2]
     to_out = np.asarray(frame.norm_to_out(w, h), np.float64)
-    for s in spots:
+    for k, s in enumerate(spots):
         if not isinstance(s, dict) or s.get("hidden"):
             continue
         try:
-            _spot(out, s, to_out, float(ppl))
+            _spot(out, s, to_out, float(ppl), partial(_outside, whole, at, (h, w), spots[:k], ppl) if whole else None)
         except Exception as exc:
             log.warning("spot skipped: %s", exc)
     return out

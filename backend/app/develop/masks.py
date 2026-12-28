@@ -7,6 +7,7 @@ import weakref
 from collections import OrderedDict
 from functools import lru_cache
 from pathlib import Path
+from typing import Any
 
 import cv2
 import numpy as np
@@ -30,6 +31,8 @@ REFINE_PASSES = 2
 EDGE_SHIFT_MAX = 0.02
 EDGE_FEATHER_MAX = 0.03
 EDGE_WORK_RADIUS = 16
+EDGE_LONG = 2000
+EDGE_SOBEL = 0.75
 DAB_SPACING = 0.12
 DAB_MIN_SPACING = 0.3
 DAB_TURN = math.radians(10.0)
@@ -226,8 +229,8 @@ def _box(centre: np.ndarray, ext: np.ndarray, w: int, h: int) -> tuple[int, int,
 
 
 class _Ctx:
-    def __init__(self, frame: Frame, w: int, h: int, lin: np.ndarray, ev: float, photo_id: int | None) -> None:
-        self.frame, self.w, self.h, self.lin, self.ev, self.photo_id = frame, w, h, lin, ev, photo_id
+    def __init__(self, frame: Frame, w: int, h: int, lin: np.ndarray, ev: float, photo_id: int | None, whole: Any = None) -> None:
+        self.frame, self.w, self.h, self.lin, self.ev, self.photo_id, self.whole = frame, w, h, lin, ev, photo_id, whole
         self.iso = _iso(frame, w, h)
         self.sig = [np.asarray(frame.out_to_norm(w, h), np.float64).tolist(), float(frame.ow), float(frame.oh), w, h]
         self._lab: np.ndarray | None = None
@@ -242,6 +245,18 @@ class _Ctx:
             if self._lab is None:
                 self._lab = _memo_put(key, self.lin, colour.oklab_from_2020(tonemap_for_select(self.lin * np.float32(2.0 ** self.ev))))
         return self._lab
+
+    def whole_edges(self, detail: float) -> tuple[float, float] | None:
+        if self.whole is None:
+            return None
+        long, lin = max(self.whole.w, self.whole.h), self.whole.lin(EDGE_LONG)
+        key = _memo_key("edges", detail, self.ev, long)
+        ref = _memo_get(key, lin)
+        if ref is None:
+            lum = colour.oklab_from_2020(tonemap_for_select(lin * np.float32(2.0 ** self.ev)))[..., 0]
+            small, own = _edge_sigma(detail, max(lum.shape)), _edge_sigma(detail, long)
+            ref = _memo_put(key, lin, np.percentile(_edge_slope(lum, small), [99.0]) * math.hypot(small, EDGE_SOBEL) / math.hypot(own, EDGE_SOBEL))
+        return long, float(ref[0])
 
 
 def _linear(s: dict, ctx: _Ctx) -> np.ndarray:
@@ -292,20 +307,37 @@ def _luminance_range(s: dict, ctx: _Ctx) -> np.ndarray:
     return _band(ctx.lab()[..., 0], lo, hi, float(s.get("loFeather", 0.0)), float(s.get("hiFeather", 0.0)))
 
 
-def edge_strength(lum: np.ndarray, detail: float = 50.0) -> np.ndarray:
+def _edge_sigma(detail: float, long: float) -> float:
+    return max(0.5, (2.5 - 2.0 * min(max(detail, 0.0), 100.0) / 100.0) * long / 1000.0)
+
+
+def _edge_slope(lum: np.ndarray, sigma: float) -> np.ndarray:
     import cv2
-    scale = max(lum.shape) / 1000.0
-    sigma = max(0.5, (2.5 - 2.0 * min(max(detail, 0.0), 100.0) / 100.0) * scale)
     y = cv2.GaussianBlur(lum.astype(np.float32), (0, 0), sigma)
-    mag = np.hypot(cv2.Sobel(y, cv2.CV_32F, 1, 0, ksize=3), cv2.Sobel(y, cv2.CV_32F, 0, 1, ksize=3))
-    ref = float(np.percentile(mag, 99.0))
+    return np.hypot(cv2.Sobel(y, cv2.CV_32F, 1, 0, ksize=3), cv2.Sobel(y, cv2.CV_32F, 0, 1, ksize=3))
+
+
+def edge_strength(lum: np.ndarray, detail: float = 50.0, whole: "tuple[float, float] | None" = None) -> np.ndarray:
+    import cv2
+    long, ref = whole or (max(lum.shape), None)
+    sigma = _edge_sigma(detail, long)
+    mag = _edge_slope(lum, sigma)
+    if ref is None:
+        ref = float(np.percentile(mag, 99.0))
     e = np.clip(mag / max(ref, 1e-6), 0.0, 1.0)
     return cv2.GaussianBlur(e, (0, 0), max(0.6, sigma)).astype(np.float32)
 
 
+def edge_reach(dev: dict, long: float) -> int:
+    holders = [*(dev.get("masks") or []), *(layer.get("mask") for layer in dev.get("layers") or [] if isinstance(layer, dict))]
+    shapes = [c.get("shape") or {} for m in holders if isinstance(m, dict) for c in m.get("components") or [] if isinstance(c, dict)]
+    return max((math.ceil(6.0 * _edge_sigma(float(s.get("detail", 0.5)) * 100.0, long)) for s in shapes if s.get("kind") == "edgeRange"), default=0)
+
+
 def _edge_range(s: dict, ctx: _Ctx) -> np.ndarray:
     lo, hi = sorted((float(s.get("lo", 0.35)), float(s.get("hi", 1.0))))
-    e = edge_strength(ctx.lab()[..., 0], float(s.get("detail", 0.5)) * 100.0)
+    detail = float(s.get("detail", 0.5)) * 100.0
+    e = edge_strength(ctx.lab()[..., 0], detail, ctx.whole_edges(detail))
     out = _band(e, lo, hi, float(s.get("loFeather", 0.1)), float(s.get("hiFeather", 0.0)))
     return 1.0 - out if s.get("invert") else out
 
@@ -435,11 +467,11 @@ def _alpha(m: dict, comps: list, ctx: _Ctx) -> np.ndarray:
     return np.ascontiguousarray(np.clip(alpha, 0.0, 1.0), np.float32)
 
 
-def evaluate(dev: dict, frame: Frame, w: int, h: int, lin: np.ndarray, ev: float, photo_id: int | None) -> list:
+def evaluate(dev: dict, frame: Frame, w: int, h: int, lin: np.ndarray, ev: float, photo_id: int | None, whole: Any = None) -> list:
     masks = dev.get("masks") if isinstance(dev, dict) else None
     if not isinstance(masks, list):
         return []
-    ctx = _Ctx(frame, w, h, lin, float(ev or 0.0), photo_id)
+    ctx = _Ctx(frame, w, h, lin, float(ev or 0.0), photo_id, whole)
     out = []
     for m in masks:
         if not isinstance(m, dict) or not m.get("visible", True):

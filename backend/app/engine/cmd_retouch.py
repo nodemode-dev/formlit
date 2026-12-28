@@ -7,6 +7,7 @@ import numpy as np
 from app.ai import models, nets, skin
 from app.develop.render import effective, plan
 from app.develop.retouch import auto_source
+from app.develop.turn import orientation, side_key
 from app.engine import catalog as catalog_mod
 from app.engine import tasks
 from app.engine.cmd_ai import VIEW_DROP, _maybe_wait, _part_maps, save_bitmap, view_rgb8
@@ -46,13 +47,14 @@ def retouch_one(pid: int, smooth: float, shine: float, blemish: bool, sensitivit
         return dev, report
     new = base
     if smooth > 0 or shine > 0:
-        save_bitmap(pid, "adaptive-faceSkin", face_skin)
-        save_bitmap(pid, "adaptive-bodySkin", body_skin)
+        face_key, body_key = (side_key(k, orientation(dev)) for k in ("adaptive-faceSkin", "adaptive-bodySkin"))
+        save_bitmap(pid, face_key, face_skin)
+        save_bitmap(pid, body_key, body_skin)
         adjust = {k: v for k, v in (("texture", round(-0.7 * smooth)), ("clarity", round(-0.25 * smooth)), ("highlights", round(-0.6 * shine))) if v}
         nid = max([int(m.get("id", 0)) for m in new.get("masks") or []] + [0]) + 1
         new["masks"] = (new.get("masks") or []) + [{"id": nid, "name": MASK_NAME, "visible": True, "adjust": adjust, "components": [
-            {"shape": {"kind": "people", "part": "faceSkin", "label": "Face Skin", "bitmap": "adaptive-faceSkin"}, "op": "add"},
-            {"shape": {"kind": "people", "part": "bodySkin", "label": "Body Skin", "bitmap": "adaptive-bodySkin"}, "op": "add"}]}]
+            {"shape": {"kind": "people", "part": "faceSkin", "label": "Face Skin", "bitmap": face_key}, "op": "add"},
+            {"shape": {"kind": "people", "part": "bodySkin", "label": "Body Skin", "bitmap": body_key}, "op": "add"}]}]
     if blemish:
         sk = cv2.resize(np.maximum(face_skin, body_skin), (w, h), interpolation=cv2.INTER_LINEAR)
         found = skin.blemishes(rgb, sk, faces, sensitivity, keep_freckles, max_size=max_size)

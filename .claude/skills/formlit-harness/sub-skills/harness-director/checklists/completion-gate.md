@@ -18,4 +18,4 @@ Run before telling the person a formlit task is done. Every line needs evidence,
 - [ ] A change to the MCP tools or the consent gate was called through `/mcp` or `setup/mcp_stdio.py` with `outsideAgents` allowed, ask and blocked, and the refusals were read
 - [ ] HASHOUT logs carry the decisions; no comments were added to code
 - [ ] No emoji and no U+2014 em dash in any changed file
-- [ ] Commits are Conventional Commits as nodemode-ai with the version in the summary, and release-keeper's hand-back ran
+- [ ] Commits are Conventional Commits with the version in the summary, made as nodemode-ai for nodemode-ai's own work or under the contributor's own name and GitHub email for a contributor, nobody else's commits were re-authored, re-signed, squashed or rebased, and release-keeper's hand-back ran

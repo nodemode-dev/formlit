@@ -10,7 +10,7 @@ import { thumbUrl, loadInto } from '../../ui/thumbs';
 import { Tree, type TreeNode } from '../../ui/tree';
 import { toast } from '../../ui/toast';
 import { outputUrl } from '../shared/tasks';
-import { PresetDialog } from './preset-dialog';
+import { PresetDialog, type NewPreset } from './preset-dialog';
 import type { DevelopView } from './view';
 
 interface Preset { id: string; group: string; name: string; builtin: boolean; favorite: boolean }
@@ -153,10 +153,14 @@ export class LeftPanels {
       { id: 'develop.newPreset', label: 'New Develop Preset...', keys: ['Shift+Mod+N'], run: async () => {
         if (develop.id === null) return;
         this.presetDialog ??= new PresetDialog();
-        const v = await this.presetDialog.ask(this.userGroups(), { group: this.ctxPreset && !this.ctxPreset.builtin ? this.ctxPreset.group : undefined });
-        if (!v || develop.id === null) return;
-        await develop.flush();
-        await ctx.api.cmd('preset.create', { name: v.name, group: v.group, groups: v.groups, id: develop.id }).then(() => toast(`Created ${v.name} in ${v.group}`), (e) => ctx.fail(e));
+        let start: Partial<NewPreset> = { group: this.ctxPreset && !this.ctxPreset.builtin ? this.ctxPreset.group : undefined };
+        for (let made = false; !made;) {
+          const v = await this.presetDialog.ask(this.userGroups(), start);
+          if (!v || develop.id === null) return;
+          await develop.flush();
+          made = await ctx.api.cmd('preset.create', { name: v.name, group: v.group, groups: v.groups, id: develop.id }).then(() => { toast(`Created ${v.name} in ${v.group}`); return true; }, (e) => { ctx.fail(e); return false; });
+          start = v;
+        }
         void this.loadPresets();
       } },
       { id: 'dev.presetRename', label: 'Rename...', run: async () => { const p = this.ctxPreset; if (!p) return; const name = await promptName('Rename Preset', p.name, 'Rename'); if (name && name !== p.name) { await ctx.api.cmd('preset.update', { id: p.id, name }).catch((e) => ctx.fail(e)); void this.loadPresets(); } }, enabled: () => !!this.ctxPreset && !this.ctxPreset.builtin },

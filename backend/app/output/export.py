@@ -17,7 +17,7 @@ from app.develop import render as render_mod
 from app.develop.geometry import Frame
 from app.engine import catalog as catalog_mod
 from app.engine.records import detail, loads
-from app.output import encode
+from app.output import encode, location
 from app.output.export_library import LIBRARY as EXPORT_LIBRARY
 from app.services import previews, rename
 
@@ -93,7 +93,11 @@ def scrub(settings: dict) -> dict:
 
 
 def save_preset(name: str, settings: dict) -> dict:
-    stem = rename.safe(name).replace(" ", "-").lower()
+    base = stem = rename.safe(name).replace(" ", "-").lower()
+    held = {p["id"][5:]: p["name"] for p in list_presets() if not p["builtin"]}
+    n = 1
+    while held.get(stem, name) != name:
+        stem, n = f"{base}-{n}", n + 1
     (presets_dir() / f"{stem}.json").write_text(json.dumps({"name": name, "settings": scrub(settings)}, indent=1))
     return {"id": f"user.{stem}", "name": name}
 
@@ -151,6 +155,10 @@ def render_photo(pid: int, size: dict, space: str, dev: dict | None = None) -> n
     if max(tw, th) <= max(nw, nh) * 1.001:
         return render_mod.render(pimg, pinfo, dev, size=(tw, th), space=space, photo_id=pid)
     img, info = previews.source(pid, None, full=True)
+    if info.get("fromPreview") and not size.get("soft"):
+        raise ValueError(f"The original of {cat.scalar('SELECT file_name FROM photos WHERE id=?', (pid,))} is offline. Connect its drive, or export it at {int(max(nw, nh))} px or less from its Intelligent Preview")
+    if info.get("fromPreview") and size.get("noEnlarge", True):
+        tw, th = max(1, round(nw)), max(1, round(nh))
     return render_mod.render(img, info, dev, size=(tw, th), space=space, photo_id=pid, src_long=max(img.shape[:2]))
 
 
@@ -272,7 +280,12 @@ def is_original(path: Path) -> bool:
     return False
 
 
-def place(path: Path, existing: str) -> Path | None:
+def place(path: Path, existing: str, taken: Callable[[Path], bool] | None = None) -> Path | None:
+    if taken is not None and existing != "unique":
+        name, n = path, 0
+        while taken(path):
+            n += 1
+            path = name.with_name(f"{name.stem}-{n}{name.suffix}")
     if path.exists() and is_original(path):
         return None if existing == "skip" else rename.unique(path)
     if not path.exists() or existing == "overwrite":
@@ -364,26 +377,36 @@ def _video_graded(src: Path, dev: dict, trim: list[str], out: Path, crf: str, ca
     return out
 
 
-def _video(rec: dict, s: dict, dest: Path) -> Path:
+def _ffmpeg(args: list[str], out: Path, name: str, hidden: bool) -> Path:
+    part = out.with_name(f".{out.stem}.part{out.suffix}")
+    try:
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *args, str(part)], check=True)
+        if hidden:
+            location.check_video(part, name)
+        os.replace(part, out)
+    finally:
+        part.unlink(missing_ok=True)
+    return out
+
+
+def _video(rec: dict, s: dict, dest: Path, hide: bool) -> Path:
     v = s["video"]
     src = Path(rec["path"])
     trim = trim_args(rec)
-    if not shutil.which("ffmpeg") or (v.get("format") == "original" and not trim):
+    hidden = location.video_args(src, v.get("format") == "original") if hide else []
+    if not shutil.which("ffmpeg") or (v.get("format") == "original" and not trim and not hidden):
         shutil.copy2(src, dest.with_suffix(src.suffix.lower()))
         return dest.with_suffix(src.suffix.lower())
     if v.get("format") == "original":
-        out = dest.with_suffix(src.suffix.lower())
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *trim, "-i", str(src), "-c", "copy", "-map", "0", str(out)], check=True)
-        return out
+        return _ffmpeg([*trim, "-i", str(src), "-c", "copy", *(hidden or ["-map", "0"])], dest.with_suffix(src.suffix.lower()), src.name, bool(hidden))
     out = dest.with_suffix(".mp4")
     crf = {"max": "16", "high": "20", "medium": "24", "low": "28"}.get(v.get("quality", "high"), "20")
     dev = {k: val for k, val in (rec.get("develop") or {}).items() if k not in VIDEO_SKIP}
     if dev:
         return _video_graded(src, dev, trim, out, crf, 1920 if v.get("quality") in ("medium", "low") else 0)
     scale = ["-vf", "scale='min(1920,iw)':-2"] if v.get("quality") in ("medium", "low") else []
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *trim, "-i", str(src), *scale, "-c:v", "libx264", "-preset", "medium", "-crf", crf,
-                    "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(out)], check=True)
-    return out
+    return _ffmpeg([*trim, "-i", str(src), *scale, "-c:v", "libx264", "-preset", "medium", "-crf", crf,
+                    "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", *hidden, "-movflags", "+faststart"], out, src.name, bool(hidden))
 
 
 def in_private_location(rec: dict) -> bool:
@@ -399,7 +422,13 @@ def in_private_location(rec: dict) -> bool:
     return False
 
 
-def export_one(pid: int, s: dict, seq: int, kw_filter: dict | None) -> Path | None:
+def _file_private(src: Path, video: bool) -> bool:
+    if catalog_mod.get().scalar("SELECT 1 FROM locations WHERE private=1") is None or not src.is_file():
+        return False
+    return in_private_location(location.of_video(src) if video else location.of_photo(src))
+
+
+def export_one(pid: int, s: dict, seq: int, kw_filter: dict | None, taken: Callable[[Path], bool] | None = None) -> Path | None:
     rec = _record(pid)
     f = s["file"]
     fmt = f.get("format", "jpeg")
@@ -407,19 +436,22 @@ def export_one(pid: int, s: dict, seq: int, kw_filter: dict | None) -> Path | No
     stem = target_name(rec, s, seq)
     existing = s["destination"].get("existing", "unique")
     m = s["metadata"]
-    meta_rec = {k: v for k, v in encode.filtered(rec, m.get("include", "all"), bool(m.get("removePerson")), bool(m.get("removeLocation")) or in_private_location(rec), kw_filter if kw_filter is not None else _export_keywords()).items() if k != "develop"}
-    if rec.get("kind") == "video":
+    video = rec.get("kind") == "video"
+    hide = bool(m.get("removeLocation")) or in_private_location(rec) or ((video or fmt in ("original", "dng")) and _file_private(Path(rec["path"]), video))
+    copy_file = location.copy_without if hide else shutil.copy2
+    meta_rec = {k: v for k, v in encode.filtered(rec, m.get("include", "all"), bool(m.get("removePerson")), hide, kw_filter if kw_filter is not None else _export_keywords()).items() if k != "develop"}
+    if video:
         if not s["video"].get("include", True):
             return None
         ext = ".mp4" if shutil.which("ffmpeg") and s["video"].get("format") != "original" else Path(rec["fileName"]).suffix.lower()
-        dest = place(folder / f"{stem}{ext}", existing)
-        return None if dest is None else _video(rec, s, dest)
+        dest = place(folder / f"{stem}{ext}", existing, taken)
+        return None if dest is None else _video(rec, s, dest, hide)
     if fmt == "original":
         src = Path(rec["path"])
-        dest = place(folder / f"{stem}{src.suffix}", existing)
+        dest = place(folder / f"{stem}{src.suffix}", existing, taken)
         if dest is None:
             return None
-        shutil.copy2(src, dest)
+        copy_file(src, dest)
         from app.services import metadata
         full = dict(meta_rec, develop=json.dumps(rec.get("develop") or {}, separators=(",", ":")))
         if metadata.owns_sidecar(dest):
@@ -434,14 +466,14 @@ def export_one(pid: int, s: dict, seq: int, kw_filter: dict | None) -> Path | No
     if fmt == "dng":
         from app.ai import dng
         from app.services import metadata
-        dest = place(folder / f"{stem}.dng", existing)
+        dest = place(folder / f"{stem}.dng", existing, taken)
         if dest is None:
             return None
         src = Path(rec["path"])
         done = False
         if rec.get("kind") == "raw" and src.is_file():
             if src.suffix.lower() == ".dng":
-                shutil.copy2(src, dest)
+                copy_file(src, dest)
                 done = True
             else:
                 try:
@@ -450,6 +482,8 @@ def export_one(pid: int, s: dict, seq: int, kw_filter: dict | None) -> Path | No
                     done = False
         if not done:
             img, info = previews.source(pid, None, full=True)
+            if info.get("fromPreview"):
+                raise FileNotFoundError(f"The original is missing: {src}")
             make = meta_rec.get("make") or (rec.get("exif") or {}).get("make") or ""
             dng.write_linear_dng(dest, img, info, make, rec.get("camera") or "", rec.get("captureTime"))
         full = dict(meta_rec, develop=json.dumps(rec.get("develop") or {}, separators=(",", ":")), aspect=(rec.get("w") or 3) / max(1, rec.get("h") or 2))
@@ -461,7 +495,7 @@ def export_one(pid: int, s: dict, seq: int, kw_filter: dict | None) -> Path | No
                 metadata.write_sidecar(dest, full)
         return dest
     ext = encode.FORMATS.get(fmt, encode.FORMATS["jpeg"])["ext"]
-    dest = place(folder / f"{stem}.{ext}", existing)
+    dest = place(folder / f"{stem}.{ext}", existing, taken)
     if dest is None:
         return None
     ppi = int(s["size"].get("ppi", 240))
@@ -531,16 +565,18 @@ def run(pids: list[int], settings: dict, progress: Callable[..., Any] | None = N
     sources: list[int] = []
     skipped: list[int] = []
     failed: list[dict] = []
+    made: set[str] = set()
     kw_filter = _export_keywords()
     start = int(s["naming"].get("start", 1))
     for i, pid in enumerate(pids):
         if progress is not None and getattr(progress, "cancelled", False):
             break
         try:
-            p = export_one(pid, s, start + i, kw_filter)
+            p = export_one(pid, s, start + i, kw_filter, lambda path: str(path).casefold() in made and path.exists())
             if p is None:
                 skipped.append(pid)
             else:
+                made.add(str(p).casefold())
                 written.append(str(p))
                 sources.append(pid)
         except Exception as exc:

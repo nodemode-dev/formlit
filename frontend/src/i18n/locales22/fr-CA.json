@@ -1,0 +1,6 @@
+{
+"0": "formlit ne peut pas supprimer le lieu de {0}. Choisissez un autre format pour ce fichier",
+"1": "formlit a besoin de ffmpeg pour supprimer le lieu de {0}",
+"2": "L’original de {0} est hors ligne. Branchez son disque ou exportez-le à {1} px au maximum depuis son aperçu dynamique",
+"3": "Une autre personne s’appelle déjà {0}. Pour réunir les deux, donnez ce nom aux visages de cette personne dans les photos"
+}

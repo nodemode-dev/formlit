@@ -1,0 +1,13 @@
+{
+"0": "formlit arbejder stadig i dette katalog ({0}). Vent, til det er færdigt, eller annuller det, og åbn så det andet katalog",
+"1": "formlit er ved at åbne et andet katalog. Prøv igen, når det er åbent",
+"2": "Listen stoppede ved {0}, resten importeres ikke",
+"3": "{0} fotos, de første {1} vises",
+"4": "{0} findes allerede i kataloget",
+"5": "Vis alle på listen",
+"6": "Gennemsøg hele mappen. På et langsomt drev kan det tage lidt tid.",
+"7": "{0} bliver på disken, fordi en anden kopi af fotoet i kataloget bruger den.",
+"8": "{0} filer bliver på disken, fordi andre kopier af fotoene i kataloget bruger dem.",
+"9": "{0} hører til et andet foto med samme navn som {1}; omdøb et af de to for at gemme",
+"10": "Metadata gemt for {0}; {1} kunne ikke gemmes ({2})"
+}

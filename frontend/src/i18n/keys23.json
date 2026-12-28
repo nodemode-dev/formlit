@@ -1,0 +1,6 @@
+[
+"The preset {0} is already in {1}. To replace it, use Update with Current Settings in its menu, or give the new one another name.",
+"The catalog {0} could not be opened ({1}). formlit opened its own catalog instead.",
+"The catalog {0} could not be opened ({1}). It was left as it is, and formlit opened {2} instead.",
+"the file is damaged"
+]

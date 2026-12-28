@@ -1,0 +1,6 @@
+{
+"0": "De voorinstelling {0} staat al in {1}. Gebruik Bijwerken met huidige instellingen in het menu ervan om die te vervangen, of geef de nieuwe een andere naam.",
+"1": "De catalogus {0} kon niet worden geopend ({1}). formlit heeft in plaats daarvan de eigen catalogus geopend.",
+"2": "De catalogus {0} kon niet worden geopend ({1}). Die is ongewijzigd gelaten en formlit heeft in plaats daarvan {2} geopend.",
+"3": "het bestand is beschadigd"
+}

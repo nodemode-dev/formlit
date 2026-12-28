@@ -1,0 +1,13 @@
+{
+"0": "formlit arbetar fortfarande i den här katalogen ({0}). Vänta tills det är klart eller avbryt det, och öppna sedan den andra katalogen",
+"1": "formlit öppnar en annan katalog. Försök igen när den är öppen",
+"2": "Listan stannade vid {0}, resten importeras inte",
+"3": "{0} foton, de första {1} visas",
+"4": "{0} finns redan i katalogen",
+"5": "Lista alla",
+"6": "Gå igenom hela mappen. På en långsam enhet kan det ta en stund.",
+"7": "{0} stannar på disken eftersom en annan kopia av fotot i katalogen använder den.",
+"8": "{0} filer stannar på disken eftersom andra kopior av fotona i katalogen använder dem.",
+"9": "{0} tillhör ett annat foto med samma namn som {1}; byt namn på ett av dem för att spara",
+"10": "Metadata sparade för {0}; {1} kunde inte sparas ({2})"
+}

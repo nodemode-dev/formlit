@@ -1,0 +1,13 @@
+{
+"0": "formlit is nog bezig in deze catalogus ({0}). Wacht tot het klaar is of annuleer het, en open dan de andere catalogus",
+"1": "formlit opent een andere catalogus. Probeer het opnieuw als die open is",
+"2": "De lijst stopte bij {0}, de rest wordt niet geïmporteerd",
+"3": "{0} foto's, de eerste {1} worden getoond",
+"4": "{0} al in de catalogus",
+"5": "Alles tonen",
+"6": "De hele map doorzoeken. Op een trage schijf kan dit even duren.",
+"7": "{0} blijft op de schijf, omdat een andere kopie van de foto in de catalogus het bestand gebruikt.",
+"8": "{0} bestanden blijven op de schijf, omdat andere kopieën van de foto's in de catalogus ze gebruiken.",
+"9": "{0} hoort bij een andere foto met dezelfde naam als {1}; hernoem een van de twee om op te slaan",
+"10": "Metadata van {0} opgeslagen; {1} konden niet worden opgeslagen ({2})"
+}

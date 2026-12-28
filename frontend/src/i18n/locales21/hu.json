@@ -1,0 +1,13 @@
+{
+"0": "A formlit még dolgozik ebben a katalógusban ({0}). Várja meg, amíg befejezi, vagy szakítsa meg, majd nyissa meg a másik katalógust",
+"1": "A formlit éppen egy másik katalógust nyit meg. Próbálja újra, ha már meg van nyitva",
+"2": "A listázás {0} fotónál leállt, a többi nem lesz importálva",
+"3": "{0} fotó, az első {1} látható",
+"4": "{0} már a katalógusban van",
+"5": "Összes listázása",
+"6": "A teljes mappa átnézése. Lassú meghajtón ez eltarthat egy ideig.",
+"7": "A(z) {0} a lemezen marad, mert a fotó egy másik példánya használja a katalógusban.",
+"8": "{0} fájl a lemezen marad, mert a fotók más példányai használják őket a katalógusban.",
+"9": "A(z) {0} egy másik, a(z) {1} fájllal azonos nevű fotóhoz tartozik; a mentéshez nevezze át az egyiket",
+"10": "Metaadatok mentve: {0}; nem sikerült menteni: {1} ({2})"
+}

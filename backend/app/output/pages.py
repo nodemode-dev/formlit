@@ -84,7 +84,7 @@ def cell_image(pid: int, cell: dict, ppi: float, space: str, sharpen: dict, job:
     k = min(1.0, MAX_LONG_PX / max(w_px, h_px, 1))
     w_px, h_px = max(2, round(w_px * k)), max(2, round(h_px * k))
     rot = bool(cell.get("rot"))
-    size = {"resize": True, "mode": "wh", "w": h_px if rot else w_px, "h": w_px if rot else h_px, "noEnlarge": False}
+    size = {"resize": True, "mode": "wh", "w": h_px if rot else w_px, "h": w_px if rot else h_px, "noEnlarge": False, "soft": True}
     job = job or {}
     out = export.render_photo(int(pid), size, "srgb" if managed(job) else space)
     if rot:

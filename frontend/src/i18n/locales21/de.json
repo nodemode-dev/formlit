@@ -1,0 +1,13 @@
+{
+"0": "formlit arbeitet noch in diesem Katalog ({0}). Warten Sie, bis das fertig ist, oder brechen Sie es ab, und öffnen Sie dann den anderen Katalog",
+"1": "formlit öffnet gerade einen anderen Katalog. Versuchen Sie es erneut, wenn er geöffnet ist",
+"2": "Die Liste endet bei {0}, der Rest wird nicht importiert",
+"3": "{0} Fotos, die ersten {1} werden angezeigt",
+"4": "{0} bereits im Katalog",
+"5": "Alle auflisten",
+"6": "Den ganzen Ordner durchsuchen. Auf einem langsamen Laufwerk kann das eine Weile dauern.",
+"7": "{0} bleibt auf der Festplatte, weil eine andere Kopie des Fotos im Katalog die Datei verwendet.",
+"8": "{0} Dateien bleiben auf der Festplatte, weil andere Kopien der Fotos im Katalog sie verwenden.",
+"9": "{0} gehört zu einem anderen Foto mit demselben Namen wie {1}; benennen Sie eines der beiden um, um zu speichern",
+"10": "Metadaten von {0} gespeichert; {1} konnten nicht gespeichert werden ({2})"
+}

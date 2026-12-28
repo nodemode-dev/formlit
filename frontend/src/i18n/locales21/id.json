@@ -1,0 +1,13 @@
+{
+"0": "formlit masih bekerja di katalog ini ({0}). Tunggu sampai selesai atau batalkan, lalu buka katalog yang lain",
+"1": "formlit sedang membuka katalog lain. Coba lagi setelah katalog itu terbuka",
+"2": "Daftar berhenti di {0}, sisanya tidak diimpor",
+"3": "{0} foto, {1} yang pertama ditampilkan",
+"4": "{0} sudah ada di katalog",
+"5": "Tampilkan Semua",
+"6": "Periksa seluruh folder. Pada drive yang lambat ini bisa memakan waktu.",
+"7": "{0} tetap ada di disk karena salinan lain dari foto ini di katalog memakainya.",
+"8": "{0} file tetap ada di disk karena salinan lain dari foto-foto ini di katalog memakainya.",
+"9": "{0} milik foto lain dengan nama yang sama seperti {1}; ganti nama salah satunya untuk menyimpan",
+"10": "Metadata {0} foto disimpan; {1} tidak dapat disimpan ({2})"
+}
