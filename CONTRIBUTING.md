@@ -82,7 +82,8 @@ Only a maintainer pushes to `main`. Everyone else forks the repository and opens
 
 ## Credit for your work
 
-Thank you for contributing. So that GitHub credits the work to you:
+What you write stays yours on GitHub: your commits, your name among the contributors,
+your pull request. So that GitHub credits the work to you:
 
 - Commit under your own name and your own GitHub email. Your private noreply address is
   under GitHub, Settings, Emails, in the form

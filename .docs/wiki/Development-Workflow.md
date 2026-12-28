@@ -9,7 +9,7 @@ How changes to formlit are made, checked and merged. The branch model, tags and 
 - **Surgical edits.** Change one region at a time by hand. No sed, patch, git apply or scripted rewriting of source files.
 - **Zero flash.** The shell mounts once, lists are patched by key, and every interface change is checked under throttling ([[Verification]]).
 - **Versions** are written vX.Y.Z with dots everywhere: tags, the CHANGELOG, zip names.
-- **Commits** follow Conventional Commits with the version in the summary, for example `fix(develop): keep the crop overlay inside the frame (0.1.1)`, with a body that says why. They are made as `nodemode-ai <mackin@nodemode.ai>`; the owner signs them when pushing with `fpush`.
+- **Commits** follow Conventional Commits with the version in the summary, for example `fix(develop): keep the crop overlay inside the frame (0.1.1)`, with a body that says why. nodemode-ai's own work is committed as `nodemode-ai <mackin@nodemode.ai>`, and the owner signs it when pushing with `fpush`. A contributor, and any chat or agent working for one, commits under the contributor's own name and GitHub email, and nobody else's commits are re-authored, re-signed, squashed or rebased.
 - **Characters.** No emoji anywhere and no em dash in markdown. CI checks both.
 - **Names.** "Grok Build", never "Grok CLI". Other vendors' names only to name a file format or compatibility (see `CLAUDE.md`, Trademarks).
 - **Licences.** Every new dependency, binary, model, font or data file gets a row in `NOTICE.md` first; `python setup/notices.py --check` fails CI when `THIRD-PARTY-NOTICES.txt` does not cover what ships.

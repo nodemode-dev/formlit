@@ -8,7 +8,7 @@ feat(develop): point colour with range and smoothness (0.2.0)
 What changed and why, in a few lines a reviewer can check against the diff.
 ```
 
-Every commit has one author and committer, `nodemode-ai <mackin@nodemode.ai>`, and no `Co-Authored-By:` or session lines (owner's rule, 2026-10-22).
+Every commit of nodemode-ai's own work has one author and committer, `nodemode-ai <mackin@nodemode.ai>`, and no `Co-Authored-By:` or session lines (owner's rule, 2026-10-22). Working for a contributor, commit under the contributor's own name and GitHub email instead, and never re-author, re-sign, squash or rebase anyone else's commits.
 
 Types: feat, fix, perf, refactor, docs, build, ci, chore. Scopes: engine, library, develop, ai, output, map, book, slideshow, print, web, mcp, agents, desktop, ui, docs, release. The version bump is its own last commit: `chore(release): v0.2.0 (0.2.0)`.
 
