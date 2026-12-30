@@ -116,6 +116,21 @@ formlit loads Form extensions (Form Extension Contract, API 1): web pages in a s
 - **Local models:** ONNX Runtime, downloaded on first use and pinned to a SHA-256.
 - **Zero flash:** the shell mounts once and every list is patched by key, not re-rendered.
 
+<!-- formbench:start -->
+## FormBench
+
+<p>
+  <a href="https://formai.tools/benchmarks/formlit/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://formai.tools/benchmarks/formlit/score-dark.svg">
+      <img src="https://formai.tools/benchmarks/formlit/score.svg" alt="FormLit's current FormBench scores: Parity and Beyond" width="720">
+    </picture>
+  </a>
+</p>
+
+How FormLit compares with what it replaces and with its open rivals, check by check: [formai.tools/benchmarks/formlit](https://formai.tools/benchmarks/formlit/). The picture always shows the newest scores.
+<!-- formbench:end -->
+
 ## Download
 
 | Platform | Download | Release |
