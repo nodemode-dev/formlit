@@ -2,14 +2,15 @@
 
 formlit is the form family's photo library and raw developer, an alternative to Adobe Lightroom Classic. It keeps a catalog of your photos, develops raw files non-destructively, and has the Library, Develop, Map, Book, Slideshow, Print and Web modules. A Python engine owns the catalog and renders every preview and export; a vanilla TypeScript window shows and changes it. It runs in a browser against its local engine, as a Tauri desktop app for macOS, Windows and Linux, and as an Android app, and agents drive it through its MCP server and the terminal dock.
 
-**Current version:** v0.61.1 · **Stack:** Python 3.12 and FastAPI with SQLite and numba (engine), vanilla TypeScript and Vite (window), Rust and Tauri 2 (desktop shell), Kotlin and Chaquopy (Android shell) · **Platforms:** macOS, Windows, Linux, Android, web (local browser)
+**Current version:** v0.64.2 · **Stack:** Python 3.12 and FastAPI with SQLite and numba (engine), vanilla TypeScript and Vite (window), Rust and Tauri 2 (desktop shell), Kotlin and Chaquopy (Android shell) · **Platforms:** macOS, Windows, Linux, Android, web (local browser)
 
 ## Status at a glance
 
 | Area | State |
 | --- | --- |
 | Library, Develop, Export, the catalog and undo | Stable, in the released desktop builds |
-| Map, Book, Slideshow, Print, Web, publish services | Stable; parity audit at v0.3.0 scored 57.5 of 58 Lightroom Classic 15 rows (`docs/PARITY.md`) |
+| Map, Book, Slideshow, Print, Web, publish services | Stable |
+| Comparison with Lightroom Classic | Check by check on https://formai.tools/benchmarks/formlit/; `docs/PARITY.md` holds this project's own, shorter audit of v0.3.0 (57.5 of 58 rows) |
 | Local AI (masks, denoise, culling, faces, search by description) | Working; models download on first use and are pinned by SHA-256 |
 | External drives | Working on Linux; macOS and Windows runs **not verified** (v0.60.0 notes) |
 | Own titlebar on Linux and Windows, macOS system menu bar | **In testing** · not checked on a real desktop (v0.61.0 notes) |
